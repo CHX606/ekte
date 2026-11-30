@@ -30,6 +30,8 @@
       - /url: /
     - link "Monitores":
       - /url: /watches
+    - link "Tareas":
+      - /url: /jobs
     - link "Historial":
       - /url: /history
     - link "Analítica":
@@ -42,92 +44,88 @@
   - status:
     - text: Última auditoría finalizada gateway.a-very-long-relay-hostname.example.org · model-b · puntuación 72/100 · 27 sept 2026, 10:02
     - button "Abrir informe"
-  - tablist "Auditorías":
-    - tab "Nueva auditoría" [selected]
-    - tab "En curso"
-  - tabpanel "Nueva auditoría":
-    - list "Progreso de la auditoría":
-      - listitem: Configurar
-      - listitem: Análisis
-      - listitem: Informe
-    - region "Configurar":
-      - heading "Configurar" [level=2]
-      - group "Tipo de endpoint surface":
-        - text: Tipo de endpoint surface
-        - radio "Chat" [checked]
-        - text: Chat
-        - radio "Embeddings"
-        - text: Embeddings
-        - radio "Reordenación"
-        - text: Reordenación
-      - text: Relay / proveedor Opcional
-      - combobox "Relay / proveedor Opcional":
-        - option "Selecciona un relay o proveedor…" [selected]
-        - option "Otro (introducir la URL)"
-      - text: Al seleccionar uno se rellena su URL; para cualquier otro relay elige «Otro» e introduce la URL. URL del intermediario base_url
-      - combobox "URL del intermediario base_url"
-      - text: Clave de API Admite env:VAR / file:/ruta
-      - textbox "Clave de API":
-        - /placeholder: sk-... o env:EKTE_API_KEY
-      - button "Mostrar clave"
-      - text: Modelo solicitado model
-      - textbox "Modelo solicitado model":
-        - /placeholder: deepseek-chat
-      - button "Actualizar modelos" [disabled]
-      - status: Selecciona un relay o introduce su URL y ekte listará sus modelos.
-      - text: Modelo declarado claimed_model Opcional
-      - combobox "Modelo declarado claimed_model Opcional":
-        - option "Igual que el modelo solicitado" [selected]
-      - button "Introducir a mano"
-      - text: Solo si el intermediario lo vende con otro nombre — ekte contrasta las respuestas con este modelo. Protocolo
-      - group "Protocolo":
-        - button "Auto" [pressed]
-        - button "OpenAI"
-        - button "Anthropic"
-        - button "Responses"
-      - text: Batería de pruebas
-      - group "Batería de pruebas":
-        - button "smoke"
-        - button "standard" [pressed]
-        - button "deep"
-        - button "full"
-        - button "personalizado"
-      - text: Peticiones de la sonda de rendimiento
-      - group "Peticiones de la sonda de rendimiento":
-        - button "Streaming" [pressed]
-        - button "Sin streaming"
-      - text: En standard la sonda solo se ejecuta con una referencia; si no, se usan las propias peticiones de la auditoría. Peticiones/respuestas originales
-      - group "Peticiones/respuestas originales":
-        - button "Conservar" [pressed]
-        - button "No conservar"
-      - text: Se guarda con la ejecución en el directorio de datos, sin sus claves, para que cada hallazgo pueda contrastarse con exactamente lo que se envió y recibió.
-      - button "Comparar con una referencia de confianza compare" [expanded]
-      - paragraph: Indique un endpoint del mismo modelo en el que confíe (p. ej. la API oficial). ekte lo usa para corroborar el comportamiento del objetivo y hacer más fiables los veredictos de sustitución/degradación — la evaluación de calidad y la detección de manipulación solo alcanzan su nivel máximo con una referencia.
-      - text: Relay / proveedor de referencia Opcional
-      - combobox "Relay / proveedor de referencia Opcional":
-        - option "Selecciona un relay o proveedor…" [selected]
-        - option "Otro (introducir la URL)"
-      - text: Al seleccionar uno se rellena su URL; para cualquier otro relay elige «Otro» e introduce la URL. URL de referencia base_url
-      - combobox "URL de referencia base_url"
-      - text: Clave API de referencia
-      - textbox "Clave API de referencia":
-        - /placeholder: sk-... o env:OPENAI_API_KEY
-      - button "Mostrar clave"
-      - text: Modelo de referencia model
-      - textbox "Modelo de referencia model":
-        - /placeholder: id oficial del mismo modelo
-      - button "Actualizar modelos" [disabled]
-      - status: Selecciona un relay o introduce su URL y ekte listará sus modelos.
-      - text: Protocolo de referencia
-      - group "Protocolo de referencia":
-        - button "Auto" [pressed]
-        - button "OpenAI"
-        - button "Anthropic"
-        - button "Responses"
-      - button "Iniciar auditoría"
-      - text: Las pruebas se envían desde su servidor ekte local; la clave solo se usa para conectar con el intermediario objetivo y nunca se envía a terceros.
-      - alert
-      - status
+  - list "Progreso de la auditoría":
+    - listitem: Configurar
+    - listitem: Análisis
+    - listitem: Informe
+  - region "Configurar":
+    - heading "Configurar" [level=2]
+    - group "Tipo de endpoint surface":
+      - text: Tipo de endpoint surface
+      - radio "Chat" [checked]
+      - text: Chat
+      - radio "Embeddings"
+      - text: Embeddings
+      - radio "Reordenación"
+      - text: Reordenación
+    - text: Relay / proveedor Opcional
+    - combobox "Relay / proveedor Opcional":
+      - option "Selecciona un relay o proveedor…" [selected]
+      - option "Otro (introducir la URL)"
+    - text: Al seleccionar uno se rellena su URL; para cualquier otro relay elige «Otro» e introduce la URL. URL del intermediario base_url
+    - combobox "URL del intermediario base_url"
+    - text: Clave de API Admite env:VAR / file:/ruta
+    - textbox "Clave de API":
+      - /placeholder: sk-... o env:EKTE_API_KEY
+    - button "Mostrar clave"
+    - text: Modelo solicitado model
+    - textbox "Modelo solicitado model":
+      - /placeholder: deepseek-chat
+    - button "Actualizar modelos" [disabled]
+    - status: Selecciona un relay o introduce su URL y ekte listará sus modelos.
+    - text: Modelo declarado claimed_model Opcional
+    - combobox "Modelo declarado claimed_model Opcional":
+      - option "Igual que el modelo solicitado" [selected]
+    - button "Introducir a mano"
+    - text: Solo si el intermediario lo vende con otro nombre — ekte contrasta las respuestas con este modelo. Protocolo
+    - group "Protocolo":
+      - button "Auto" [pressed]
+      - button "OpenAI"
+      - button "Anthropic"
+      - button "Responses"
+    - text: Batería de pruebas
+    - group "Batería de pruebas":
+      - button "smoke"
+      - button "standard" [pressed]
+      - button "deep"
+      - button "full"
+      - button "personalizado"
+    - text: Peticiones de la sonda de rendimiento
+    - group "Peticiones de la sonda de rendimiento":
+      - button "Streaming" [pressed]
+      - button "Sin streaming"
+    - text: En standard la sonda solo se ejecuta con una referencia; si no, se usan las propias peticiones de la auditoría. Peticiones/respuestas originales
+    - group "Peticiones/respuestas originales":
+      - button "Conservar" [pressed]
+      - button "No conservar"
+    - text: Se guarda con la ejecución en el directorio de datos, sin sus claves, para que cada hallazgo pueda contrastarse con exactamente lo que se envió y recibió.
+    - button "Comparar con una referencia de confianza compare" [expanded]
+    - paragraph: Indique un endpoint del mismo modelo en el que confíe (p. ej. la API oficial). ekte lo usa para corroborar el comportamiento del objetivo y hacer más fiables los veredictos de sustitución/degradación — la evaluación de calidad y la detección de manipulación solo alcanzan su nivel máximo con una referencia.
+    - text: Relay / proveedor de referencia Opcional
+    - combobox "Relay / proveedor de referencia Opcional":
+      - option "Selecciona un relay o proveedor…" [selected]
+      - option "Otro (introducir la URL)"
+    - text: Al seleccionar uno se rellena su URL; para cualquier otro relay elige «Otro» e introduce la URL. URL de referencia base_url
+    - combobox "URL de referencia base_url"
+    - text: Clave API de referencia
+    - textbox "Clave API de referencia":
+      - /placeholder: sk-... o env:OPENAI_API_KEY
+    - button "Mostrar clave"
+    - text: Modelo de referencia model
+    - textbox "Modelo de referencia model":
+      - /placeholder: id oficial del mismo modelo
+    - button "Actualizar modelos" [disabled]
+    - status: Selecciona un relay o introduce su URL y ekte listará sus modelos.
+    - text: Protocolo de referencia
+    - group "Protocolo de referencia":
+      - button "Auto" [pressed]
+      - button "OpenAI"
+      - button "Anthropic"
+      - button "Responses"
+    - button "Iniciar auditoría"
+    - text: Las pruebas se envían desde su servidor ekte local; la clave solo se usa para conectar con el intermediario objetivo y nunca se envía a terceros.
+    - alert
+    - status
 - contentinfo:
   - paragraph: "Todo local: las auditorías se ejecutan desde tu propio equipo y tus claves de API nunca salen de él."
   - paragraph: "Una caja negra: ekte aporta evidencia reproducible de desviaciones, no una prueba de fraude. No culpes a un proveedor por una sola ejecución."

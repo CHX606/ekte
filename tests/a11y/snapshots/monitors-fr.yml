@@ -30,6 +30,8 @@
       - /url: /
     - link "Surveillances":
       - /url: /watches
+    - link "Tâches":
+      - /url: /jobs
     - link "Historique":
       - /url: /history
     - link "Analyses":
@@ -95,10 +97,7 @@
     - radio "Enregistrer chiffrées sur cette machine"
     - text: Enregistrer chiffrées sur cette machine
     - paragraph: Les clés API restent dans la mémoire de ekte serve et ne sont jamais écrites sur le disque ; saisissez-les à nouveau après chaque redémarrage. Utilisez env:VAR pour les surveillances qui doivent tourner sans intervention.
-  - tablist "Vues des moniteurs":
-    - tab "Configurer" [selected]
-    - tab "En cours"
-  - tabpanel "Configurer":
+  - region "Surveillances configurées 1 surveillance":
     - heading "Surveillances configurées 1 surveillance" [level=2]
     - article "gpt-4o":
       - heading "gpt-4o" [level=3]:

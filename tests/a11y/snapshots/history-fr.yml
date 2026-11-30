@@ -30,6 +30,8 @@
       - /url: /
     - link "Surveillances":
       - /url: /watches
+    - link "Tâches":
+      - /url: /jobs
     - link "Historique":
       - /url: /history
     - link "Analyses":

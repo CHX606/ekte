@@ -30,6 +30,8 @@
       - /url: /
     - link "Monitores":
       - /url: /watches
+    - link "Tareas":
+      - /url: /jobs
     - link "Historial":
       - /url: /history
     - link "Analítica":
@@ -95,10 +97,7 @@
     - radio "Guardar cifradas en este equipo"
     - text: Guardar cifradas en este equipo
     - paragraph: Las claves API permanecen en la memoria de ekte serve y nunca se escriben en el disco; vuelve a introducirlas tras cada reinicio. Usa env:VAR para monitores que deban funcionar sin supervisión.
-  - tablist "Vistas de monitores":
-    - tab "Configurar" [selected]
-    - tab "En curso"
-  - tabpanel "Configurar":
+  - region "Monitores configurados 1 monitor":
     - heading "Monitores configurados 1 monitor" [level=2]
     - article "gpt-4o":
       - heading "gpt-4o" [level=3]:

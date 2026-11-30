@@ -30,6 +30,8 @@
       - /url: /
     - link "Monitors":
       - /url: /watches
+    - link "Jobs":
+      - /url: /jobs
     - link "History":
       - /url: /history
     - link "Analytics":
@@ -95,10 +97,7 @@
     - radio "Store encrypted on this machine"
     - text: Store encrypted on this machine
     - paragraph: API keys stay in the memory of ekte serve and are never written to disk; enter them again after each restart. Use env:VAR for monitors that must run unattended.
-  - tablist "Monitor views":
-    - tab "Configure" [selected]
-    - tab "Running"
-  - tabpanel "Configure":
+  - region "Configured monitors 1 monitor":
     - heading "Configured monitors 1 monitor" [level=2]
     - article "gpt-4o":
       - heading "gpt-4o" [level=3]:

@@ -414,6 +414,7 @@ is the root. A page address does not change within a major version.
 |---|---|
 | Audit (also embedding and rerank audits: `/?surface=embedding\|rerank`, re-run: `/?rerun=<history id>`, a background audit: `/?job=<id>`) | `/` |
 | Monitors | `/watches` |
+| Jobs (running, queued and recently failed runs) | `/jobs` |
 | History | `/history` |
 | Analytics | `/analytics` |
 | Knowledge base | `/kb` |

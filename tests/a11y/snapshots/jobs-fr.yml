@@ -1,0 +1,54 @@
+- banner:
+  - link "Aller au contenu principal":
+    - /url: "#main"
+  - link "ekte":
+    - /url: /
+    - text: ekte.
+  - link "v<version> Journal des modifications":
+    - /url: /changelog
+  - group "Paramètres d'affichage":
+    - combobox "Thème":
+      - option "Automatique"
+      - option "Clair" [selected]
+      - option "Sombre"
+    - combobox "Animation":
+      - option "Animation activée" [selected]
+      - option "Animation désactivée"
+    - combobox "Langue":
+      - option "English"
+      - option "中文"
+      - option "Français" [selected]
+      - option "Español"
+      - option "Português"
+      - option "Italiano"
+      - option "Deutsch"
+      - option "Norsk"
+  - link "Accessibilité":
+    - /url: /accessibility
+  - navigation "Navigation principale":
+    - link "Audit":
+      - /url: /
+    - link "Surveillances":
+      - /url: /watches
+    - link "Tâches":
+      - /url: /jobs
+    - link "Historique":
+      - /url: /history
+    - link "Analyses":
+      - /url: /analytics
+    - link "Connaissances":
+      - /url: /kb
+- main:
+  - heading "Ce qui est en cours maintenant" [level=1]
+  - paragraph: Chaque audit et chaque exécution de surveillance en cours ou en attente de son tour, dans une seule liste. Les exécutions continuent quand vous quittez une page ; ouvrez-en une pour la suivre en direct, ou annulez-la ici.
+  - status: Les exécutions d'un relais se succèdent Les audits et les exécutions de surveillance d'un même relais s'exécutent l'un après l'autre, pour ne jamais fausser leurs résultats. Jusqu'à 4 relais sont audités en même temps.
+  - region "En cours et en file d'attente":
+    - heading "En cours et en file d'attente" [level=2]
+    - paragraph: Rien n'est en cours ni en file d'attente pour le moment.
+  - region "Échecs récents":
+    - heading "Échecs récents" [level=2]
+    - paragraph: Une exécution en échec n'enregistre aucun rapport et n'apparaît donc jamais dans l'historique. Elle reste ici un moment, jusqu'à ce que vous l'ignoriez.
+    - paragraph: Aucune exécution n'a échoué récemment.
+- contentinfo:
+  - paragraph: "Tout en local : les audits partent de votre propre machine et vos clés d'API ne la quittent jamais."
+  - paragraph: "Une boîte noire : ekte fournit des preuves reproductibles d'écarts, pas une preuve de fraude. N'accusez pas un fournisseur sur la base d'une seule exécution."

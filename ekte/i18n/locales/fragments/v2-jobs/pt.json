@@ -1,0 +1,23 @@
+{
+ "strings": {
+  "Jobs": "Tarefas",
+  "ekte — jobs": "ekte — tarefas",
+  "What is <span class='u'>running</span> right now": "O que está <span class='u'>em curso</span> agora",
+  "Every audit and monitor run that is running or waiting for its turn, in one list. Runs keep going when you leave a page; open one to watch it live or cancel it here.": "Cada auditoria e cada execução de monitor em curso ou à espera da sua vez, numa só lista. As execuções continuam quando sai de uma página; abra uma para a ver em direto ou cancele-a aqui.",
+  "Running and queued": "Em curso e na fila",
+  "Failed recently": "Falhadas recentemente",
+  "A failed run saves no report, so it never reaches History. It stays here for a while, until you dismiss it.": "Uma execução falhada não guarda nenhum relatório, por isso nunca chega ao histórico. Fica aqui durante algum tempo, até a dispensar.",
+  "The audit keeps running; follow it on the Jobs page": "A auditoria continua; acompanhe-a na página Tarefas",
+  "The local server stopped or restarted: the list of runs cannot be read.": "O servidor local parou ou reiniciou: não é possível ler a lista de execuções.",
+  "Runs of one relay take turns": "As execuções de um relay revezam-se",
+  "Audits and monitor runs of the same relay run one after another, so they never skew each other's results. Up to {n} relays are audited at the same time.": "Auditorias e execuções de monitores do mesmo relay correm uma após a outra, para nunca distorcerem os resultados umas das outras. São auditados até {n} relays ao mesmo tempo.",
+  "Audits and monitor runs of the same relay run one after another, so they never skew each other's results.": "Auditorias e execuções de monitores do mesmo relay correm uma após a outra, para nunca distorcerem os resultados umas das outras.",
+  "Nothing is running or queued right now.": "De momento não há nada em curso nem na fila.",
+  "No runs failed recently.": "Nenhuma execução falhou recentemente.",
+  "Queued: waiting for the monitor on {h}": "Na fila: à espera do monitor em {h}",
+  "Queued: waiting for the audit on {h}": "Na fila: à espera da auditoria em {h}",
+  "Dismiss": "Dispensar",
+  "Show on the Jobs page": "Ver na página Tarefas",
+  "Follow it on the Jobs page": "Acompanhar na página Tarefas"
+ }
+}

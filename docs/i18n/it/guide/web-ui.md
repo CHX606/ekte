@@ -52,6 +52,7 @@ L'interfaccia web è servita alla radice dell'indirizzo che `ekte serve` apre, c
 |---|---|---|
 | **Verifica** | `/` | Verificare un relay (eventualmente rispetto a un riferimento) e leggere il rapporto; anche le verifiche di embedding e rerank partono da qui, con il selettore del tipo di endpoint |
 | **Monitor** | `/watches` | Verifiche ripetute pianificate con avvisi via webhook |
+| **Attività** | `/jobs` | Ogni audit ed esecuzione dei monitor in corso o in coda, e le esecuzioni non riuscite di recente |
 | **Cronologia** | `/history` | Ogni verifica eseguita su questa macchina, raggruppata per relay + modello dichiarato, con tendenze |
 | **Analisi** | `/analytics` | Relay e modelli confrontati nel tempo: indicatori, grafici con tabelle di dati, classifiche |
 | **Conoscenza** | `/kb` | La base di conoscenza in tre schede — modelli, fornitori, relay: sfogliare, attivare/disattivare, aggiungere i propri |
@@ -69,8 +70,12 @@ saltate in **Conoscenza**.
 
 **Audit in background.** Un audit avviato dalla pagina
 **Audit** continua quando cambi pagina o chiudi la scheda; **Continua in
-background** ce lo manda di proposito. La **Cronologia** elenca ogni audit in
-coda e in corso (e ogni monitor in esecuzione) con il suo avanzamento; **Guarda
+background** ce lo manda di proposito. La pagina **Attività** elenca ogni audit
+ed esecuzione dei monitor in corso o in coda con il suo avanzamento, prima
+quelli in corso; un'esecuzione in coda indica quella che attende e vi rimanda, e
+le esecuzioni non riuscite (non salvano alcun report, quindi non arrivano mai
+nella cronologia) restano lì finché non le ignori. Il link **Attività**
+nell'intestazione conta le esecuzioni in corso; **Guarda
 dal vivo** riapre la vista live, che recupera tutto ciò che è già successo. Gli
 audit dello stesso relay vengono eseguiti uno dopo l'altro, così non falsano i
 rispettivi risultati di latenza o affidabilità (tutti gli indirizzi loopback

@@ -48,6 +48,7 @@ Nettgrensesnittet leveres fra roten av adressen `ekte serve` åpner, med revisjo
 |---|---|---|
 | **Revisjon** | `/` | Revider et relé (eventuelt mot en referanse) og les rapporten; revisjoner av embedding og rerank starter også her, via velgeren for type endepunkt |
 | **Overvåking** | `/watches` | Planlagte nye revisjoner med webhook-varsler |
+| **Jobber** | `/jobs` | Alle revisjoner og overvåkingskjøringer som kjører eller står i kø, og kjøringer som feilet nylig |
 | **Historikk** | `/history` | Hver revisjon kjørt på denne maskinen, gruppert etter relé + oppgitt modell, med trender |
 | **Analyse** | `/analytics` | Releer og modeller sammenlignet over tid: nøkkeltall, diagrammer med datatabeller, rangeringslister |
 | **Kunnskap** | `/kb` | Kunnskapsbasen i tre faner — modeller, leverandører, releer: bla gjennom, slå av/på, legg til dine egne |
@@ -65,8 +66,11 @@ over på **Kunnskap**.
 
 **Revisjoner i bakgrunnen.** En revisjon startet på **Revisjon**-siden fortsetter
 å kjøre når du bytter side eller lukker fanen; **Fortsett i bakgrunnen** sender den
-dit med vilje. **Historikk** viser hver revisjon i kø og under kjøring (og hver
-overvåking som kjører) med fremdrift; **Følg i sanntid** åpner sanntidsvisningen
+dit med vilje. Siden **Jobber** viser hver revisjon og overvåkingskjøring som kjører
+eller står i kø, med fremdrift, de som kjører først; en kjøring i kø sier hvilken
+kjøring den venter på og lenker til den, og kjøringer som feiler (de lagrer ingen
+rapport og havner derfor aldri i Historikk) blir liggende der til du avviser
+dem. Lenken **Jobber** i toppfeltet teller kjøringene som kjører akkurat nå; **Følg i sanntid** åpner sanntidsvisningen
 igjen, som tar igjen alt som allerede har skjedd. Revisjoner av samme relé kjøres
 etter hverandre, så de aldri forstyrrer hverandres resultater for forsinkelse eller
 pålitelighet (alle loopback-adresser regnes som én vert, så modeller som leveres

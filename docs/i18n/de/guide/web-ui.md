@@ -52,6 +52,7 @@ Die Weboberfläche wird an der Wurzel der Adresse ausgeliefert, die `ekte serve`
 |---|---|---|
 | **Prüfung** | `/` | Ein Relay prüfen (optional gegen eine Referenz) und den Bericht lesen; auch Embedding- und Rerank-Prüfungen starten hier, über die Auswahl des Endpunkttyps |
 | **Überwachung** | `/watches` | Geplante Wiederholungsprüfungen mit Webhook-Warnungen |
+| **Aufträge** | `/jobs` | Jede laufende und wartende Prüfung und jeder Überwachungslauf, dazu die kürzlich fehlgeschlagenen Läufe |
 | **Verlauf** | `/history` | Jede Prüfung auf diesem Rechner, gruppiert nach Relay + angegebenem Modell, mit Trends |
 | **Analyse** | `/analytics` | Relays und Modelle im Zeitverlauf verglichen: Kennzahlen, Diagramme mit Datentabellen, Ranglisten |
 | **Wissen** | `/kb` | Die Wissensbasis in drei Tabs — Modelle, Anbieter, Relays: durchsuchen, ein-/ausschalten, Eigenes hinzufügen |
@@ -69,9 +70,13 @@ z. B. die zuletzt abgeschlossene Prüfung auf **Prüfung**, der Hauptschlüssel 
 
 **Audits im Hintergrund.** Ein auf der Seite **Prüfung**
 gestartetes Audit läuft weiter, wenn Sie die Seite wechseln oder den Tab
-schließen; **Im Hintergrund fortsetzen** schickt es bewusst dorthin. Der
-**Verlauf** zeigt jedes wartende und laufende Audit (und jede laufende
-Überwachung) mit Fortschritt; **Live ansehen** öffnet die Live-Ansicht wieder
+schließen; **Im Hintergrund fortsetzen** schickt es bewusst dorthin. Die Seite
+**Aufträge** zeigt jede laufende und wartende Prüfung und jeden
+Überwachungslauf mit Fortschritt, die laufenden zuerst; ein wartender Lauf nennt
+den Lauf, auf den er wartet, und verlinkt ihn, und fehlgeschlagene Läufe (sie
+speichern keinen Bericht und erscheinen daher nie im Verlauf) bleiben dort, bis
+Sie sie ausblenden. Der Link **Aufträge** in der Kopfzeile zählt die Läufe, die
+gerade laufen. **Live ansehen** öffnet die Live-Ansicht wieder
 und holt alles bisher Geschehene nach. Audits desselben Relays laufen
 nacheinander, damit sie Latenz- und Zuverlässigkeitswerte nicht gegenseitig
 verfälschen (alle Loopback-Adressen zählen als ein Host, also warten auch

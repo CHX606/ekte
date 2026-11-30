@@ -1,0 +1,54 @@
+- banner:
+  - link "跳到主要内容":
+    - /url: "#main"
+  - link "ekte":
+    - /url: /
+    - text: ekte.
+  - link "v<version> 更新日志":
+    - /url: /changelog
+  - group "显示设置":
+    - combobox "主题":
+      - option "跟随系统"
+      - option "浅色" [selected]
+      - option "深色"
+    - combobox "动画":
+      - option "动画开" [selected]
+      - option "动画关"
+    - combobox "语言":
+      - option "English"
+      - option "中文" [selected]
+      - option "Français"
+      - option "Español"
+      - option "Português"
+      - option "Italiano"
+      - option "Deutsch"
+      - option "Norsk"
+  - link "无障碍":
+    - /url: /accessibility
+  - navigation "主导航":
+    - link "检测":
+      - /url: /
+    - link "监控":
+      - /url: /watches
+    - link "任务":
+      - /url: /jobs
+    - link "检测历史":
+      - /url: /history
+    - link "分析":
+      - /url: /analytics
+    - link "知识库":
+      - /url: /kb
+- main:
+  - heading "现在有什么在运行" [level=1]
+  - paragraph: 所有正在运行或排队等候的检测和监控运行，都在这一个列表里。离开页面后运行仍会继续；可在这里实时查看或取消。
+  - status: 同一中转站的运行依次进行 同一中转站的检测和监控运行依次进行，互不干扰结果；最多同时检测 4 个中转站。
+  - region "运行中和排队中":
+    - heading "运行中和排队中" [level=2]
+    - paragraph: 现在没有正在运行或排队的检测或监控。
+  - region "最近失败":
+    - heading "最近失败" [level=2]
+    - paragraph: 失败的运行不会保存报告，因此不会出现在检测历史中。它会在这里保留一段时间，直到你忽略它。
+    - paragraph: 最近没有失败的运行。
+- contentinfo:
+  - paragraph: 全部在本地：检测从你自己的机器发起，API 密钥不会离开本机。
+  - paragraph: 黑盒：ekte 给出的是可复现的偏离证据，不是欺诈证明。请勿仅凭单次结果指责厂商。

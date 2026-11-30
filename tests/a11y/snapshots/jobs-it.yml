@@ -1,0 +1,54 @@
+- banner:
+  - link "Vai al contenuto principale":
+    - /url: "#main"
+  - link "ekte":
+    - /url: /
+    - text: ekte.
+  - link "v<version> Registro delle modifiche":
+    - /url: /changelog
+  - group "Impostazioni di visualizzazione":
+    - combobox "Tema":
+      - option "Automatico"
+      - option "Chiaro" [selected]
+      - option "Scuro"
+    - combobox "Animazione":
+      - option "Animazione attiva" [selected]
+      - option "Animazione disattivata"
+    - combobox "Lingua":
+      - option "English"
+      - option "中文"
+      - option "Français"
+      - option "Español"
+      - option "Português"
+      - option "Italiano" [selected]
+      - option "Deutsch"
+      - option "Norsk"
+  - link "Accessibilità":
+    - /url: /accessibility
+  - navigation "Navigazione principale":
+    - link "Verifica":
+      - /url: /
+    - link "Monitor":
+      - /url: /watches
+    - link "Attività":
+      - /url: /jobs
+    - link "Cronologia":
+      - /url: /history
+    - link "Analisi":
+      - /url: /analytics
+    - link "Conoscenza":
+      - /url: /kb
+- main:
+  - heading "Cosa è in corso adesso" [level=1]
+  - paragraph: Ogni audit e ogni esecuzione dei monitor in corso o in attesa del proprio turno, in un unico elenco. Le esecuzioni continuano anche se lasci una pagina; aprine una per guardarla dal vivo o annullala qui.
+  - status: Le esecuzioni di un relay si alternano Gli audit e le esecuzioni dei monitor dello stesso relay vengono eseguiti uno dopo l'altro, così non falsano i rispettivi risultati. Vengono verificati fino a 4 relay contemporaneamente.
+  - region "In corso e in coda":
+    - heading "In corso e in coda" [level=2]
+    - paragraph: Al momento non c'è nulla in corso né in coda.
+  - region "Non riuscite di recente":
+    - heading "Non riuscite di recente" [level=2]
+    - paragraph: Un'esecuzione non riuscita non salva alcun report, quindi non arriva mai nella cronologia. Resta qui per un po', finché non la ignori.
+    - paragraph: Nessuna esecuzione non riuscita di recente.
+- contentinfo:
+  - paragraph: "Tutto in locale: gli audit partono dalla tua macchina e le tue chiavi API non la lasciano mai."
+  - paragraph: "Una scatola nera: ekte fornisce prove riproducibili di scostamenti, non una prova di frode. Non incolpare un fornitore per una singola esecuzione."

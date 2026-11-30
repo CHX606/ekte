@@ -29,9 +29,6 @@
   "{n} monitors": "{n} overvåkinger",
   "{n} webhooks": "{n} webhooker",
   "Run finished.": "Kjøringen er ferdig.",
-  "Monitor views": "Overvåkingsvisninger",
-  "No monitors are running": "Ingen overvåkinger kjører",
-  "Monitor runs in progress. A run of the same relay waits for any other audit of it to finish, so results are never skewed.": "Overvåkingskjøringer pågår. En kjøring av samme relé venter til andre revisjoner av det er ferdige, så resultatene aldri forstyrres.",
   "Monitor active": "Overvåking aktiv"
  }
 }

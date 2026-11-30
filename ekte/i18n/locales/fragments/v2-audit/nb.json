@@ -12,8 +12,6 @@
   "Empty = same as model to request": "Tom = samme som modellen som forespørres",
   "Live evidence": "Bevis i sanntid",
   "Model to request": "Modell som forespørres",
-  "New audit": "Ny revisjon",
-  "No audits are running": "Ingen revisjoner kjører",
   "On": "På",
   "Only if the relay sells it under another name — ekte checks the answers against this model.": "Bare hvis reléet selger den under et annet navn — ekte kontrollerer svarene mot denne modellen.",
   "Please enter the relay URL and the model to request.": "Oppgi relé-URL-en og modellen som skal forespørres.",

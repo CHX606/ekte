@@ -52,6 +52,7 @@ L'interface web est servie à la racine de l'adresse qu'ouvre `ekte serve`, la p
 |---|---|---|
 | **Audit** | `/` | Auditer un relais (éventuellement face à une référence) et lire le rapport ; les audits d'embedding et de rerank démarrent aussi ici, via le sélecteur de type d'endpoint |
 | **Surveillances** | `/watches` | Ré-audits planifiés avec alertes webhook |
+| **Tâches** | `/jobs` | Chaque audit et chaque exécution de surveillance en cours ou en file d'attente, et les exécutions récemment en échec |
 | **Historique** | `/history` | Chaque audit exécuté sur cette machine, groupé par relais + modèle annoncé, avec tendances |
 | **Analyses** | `/analytics` | Relais et modèles comparés dans le temps : indicateurs, graphiques avec tableaux de données, classements |
 | **Connaissances** | `/kb` | La base de connaissances en trois onglets — modèles, fournisseurs, relais : parcourir, activer/désactiver, ajouter les vôtres |
@@ -69,9 +70,13 @@ maîtresse sur **Surveillances**, les exécutions encore en traitement sur
 
 **Audits en arrière-plan.** Un audit lancé depuis la page
 **Audit** continue quand vous changez de page ou fermez l'onglet ; **Continuer en
-arrière-plan** l'y envoie volontairement. L'**Historique** liste chaque audit en
-file d'attente ou en cours (et chaque surveillance en cours) avec sa
-progression ; **Suivre en direct** rouvre la vue en direct, qui rattrape tout ce
+arrière-plan** l'y envoie volontairement. La page **Tâches** liste chaque audit et
+chaque exécution de surveillance en cours ou en file d'attente avec sa
+progression, ceux en cours d'abord ; une exécution en file d'attente nomme
+celle qu'elle attend et y renvoie, et les exécutions en échec (elles
+n'enregistrent aucun rapport et n'apparaissent donc jamais dans l'historique) y
+restent jusqu'à ce que vous les ignoriez. Le lien **Tâches** de l'en-tête compte
+les exécutions en cours ; **Suivre en direct** rouvre la vue en direct, qui rattrape tout ce
 qui s'est déjà passé. Les audits d'un même relais s'exécutent l'un après
 l'autre, pour ne jamais fausser leurs mesures de latence ou de fiabilité (toutes
 les adresses loopback comptent comme un seul hôte : les modèles servis par votre

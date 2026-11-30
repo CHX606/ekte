@@ -7,7 +7,7 @@ EN 301 549 clause numbers (WCAG 1.4.3 → 9.1.4.3).
 `tests/a11y/` checks as much of this as a machine can, in a real browser
 (Playwright + Chromium, rules by [axe-core](https://github.com/dequelabs/axe-core)
 4.13, vendored in `tests/a11y/vendor/`). Every page (`/`, `/history`,
-`/watches`, `/kb`, `/analytics`, `/accessibility`) is checked **in every UI language**
+`/watches`, `/jobs`, `/kb`, `/analytics`, `/accessibility`) is checked **in every UI language**
 (`ekte/i18n/locales/*.json`: de, en, es, fr, it, nb, pt, zh), in light and dark
 theme, as loaded and with every disclosure opened (rendered report, advanced
 options, monitor details) and every tab panel shown.

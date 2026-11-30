@@ -12,7 +12,6 @@
 <link rel="stylesheet" href="/static/charts.css" />
 <link rel="stylesheet" href="/static/ekte.css" />
 <link rel="stylesheet" href="/static/fields.css" />
-<link rel="stylesheet" href="/static/jobs.css" />
 <link rel="stylesheet" href="/static/filterpanel.css" />
 <style>
   /* ---- monitors page (v2) — page-only rules; colours via ekte.css tokens ---- */
@@ -146,9 +145,9 @@
   .setup-rw { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
   /* its label sits as close to the presets as any field label to its field */
   .setup-rw > .lab { margin-bottom: calc(7px - 16px); }
-  /* nested in the .tab-card: a quieter item surface instead of a second card shadow */
-  .tab-card .mon { box-shadow: none; border-color: var(--line); border-radius: var(--r-md); }
-  .tab-card .section-title { margin-top: 0; }
+  /* nested in the list card: a quieter item surface instead of a second card shadow */
+  .mon-card .mon { box-shadow: none; border-color: var(--line); border-radius: var(--r-md); }
+  .mon-card .section-title { margin-top: 0; }
   /* collapse toggle: the monitor's name is the button (as History's group headings) */
   .mtog {
     display: inline-flex; align-items: center; gap: 6px; max-width: 100%; margin: -3px 0; padding: 3px 6px 3px 2px; cursor: pointer;
@@ -212,32 +211,18 @@
       </div>
     </div>
 
-    <div class="card card-pad tab-card">
-      <div class="tabs" role="tablist" aria-label="Monitor views" data-en-aria-label="Monitor views">
-        <button type="button" role="tab" id="tab-configure" aria-selected="true" aria-controls="panel-configure" tabindex="0"><span class="pico" data-icon="bell"></span><span data-en="Configure">Configure</span></button>
-        <button type="button" role="tab" id="tab-running" aria-selected="false" aria-controls="panel-running" tabindex="-1"><span class="pico" data-icon="play"></span><span data-en="Running">Running</span><span class="tab-count live" id="run-count"></span></button>
-      </div>
-
-      <section role="tabpanel" id="panel-configure" aria-labelledby="tab-configure" tabindex="0">
-        <!-- list -->
-        <h2 class="section-title" id="list-title" tabindex="-1"><span data-en="Configured monitors">Configured monitors</span> <span class="count" id="count"></span></h2>
-        <div class="mon-tools" id="mon-tools" hidden><button type="button" class="linkbtn" id="mall"></button></div>
-        <div class="mons" id="list" aria-live="polite"><p class="empty" data-en="Loading…">Loading…</p></div>
-      </section>
-
-      <section role="tabpanel" id="panel-running" aria-labelledby="tab-running" tabindex="0" hidden>
-        <p class="jh" data-en="Monitor runs in progress. A run of the same relay waits for any other audit of it to finish, so results are never skewed.">Monitor runs in progress. A run of the same relay waits for any other audit of it to finish, so results are never skewed.</p>
-        <div class="empty" id="jobs-empty"><span class="ico" aria-hidden="true" data-icon="play"></span><p data-en="No monitors are running">No monitors are running</p></div>
-        <ul class="jlist" id="jobs"></ul>
-      </section>
-    </div>
+    <!-- the configured monitors; their runs in progress are listed on the Jobs page too (issue 327) -->
+    <section class="card card-pad mon-card" aria-labelledby="list-title">
+      <h2 class="section-title" id="list-title" tabindex="-1"><span data-en="Configured monitors">Configured monitors</span> <span class="count" id="count"></span></h2>
+      <div class="mon-tools" id="mon-tools" hidden><button type="button" class="linkbtn" id="mall"></button></div>
+      <div class="mons" id="list" aria-live="polite"><p class="empty" data-en="Loading…">Loading…</p></div>
+    </section>
   </main>
 </div>
 <script src="/i18n.js"></script>
 <script src="/static/fmt.js"></script>
 <script src="/icons.js"></script>
-<script src="/static/tabs.js"></script>
-<script src="/static/jobs.js"></script>
+<script src="/static/jobs.js"></script><!-- EkteJobs.progress() only -->
 <script src="/secretfield.js"></script>
 <script src="/static/masterkey.js"></script>
 <script src="/static/notice.js"></script>
@@ -1087,7 +1072,6 @@
   // monitor and closed when the run ends. A stream that fails is closed: the
   // next ekte:live reads /api/jobs again. Nothing is polled on a timer.
   var live = { jobs: {}, all: [], streams: {} };
-  var jobsList = null; // the Running tab (jobs.js), fed from here
   function getJSON(url) {
     return fetch(url, { credentials: "same-origin" }).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
@@ -1104,11 +1088,12 @@
       });
       live.jobs = map;
       syncStreams();
-      if (jobsList) jobsList.set(live.all);
+      // the header's count follows this answer (nav.js)
+      try { window.dispatchEvent(new CustomEvent("ekte:jobs", { detail: { jobs: live.all } })); } catch (e) { /* old browser */ }
     });
   }
   // one stream per running monitor the list shows (the filters hide the
-  // others: their cards are not drawn, the Running tab has /api/jobs)
+  // others: their cards are not drawn, the Jobs page has /api/jobs)
   function streamed(wid) { return !!live.jobs[wid] && !!byId(wid); }
   function syncStreams() {
     Object.keys(live.streams).forEach(function (wid) { if (!streamed(wid)) closeStream(wid); });
@@ -1148,7 +1133,6 @@
     if (!j) return;
     var status = prog.status(), was = j.status;
     if (status === "running" || status === "queued") j.status = status;
-    var before = [j.progress, j.done, j.total].join();
     if (prog.known()) {
       var c = prog.counts();
       j.progress = prog.pct();
@@ -1156,8 +1140,6 @@
       j.total = c.total;
       j.current = c.current;
     }
-    // the Running tab only when its text changes (a redraw resets its buttons)
-    if (jobsList && (j.status !== was || [j.progress, j.done, j.total].join() !== before)) jobsList.set(live.all);
     if (j.status !== was) { render(); return; }
     var card = document.getElementById("w-" + wid);
     var bar = card && card.querySelector('.mon-prog [role="progressbar"]');
@@ -1596,7 +1578,7 @@
   });
 
   // /watches#w-<id>: arriving from History's "Schedule as monitor", or
-  // "Open monitor" in the Running list (same page: a hashchange)
+  // "Open monitor" on the Jobs page
   var m = /^#w-(\d+)$/.exec(location.hash || "");
   if (m) {
     flashId = m[1];
@@ -1790,29 +1772,13 @@
   });
   window.addEventListener("ekte:masterkey", function () { loadSecret(); });
 
-  // ---------- tabs: Configure / Running (v2/tabs.js, v2/jobs.js) ----------
-  var tabs = window.EkteTabs.init(document.querySelector(".tabs[role=tablist]"), {
-    // #w-<id> deep links name a monitor in the Configure tab
-    fromHash: function (h) { return /^w-/.test(h) ? "configure" : h; },
-  });
+  // ---------- #w-<id>: a link to one monitor (the Jobs page's "Open monitor") ----------
   window.addEventListener("hashchange", function () {
     var h = /^#w-(\d+)$/.exec(location.hash || "");
     if (!h) return;
-    tabs.select("configure", false, true);
     flashId = h[1];
     focusSetup = true;
     if (!revealFlash()) render();
-  });
-  // the Running tab: the jobs this page reads (no polling of its own)
-  jobsList = window.EkteJobs.init($("jobs"), {
-    kind: "monitor",
-    poll: false,
-    onChange: function (active, rows) {
-      // the tab stays selectable while nothing runs: the panel says so;
-      // the count names the active runs
-      $("jobs-empty").hidden = rows > 0;
-      $("run-count").textContent = active > 0 ? String(active) : "";
-    },
   });
 
   if (window.EkteMasterKey) window.EkteMasterKey.mountBar($("mk-bar"), function () { load(); loadSecret(); });

@@ -1051,7 +1051,7 @@ def test_markup_is_translated_into_chinese_like_any_language(tmp_path):
     assert _CJK.search(out["zh"]["save"])
 
 
-@pytest.mark.parametrize("path", ["/", "/kb", "/history", "/watches", "/analytics", "/accessibility", "/no/such/page"])
+@pytest.mark.parametrize("path", ["/", "/kb", "/history", "/watches", "/jobs", "/analytics", "/accessibility", "/no/such/page"])
 def test_pages_are_served_with_the_cookie_language_in_lang_and_title(path):
     # The tab title is right from the first byte, before any script runs.
     import html

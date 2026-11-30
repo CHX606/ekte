@@ -786,8 +786,16 @@ run window (`in_window`, `next_window_ts`) and the server process.
 **Live state** (running, queued, progress) is `GET /api/jobs`: a running
 monitor is the job `monitor-<id>` with `kind: "monitor"`, `watch_id`,
 `status` (`queued` while it waits for its relay, then `running`),
-`progress` (percent, `null` while queued), `done`, `total`, `current` and
-`waiting_for`. The Monitors page reads both and merges them by `watch_id`.
+`progress` (percent, `null` while queued), `done`, `total`, `current`,
+`waiting_for` and `blocked_by`. The Monitors page reads both and merges them by
+`watch_id`.
+
+A queued job (audit or monitor) names the runs it waits for in `blocked_by`:
+job ids, the holder of its relay first, then the runs queued before it for
+that relay (`RelayGate.blockers`; the gate holds each run under its job id,
+`monitor-<id>` for a monitor). It is empty for a run that waits only for a
+free slot (`EKTE_MAX_PARALLEL_AUDITS`) and for a run that is not queued. The
+Jobs page links a queued run to the run in its way.
 
 ## HTTP API v1
 
@@ -805,7 +813,7 @@ The public part of the HTTP API lives under `/api/v1/` and follows the [stabilit
 | `GET /api/v1/history/{id}/evidence/export` | optional `format` (`har` (default), `curl`, `json`) and `seq` (repeatable) | 200 and the exchanges as an attachment: HAR 1.2, a curl script that sends the requests again (the key from `$EKTE_API_KEY`) or one JSON document; 400 for an unknown format; 404 as above; 409 as below |
 | `GET /api/v1/history/{id}/evidence/exchanges` | optional `seq`, `id` or `detector` | 200 and `{"run_id", "file", "verified", "exchanges"}`: without `seq` / `id` a listing without bodies (`verified`: the file's SHA-256 is the one the report names), with `seq` the full pairs of that request record, with `id` one pair; 404 for an unknown run or exchange, or a run that kept none; 409 for a file of an unknown major schema version |
 
-A job has `id`, `status` (`queued`, `running`, `done`, `error` or `cancelled`), progress fields, `report_id` once the report is saved, `error`, and `refused` (`true` when the job ended with status `error` on a refusal rather than a failure: `error` is then the fixed reason, for example a re-score that would have no score, and the run it concerns is unchanged); the API key is never returned. Each event is an SSE line `data: {JSON}` with a `type`; the `report` event carries the report and its `report_id`, and `done` is always the last event. Clients ignore event types and fields they do not know.
+A job has `id`, `status` (`queued`, `running`, `done`, `error` or `cancelled`), progress fields, `waiting_for` and `blocked_by` while it is queued (the relays it waits for, and the job ids of the runs holding or queued before it for them), `report_id` once the report is saved, `error`, and `refused` (`true` when the job ended with status `error` on a refusal rather than a failure: `error` is then the fixed reason, for example a re-score that would have no score, and the run it concerns is unchanged); the API key is never returned. Each event is an SSE line `data: {JSON}` with a `type`; the `report` event carries the report and its `report_id`, and `done` is always the last event. Clients ignore event types and fields they do not know.
 
 Every error is JSON with one field, `error`, with a human-readable message, and one of these status codes: 400 (bad request), 404 (not found), 409 (evidence file of an unknown schema version), 403 (cross-site or cross-origin request refused), 415 (body is not JSON), 421 (unknown Host).
 

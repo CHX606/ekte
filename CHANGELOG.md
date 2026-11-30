@@ -22,6 +22,17 @@ ekte has three eras:
 
 ### Added
 
+- **A Jobs page for everything that is running** ([#327](https://github.com/mn567250/ekte/issues/327)).
+  `/jobs` lists every running and queued audit and monitor run in one list,
+  running ones first, each with an Audit or Monitor badge, its progress,
+  **Watch live**, **Open monitor** and **Cancel**. A queued run names the run
+  it waits for and links to it (audits and monitor runs of one relay take
+  turns), and runs that failed, which save no report and never reach
+  History, are listed under **Failed recently** until you dismiss them. The
+  **Jobs** link in the header counts the runs that are running right now, on
+  every page. `/api/jobs` (and `GET /api/v1/jobs/{id}`) answer the new field
+  `blocked_by` for a queued job: the job ids of the runs it waits for.
+
 - **One table component for the web UI** ([#320](https://github.com/mn567250/ekte/issues/320)).
   Every table is drawn by `v2/datatable.js` (`EkteTable`): a caption and a
   focusable, named scroll box for each, so wide tables scroll by keyboard and
@@ -48,6 +59,14 @@ ekte has three eras:
   in `history_rescore`. The upgrade tests open it with the current code and
   check that the re-score data survives. `scripts/make_upgrade_fixture.py`
   writes these two runs for 0.36.0 and later.
+
+### Changed
+
+- **No more "Running" tabs on the Audit and Monitors pages** ([#327](https://github.com/mn567250/ekte/issues/327)).
+  Both lists moved to the Jobs page, so the Audit page is one card (steps,
+  form, scan and report) and the Monitors page one list of monitors; a
+  monitor card still shows its own run state and progress. **Continue in
+  background** and the Audit page's notice point to the Jobs page.
 
 ## [0.36.0] - 2026-11-24
 

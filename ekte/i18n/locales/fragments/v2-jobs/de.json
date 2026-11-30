@@ -1,0 +1,23 @@
+{
+ "strings": {
+  "Jobs": "Aufträge",
+  "ekte — jobs": "ekte — Aufträge",
+  "What is <span class='u'>running</span> right now": "Was gerade <span class='u'>läuft</span>",
+  "Every audit and monitor run that is running or waiting for its turn, in one list. Runs keep going when you leave a page; open one to watch it live or cancel it here.": "Jede Prüfung und jeder Überwachungslauf, der läuft oder auf seinen Platz wartet, in einer Liste. Läufe gehen weiter, wenn Sie eine Seite verlassen; öffnen Sie einen, um ihn live anzusehen, oder brechen Sie ihn hier ab.",
+  "Running and queued": "Laufend und in der Warteschlange",
+  "Failed recently": "Kürzlich fehlgeschlagen",
+  "A failed run saves no report, so it never reaches History. It stays here for a while, until you dismiss it.": "Ein fehlgeschlagener Lauf speichert keinen Bericht und erscheint daher nie im Verlauf. Er bleibt eine Weile hier, bis Sie ihn ausblenden.",
+  "The audit keeps running; follow it on the Jobs page": "Das Audit läuft weiter; verfolgen Sie es auf der Seite Aufträge",
+  "The local server stopped or restarted: the list of runs cannot be read.": "Der lokale Server wurde beendet oder neu gestartet: die Liste der Läufe kann nicht gelesen werden.",
+  "Runs of one relay take turns": "Läufe eines Relays wechseln sich ab",
+  "Audits and monitor runs of the same relay run one after another, so they never skew each other's results. Up to {n} relays are audited at the same time.": "Prüfungen und Überwachungsläufe desselben Relays laufen nacheinander, damit sie sich gegenseitig nicht verfälschen. Bis zu {n} Relays werden gleichzeitig geprüft.",
+  "Audits and monitor runs of the same relay run one after another, so they never skew each other's results.": "Prüfungen und Überwachungsläufe desselben Relays laufen nacheinander, damit sie sich gegenseitig nicht verfälschen.",
+  "Nothing is running or queued right now.": "Gerade läuft nichts und nichts wartet.",
+  "No runs failed recently.": "Kürzlich ist kein Lauf fehlgeschlagen.",
+  "Queued: waiting for the monitor on {h}": "In der Warteschlange: wartet auf die Überwachung auf {h}",
+  "Queued: waiting for the audit on {h}": "In der Warteschlange: wartet auf die Prüfung auf {h}",
+  "Dismiss": "Ausblenden",
+  "Show on the Jobs page": "Auf der Seite Aufträge anzeigen",
+  "Follow it on the Jobs page": "Auf der Seite Aufträge verfolgen"
+ }
+}

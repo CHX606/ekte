@@ -26,7 +26,6 @@
   "Retry": "Prøv igjen",
   "Runs locally": "Kjører lokalt",
   "Saved since {date} · API keys are never stored": "Lagret siden {date} · API-nøkler lagres aldri",
-  "Show running": "Vis pågående",
   "Some details may be missing until it is done.": "Noen detaljer kan mangle til den er ferdig.",
   "The database is locked by another process or damaged, or the local ekte service is not running.": "Databasen er låst av en annen prosess eller skadet, eller den lokale ekte-tjenesten kjører ikke.",
   "The local server stopped or restarted: audits cannot start.": "Den lokale serveren stoppet eller startet på nytt: revisjoner kan ikke starte.",

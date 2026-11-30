@@ -254,9 +254,9 @@ def test_dod_06_a_run_saved_by_another_process_changes_the_signal_and_counts_one
 def test_dod_07_only_the_change_signal_is_polled():
     """live.js is the one poller (every 10 s, and only while the tab is
     visible); no page or script schedules a data request of its own: the
-    Running lists read /api/jobs on the change signal (jobs.js live mode on
-    the Audit page, poll: false on Monitors) and nothing sets an interval but
-    the Audit page's elapsed-time clock."""
+    Jobs page reads /api/jobs on the change signal (jobs.js live mode), the
+    Monitors page and the header (nav.js) read it on ekte:live too, and
+    nothing sets an interval but the Audit page's elapsed-time clock."""
     live = (STATIC / "live.js").read_text(encoding="utf-8")
     assert "var INTERVAL = 10000;" in live and 'visible: function () { return document.visibilityState === "visible"; }' in live
     for path in sorted(STATIC.glob("*.html")):
@@ -276,7 +276,8 @@ def test_dod_08_monitor_progress_comes_from_the_job_event_streams():
     src = (STATIC / "watches.html").read_text(encoding="utf-8")
     assert 'new EventSource("/api/jobs/monitor-" + encodeURIComponent(wid) + "/events")' in src
     assert "window.EkteJobs.progress()" in src
-    assert re.search(r"poll: false", src)
+    # its runs are listed on the Jobs page (issue 327): no list of its own here
+    assert "EkteJobs.init" not in src
 
 
 def test_dod_09_filters_are_shared_by_default_per_page_when_off_and_the_url_wins():

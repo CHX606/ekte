@@ -12,8 +12,6 @@
   "Empty = same as model to request": "Vide = identique au modèle demandé",
   "Live evidence": "Preuves en direct",
   "Model to request": "Modèle demandé",
-  "New audit": "Nouvel audit",
-  "No audits are running": "Aucun audit en cours",
   "On": "Activé",
   "Only if the relay sells it under another name — ekte checks the answers against this model.": "Seulement si le relais le vend sous un autre nom — ekte vérifie les réponses par rapport à ce modèle.",
   "Please enter the relay URL and the model to request.": "Saisissez l'URL du relais et le modèle demandé.",

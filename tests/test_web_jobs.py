@@ -85,6 +85,29 @@ async def test_gate_keeps_arrival_order_and_respects_the_limit():
     assert order == ["first", "second", "third"]
 
 
+async def test_gate_names_what_a_waiter_waits_for():
+    """Issue 327: the holder of a waiter's relay, then the waiters queued
+    before it for that relay; nothing for a waiter that waits for a slot."""
+    gate = jobs.RelayGate(limit=2)
+    hold = asyncio.Event()
+
+    async def audit(key: str, label: str) -> None:
+        async with gate.hold([key], label=label):
+            await hold.wait()
+
+    tasks = [asyncio.create_task(audit(k, n)) for k, n in (("r1", "a"), ("r2", "b"))]
+    await asyncio.sleep(0)
+    tasks += [asyncio.create_task(audit(k, n)) for k, n in (("r1", "c"), ("r1", "d"), ("r3", "e"))]
+    await asyncio.sleep(0)
+    assert gate.blockers(["r1"], "c") == ["a"]
+    assert gate.blockers(["r1"], "d") == ["a", "c"]  # c takes r1 before d
+    assert gate.blockers(["r3"], "e") == []  # only the slot limit holds it back
+    assert gate.blockers(["r1"], "a") == []  # a holder waits for nobody
+    hold.set()
+    await asyncio.gather(*tasks)
+    assert gate.blockers(["r1"], "d") == []
+
+
 async def test_cancelling_a_waiter_frees_its_place():
     gate = jobs.RelayGate(limit=4)
     hold = asyncio.Event()
@@ -124,6 +147,8 @@ async def test_jobs_queue_per_relay_and_replay_their_log(tmp_path, monkeypatch):
     await asyncio.sleep(0.01)
     assert a.status == "running" and a.info()["progress"] == 50
     assert b.status == "queued" and b.info()["waiting_for"] == ["r.example"]
+    # the run it waits for, by job id (issue 327: the Jobs page links to it)
+    assert b.info()["blocked_by"] == [a.id] and a.info()["blocked_by"] == []
     assert [e["type"] for e in b.events] == ["queued"]
 
     gates["a"].set()
@@ -328,6 +353,10 @@ async def test_a_monitor_waits_for_an_audit_of_its_relay(tmp_path, monkeypatch):
     state = server._running_watches[wid]
     assert not started.is_set() and not state.get("started")
     assert state["waiting_for"] == ["relay.test"]
+    # /api/jobs names the run the monitor waits for (issue 327)
+    client = TestClient(create_app(), base_url="http://localhost")
+    mon = [r for r in client.get("/api/jobs").json()["jobs"] if r["id"] == f"monitor-{wid}"][0]
+    assert mon["status"] == "queued" and mon["blocked_by"] == ["job"]
     release.set()
     await holder
     await asyncio.wait_for(started.wait(), 1)
@@ -343,8 +372,13 @@ def test_v2_pages_use_background_jobs():
     audit = client.get("/").text
     assert 'fetch("/api/jobs"' in audit and "/events" in audit and 'id="bg"' in audit
     assert "/api/audit/stream" not in audit  # the v2 audit outlives the page
-    # the Running tab lists background audits (v2/jobs.js) and links back here
-    assert 'id="tab-running"' in audit and 'class="jlist" id="jobs"' in audit and "/static/jobs.js" in audit
+    # no Running tab (issue 327): the Jobs page lists background audits
+    # (v2/jobs.js) and links back here; the header links to it
+    assert 'id="tab-running"' not in audit and "/static/jobs.js" not in audit
+    page = client.get("/jobs").text
+    assert 'class="jlist" id="jobs"' in page and 'class="jlist" id="failed"' in page
+    assert "/static/jobs.js" in page and "/static/live.js" in page
+    assert '["jobs", "/jobs",' in client.get("/static/nav.js").text
     shared = client.get("/static/jobs.js").text
     assert 'fetch("/api/jobs")' in shared and "/?job=" in shared
 

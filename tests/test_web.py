@@ -20,7 +20,7 @@ _VERSION = re.compile(r"\?v=[0-9a-f]+(?=[\"'])")
 
 
 # every page of the web UI
-_V2_URLS = ("/", "/history", "/watches", "/analytics", "/kb", "/accessibility")
+_V2_URLS = ("/", "/history", "/watches", "/jobs", "/analytics", "/kb", "/accessibility")
 
 
 def _unversioned(html: str) -> str:
@@ -329,7 +329,7 @@ def test_api_key_fields_are_masked_and_paired_with_their_url(client):
 
 # ----- the web UI (v2) ------------------------------------------------- #
 
-_V2_PAGES = {"/": "audit", "/history": "history", "/watches": "monitors"}
+_V2_PAGES = {"/": "audit", "/history": "history", "/watches": "monitors", "/jobs": "jobs"}
 
 
 def test_v2_pages_share_the_design_system(client):
@@ -360,7 +360,7 @@ def test_v2_monitors_page_manages_the_master_key(client):
 
 
 _PAGES = {
-    "/": "audit", "/history": "history", "/watches": "monitors", "/kb": "kb",
+    "/": "audit", "/history": "history", "/watches": "monitors", "/jobs": "jobs", "/kb": "kb",
     "/analytics": "analytics", "/accessibility": "a11y",
 }
 
@@ -521,7 +521,7 @@ def test_v2_header_links_the_accessibility_report(client):
     assert 'footer.className = "zdisc"' in js or 'f.className = "zdisc"' in js
     assert "data-trust" not in js.split("*/", 1)[1]
     assert "a11y:" in client.get("/icons.js").text
-    for path in ("/", "/history", "/watches", "/kb", "/analytics", "/accessibility"):
+    for path in ("/", "/history", "/watches", "/jobs", "/kb", "/analytics", "/accessibility"):
         assert '<script src="/static/nav.js"></script>' in _unversioned(client.get(path).text), path
 
 
@@ -876,7 +876,7 @@ def test_every_v2_page_has_the_ekte_favicon(client):
     r = client.get("/static/favicon.svg")
     assert r.status_code == 200 and r.headers["content-type"].startswith("image/svg+xml")
     xml.dom.minidom.parseString(r.content)  # a browser shows no icon for invalid XML
-    for page in ("/", "/history", "/watches", "/analytics", "/kb", "/accessibility"):
+    for page in ("/", "/history", "/watches", "/jobs", "/analytics", "/kb", "/accessibility"):
         assert re.search(r'<link rel="icon" href="/static/favicon\.svg[^"]*" type="image/svg\+xml"', client.get(page).text), page
 
 

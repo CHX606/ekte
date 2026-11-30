@@ -1,0 +1,54 @@
+- banner:
+  - link "Skip to main content":
+    - /url: "#main"
+  - link "ekte":
+    - /url: /
+    - text: ekte.
+  - link "v<version> Changelog":
+    - /url: /changelog
+  - group "Display settings":
+    - combobox "Theme":
+      - option "Auto theme"
+      - option "Light" [selected]
+      - option "Dark"
+    - combobox "Motion":
+      - option "Motion on" [selected]
+      - option "Motion off"
+    - combobox "Language":
+      - option "English" [selected]
+      - option "中文"
+      - option "Français"
+      - option "Español"
+      - option "Português"
+      - option "Italiano"
+      - option "Deutsch"
+      - option "Norsk"
+  - link "Accessibility":
+    - /url: /accessibility
+  - navigation "Main navigation":
+    - link "Audit":
+      - /url: /
+    - link "Monitors":
+      - /url: /watches
+    - link "Jobs":
+      - /url: /jobs
+    - link "History":
+      - /url: /history
+    - link "Analytics":
+      - /url: /analytics
+    - link "Knowledge":
+      - /url: /kb
+- main:
+  - heading "What is running right now" [level=1]
+  - paragraph: Every audit and monitor run that is running or waiting for its turn, in one list. Runs keep going when you leave a page; open one to watch it live or cancel it here.
+  - status: Runs of one relay take turns Audits and monitor runs of the same relay run one after another, so they never skew each other's results. Up to 4 relays are audited at the same time.
+  - region "Running and queued":
+    - heading "Running and queued" [level=2]
+    - paragraph: Nothing is running or queued right now.
+  - region "Failed recently":
+    - heading "Failed recently" [level=2]
+    - paragraph: A failed run saves no report, so it never reaches History. It stays here for a while, until you dismiss it.
+    - paragraph: No runs failed recently.
+- contentinfo:
+  - paragraph: "All local: audits run from your own machine, and your API keys never leave it."
+  - paragraph: "A black box: ekte reports reproducible evidence of deviation, not proof of fraud. Do not blame a vendor for a single run."

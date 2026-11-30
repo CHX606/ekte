@@ -1,14 +1,21 @@
-/* ekte web UI v2 — the "Running" list of background audits and running
- * monitors (/api/jobs), shared by the Audit page (kind "audit") and the
- * Monitors page (kind "monitor"). Styles: jobs.css.
+/* ekte web UI v2 — the list of background audits and running monitors
+ * (/api/jobs) on the Jobs page (issue 327; it replaced the "Running" tabs of
+ * the Audit and Monitors pages). Styles: jobs.css.
  *
- * Markup: an empty <ul class="jlist" id="…"></ul> inside the page's own panel.
+ * Markup: an empty <ul class="jlist" id="…"></ul>, and for failed runs a
+ * second one (opts.failed).
  *
  * EkteJobs.init(list, opts) reads /api/jobs and renders one <li class="job">
  * per queued / running run of that kind (a progress bar with role=progressbar,
- * "Watch live", "Open monitor" for monitors, Cancel), plus failed runs, which
- * never reach History (the server drops them after a while). Re-renders on
- * "ekte:lang" from cache. How it learns about changes depends on opts:
+ * "Watch live", "Open monitor" for monitors, Cancel): the running ones first,
+ * then the queued ones, each in the order they started (or were queued). A
+ * queued run names the run it waits for (/api/jobs blocked_by) and links to
+ * its row (<li id="job-<id>">). Failed runs never reach History (the server
+ * drops them after a while): they are listed too, in opts.failed when given
+ * (with a Dismiss button; dismissed runs stay hidden in this browser), else
+ * in the same list. Re-renders on "ekte:lang" from cache. Each answer it
+ * reads is passed on as an "ekte:jobs" event (detail {jobs}), so the header's
+ * count (nav.js) follows it. How it learns about changes depends on opts:
  *   opts.live: true      the change signal (live.js, issue 161): /api/jobs is
  *                        read once at start and again on every "ekte:live"
  *                        (a run started or ended) and when a run's stream
@@ -19,10 +26,17 @@
  *   default              polls every 2 s while a run is active and every 5 s
  *                        otherwise; polling pauses while the tab is hidden
  *                        and catches up when it is shown again.
- *   opts.kind            "audit" (everything but monitors, the default) or
- *                        "monitor"
- *   opts.onChange(active, rows)  called after every render with the number
- *                        of queued/running runs and of rows shown
+ *   opts.kind            "all" (both kinds, each row with an Audit / Monitor
+ *                        badge), "audit" (everything but monitors, the
+ *                        default) or "monitor"
+ *   opts.failed          a second <ul> for the failed runs ("Failed recently")
+ *   opts.onEmptied()     called when the last failed run was dismissed (the
+ *                        page moves the focus somewhere sensible)
+ *   opts.onRead(ok, answer)  called after every read of /api/jobs: ok false
+ *                        when the server did not answer (the page's notice)
+ *   opts.onChange(active, rows, failed)  called after every render with the
+ *                        number of queued/running runs, of rows in the list
+ *                        and of failed rows shown
  *   opts.onFinish()      called when a run that was active is no longer
  *                        (finished, failed or cancelled), e.g. to reload a list
  *   opts.poll: false     no polling and no first request: the page hands in
@@ -75,14 +89,41 @@
     }
   }
   function isActive(j) { return j.status === "queued" || j.status === "running"; }
+  // running first, then queued; each by when it started (or was queued)
+  function order(a, b) {
+    var ra = a.status === "running" ? 0 : a.status === "queued" ? 1 : 2;
+    var rb = b.status === "running" ? 0 : b.status === "queued" ? 1 : 2;
+    if (ra !== rb) return ra - rb;
+    return ((a.started || a.created || 0) - (b.started || b.created || 0)) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  }
+  function hostOf(url) {
+    try { return new URL(url).host || url; } catch (e) { return url || ""; }
+  }
+  // failed runs dismissed in this browser (by job id), when storage works
+  var DISMISS_KEY = "ekte.jobs.dismissed";
+  function loadDismissed() {
+    try {
+      var v = JSON.parse(window.localStorage.getItem(DISMISS_KEY) || "[]");
+      var out = {};
+      if (Array.isArray(v)) v.forEach(function (id) { if (typeof id === "string") out[id] = true; });
+      return out;
+    } catch (e) { return {}; }
+  }
+  function saveDismissed(map) {
+    try { window.localStorage.setItem(DISMISS_KEY, JSON.stringify(Object.keys(map).slice(-200))); } catch (e) { /* not kept */ }
+  }
 
   function init(list, opts) {
     opts = opts || {};
-    var mine = opts.kind === "monitor"
-      ? function (j) { return j.kind === "monitor"; }
-      : function (j) { return j.kind !== "monitor"; };
+    var all = opts.kind === "all";
+    var mine = all ? function () { return true; }
+      : opts.kind === "monitor"
+        ? function (j) { return j.kind === "monitor"; }
+        : function (j) { return j.kind !== "monitor"; };
+    var failedList = opts.failed || null;
+    var dismissed = loadDismissed();
     // msg: per-run notes (a function, so it follows the language)
-    var st = { rows: [], timer: null, due: false, active: {}, msg: {}, busy: null };
+    var st = { rows: [], failed: [], timer: null, due: false, active: {}, msg: {}, busy: null };
 
     var follows = opts.live === true;
     var polls = opts.poll !== false && !follows;
@@ -108,9 +149,17 @@
       rows.forEach(function (j) { if (isActive(j)) now[j.id] = true; });
       Object.keys(st.active).forEach(function (id) { if (!now[id]) finished = true; });
       st.active = now;
-      // failed runs never reach History: keep them; cancelled and
-      // finished ones go
-      st.rows = rows.filter(function (j) { return isActive(j) || j.status === "error"; });
+      // failed runs never reach History: keep them (unless dismissed);
+      // cancelled and finished ones go
+      var failed = rows.filter(function (j) { return j.status === "error" && !dismissed[j.id]; });
+      var act = rows.filter(isActive).sort(order);
+      if (failedList) {
+        st.rows = act;
+        st.failed = failed.sort(function (a, b) { return (b.finished || 0) - (a.finished || 0); });
+      } else {
+        st.rows = act.concat(failed);
+        st.failed = [];
+      }
       if (follows) syncStreams();
       render();
       if (finished && opts.onFinish) opts.onFinish();
@@ -202,7 +251,14 @@
       st.again = false;
       st.busy = fetch("/api/jobs")
         .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) { if (d) apply(d.jobs); })
+        .then(null, function () { return null; })
+        .then(function (d) {
+          if (opts.onRead) opts.onRead(!!d, d);
+          if (!d) return;
+          apply(d.jobs);
+          // the header's count follows this answer (nav.js)
+          try { window.dispatchEvent(new CustomEvent("ekte:jobs", { detail: { jobs: d.jobs || [] } })); } catch (e) { /* old browser */ }
+        })
         .catch(function () {})
         .then(function () {
           st.busy = null;
@@ -212,8 +268,32 @@
       return st.busy;
     }
 
+    function byId(id) {
+      var rows = st.rows.concat(st.failed);
+      for (var i = 0; i < rows.length; i++) if (rows[i].id === id) return rows[i];
+      return null;
+    }
+    // the run a queued one waits for, as a link to its row (issue 327)
+    function blockerHTML(j) {
+      var ids = j.blocked_by || [];
+      for (var i = 0; i < ids.length; i++) {
+        var b = byId(ids[i]);
+        if (!b || !isActive(b)) continue;
+        var host = hostOf(b.base_url || "");
+        var link = '<a href="#job-' + esc(b.id) + '" data-jgoto="' + esc(b.id) + '">';
+        if (b.kind === "monitor") {
+          return esc(Tf("排队中：等待 {h} 上的监控", "Queued: waiting for the monitor on {h}", { h: host })) +
+            " " + link + esc(b.name || b.claimed_model || b.model || "?") + "</a>";
+        }
+        return esc(Tf("排队中：等待 {h} 上的检测", "Queued: waiting for the audit on {h}", { h: host })) +
+          " " + link + esc(b.claimed_model || b.model || "?") + "</a>";
+      }
+      return "";
+    }
     function stateHTML(j) {
       if (j.status === "queued") {
+        var blocker = blockerHTML(j);
+        if (blocker) return blocker;
         var hosts = (j.waiting_for || []).join(", ");
         return esc(hosts
           ? Tf("排队中：{h} 正在进行另一项检测", "Queued: another audit is using {h}", { h: hosts })
@@ -249,27 +329,83 @@
         ? '<button type="button" class="btn sm danger" data-jcancel="' + esc(j.id) + '">' + ico("x") + esc(T("取消", "Cancel")) + "</button>"
         : "";
       var cls = j.status === "error" ? (j.refused ? " refused" : " err") : "";
-      return '<li class="job' + cls + '" data-job="' + esc(j.id) + '"><div class="jmain">' +
-        '<div class="jt">' + esc(title) + ' <span class="key">' + esc(j.suite || "standard") + "</span>" +
+      var kind = all
+        ? '<span class="badge grey jkind">' + ico(mon ? "bell" : "bolt") +
+          esc(mon ? T("监控", "Monitor") : T("检测", "Audit")) + "</span> "
+        : "";
+      var dismiss = j.status === "error" && failedList
+        ? '<button type="button" class="btn sm" data-jdismiss="' + esc(j.id) + '">' + ico("x") + esc(T("忽略", "Dismiss")) + "</button>"
+        : "";
+      var when = j.status === "error" && failedList && j.finished
+        ? '<div class="jw">' + esc(fmtTime(j.finished)) + "</div>" : "";
+      return '<li class="job' + cls + '" id="job-' + esc(j.id) + '" tabindex="-1" data-job="' + esc(j.id) + '"><div class="jmain">' +
+        '<div class="jt">' + kind + esc(title) + ' <span class="key">' + esc(j.suite || "standard") + "</span>" +
         (j.api ? ' <span class="key">' + esc(j.api) + (j.api_auto ? " (" + esc(detectLabel("auto")) + ")" : "") + "</span>" : "") +
         (j.stream_mode ? ' <span class="key">' + esc(streamLabel(j.stream_mode)) + "</span>" : "") +
-        (mon ? ' <span class="key">' + esc(T("监控", "Monitor")) + "</span>" : "") + "</div>" +
+        (mon && !all ? ' <span class="key">' + esc(T("监控", "Monitor")) + "</span>" : "") + "</div>" +
         '<div class="ju">' + esc(j.base_url || "") + "</div>" +
         '<div class="js" role="status">' + stateHTML(j) + (st.msg[j.id] ? " · " + esc(st.msg[j.id]()) : "") + "</div>" +
-        prog + '</div><div class="jact">' + open + cancel + "</div></li>";
+        when + prog + '</div><div class="jact">' + open + cancel + dismiss + "</div></li>";
+    }
+    // a redraw keeps the focus on the same control (or row) when it is still there
+    var FOCUS_ATTRS = ["data-jcancel", "data-jdismiss", "data-jgoto", "data-job"];
+    function focusKey(a, root) {
+      if (!a || !a.getAttribute || !root || !root.contains(a)) return null;
+      for (var i = 0; i < FOCUS_ATTRS.length; i++) {
+        var v = a.getAttribute(FOCUS_ATTRS[i]);
+        if (v != null) return { attr: FOCUS_ATTRS[i], id: v };
+      }
+      return null;
+    }
+    function refocus(k, root) {
+      if (!k || !root) return;
+      var els = root.querySelectorAll("[" + k.attr + "]");
+      for (var i = 0; i < els.length; i++) {
+        if (els[i].getAttribute(k.attr) === k.id) { els[i].focus(); return; }
+      }
     }
     function render() {
       var a = document.activeElement;
-      var focusId = a && a.getAttribute && list.contains(a) ? a.getAttribute("data-jcancel") : null;
+      var fk = focusKey(a, list), ff = focusKey(a, failedList);
       list.innerHTML = st.rows.map(rowHTML).join("");
-      if (focusId) {
-        var again = list.querySelector('[data-jcancel="' + focusId + '"]');
-        if (again) again.focus();
-      }
-      if (opts.onChange) opts.onChange(Object.keys(st.active).length, st.rows.length);
+      if (failedList) failedList.innerHTML = st.failed.map(rowHTML).join("");
+      refocus(fk, list);
+      refocus(ff, failedList);
+      if (opts.onChange) opts.onChange(Object.keys(st.active).length, st.rows.length, st.failed.length);
     }
 
-    list.addEventListener("click", function (ev) {
+    function onClick(ev) {
+      var g = ev.target.closest("a[data-jgoto]");
+      if (g) {
+        // the blocker's row: move there, and the focus with it
+        var row = document.getElementById("job-" + g.getAttribute("data-jgoto"));
+        if (row) {
+          ev.preventDefault();
+          row.focus();
+          if (row.scrollIntoView) row.scrollIntoView({ block: "nearest" });
+        }
+        return;
+      }
+      var d = ev.target.closest("button[data-jdismiss]");
+      if (d) {
+        var did = d.getAttribute("data-jdismiss");
+        dismissed[did] = true;
+        saveDismissed(dismissed);
+        // the focus goes to the next failed run's Dismiss, else the page decides
+        var idx = -1;
+        st.failed.forEach(function (j, i) { if (j.id === did) idx = i; });
+        st.failed = st.failed.filter(function (j) { return j.id !== did; });
+        render();
+        var next = st.failed[Math.min(idx, st.failed.length - 1)];
+        var to = null;
+        if (next && failedList) {
+          var bs = failedList.querySelectorAll("[data-jdismiss]");
+          for (var i = 0; i < bs.length; i++) if (bs[i].getAttribute("data-jdismiss") === next.id) to = bs[i];
+        }
+        if (to) to.focus();
+        else if (opts.onEmptied) opts.onEmptied();
+        return;
+      }
       var b = ev.target.closest("button[data-jcancel]");
       if (!b) return;
       var id = b.getAttribute("data-jcancel");
@@ -286,7 +422,9 @@
         // a poll already in flight may predate the cancel: wait, then poll again
         .then(function () { return st.busy; })
         .then(refresh);
-    });
+    }
+    list.addEventListener("click", onClick);
+    if (failedList) failedList.addEventListener("click", onClick);
     window.addEventListener("ekte:lang", render);
     if (follows) window.addEventListener("ekte:live", function () { refresh(); });
 

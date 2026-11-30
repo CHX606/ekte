@@ -184,7 +184,9 @@ the newest saved run / runs locally; History: history unreadable / monitor
 runs paused (master key locked) or older runs still processed / run count;
 Analytics: data unreadable / runs not yet in the charts or with an estimated
 start time / what it is based on; Knowledge: load failure / skipped or
-ignored entries / switched-off items / complete; Monitors: the key status, only
+ignored entries / switched-off items / complete; Jobs: server unreachable /
+how runs of one relay take turns (with the number of relays audited at once,
+`max_parallel`); Monitors: the key status, only
 when something needs doing (how keys are kept is said once, by the API key
 storage setting), plus its master-key bar (`masterkey.js`), a page-size Callout
 in the tone of the key's state. The history-wide numbers
@@ -198,8 +200,25 @@ cached per URL/key/protocol) → claimed model from the knowledge base
 (`/api/kb/resolve` preselects it) → derived declared provider, plus **Save to
 knowledge base** (`POST /api/kb/relays`). Its pure helpers are tested under node.
 The custom suite's **Dimensions to run** chips are `v2/dimpick.js`. The
-"Running" list of background audits and running monitors (`GET /api/jobs`) is
-`v2/jobs.js` with `v2/jobs.css`, shared by the Audit and Monitors pages; neither polls it on a timer (the Audit page passes `live: true`: it reads `/api/jobs` at start and on every `ekte:live` and follows each running audit through `/api/jobs/<id>/events` (one connection per running audit, none for the audit the page follows itself); the Monitors page passes `poll: false` and hands in the jobs it reads itself, #161). The
+**Jobs** page (`v2/jobs.html`, `/jobs`, #327) lists every background audit
+and monitor run (`GET /api/jobs`) with `v2/jobs.js` and `v2/jobs.css`; it
+replaced the "Running" tabs of the Audit and Monitors pages. One list (`kind:
+"all"`: each row has an Audit or Monitor badge) holds the running runs, then
+the queued ones, each in the order they started or were queued; a queued
+row names the run it waits for (`blocked_by`) and links to that row
+(`<li id="job-<id>" tabindex="-1">`, which takes the focus). Failed runs,
+which never reach History, are a second list ("Failed recently",
+`opts.failed`) with **Dismiss** (dismissed ids are kept in `localStorage`;
+the focus moves to the next Dismiss, else to the list's heading). Each list
+has its heading with a count and an EmptyState. Nothing is polled on a timer
+(`live: true`: `/api/jobs` is read at start and on every `ekte:live`, and
+each running run is followed through `/api/jobs/<id>/events`, #161). The
+header's **Jobs** link carries the number of runs that are running right
+now (`nav.js`, a `.tab-count.live`, hidden at 0): the header reads
+`/api/jobs` at load and on `ekte:live`, takes any fresher answer a page
+passes on as an `ekte:jobs` event (the Jobs and Monitors pages do), and
+dispatches `ekte:jobs` itself; the Audit page's notice counts its queued and
+running audits from it. The
 Knowledge page draws each of its three tabs with one section component,
 `v2/kbsection.js`, on top of the DOM-free helpers in `v2/kbview.js`.
 
@@ -515,9 +534,9 @@ monitor; `EkteJobs.progress()` (`v2/jobs.js`, tested under node) counts the
 progress from its events as the server does for `/api/jobs`, and the card's
 bar is updated in place. The stream is closed when the run ends (`done`:
 the page asks `EkteLive.poll()`, whose `ekte:live` reloads the list) or
-fails (the next `ekte:live` reads `/api/jobs` again). The Running tab is
-`EkteJobs.init(list, {poll: false})`, fed with the same jobs through `set()`.
-Nothing on the page is polled on a timer.
+fails (the next `ekte:live` reads `/api/jobs` again). The page passes each
+`/api/jobs` answer on as an `ekte:jobs` event (the header's count); its runs
+are listed on the Jobs page. Nothing on the page is polled on a timer.
 
 Links from a monitor card, all `EkteFilters.href`, named "<link>: <monitor
 name>": **Open in Analytics** (`watch=<id>`, `surface`, `relay` = its

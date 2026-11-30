@@ -1,7 +1,7 @@
 """FastAPI app for `ekte serve` — serves the SPA and streams live audits over SSE.
 
 Endpoints:
-  GET  /, /history, /watches, /analytics, /kb, /accessibility
+  GET  /, /history, /watches, /jobs, /analytics, /kb, /accessibility
                              the web UI pages (audit page at /); assets under /static/
   GET  /tools, /console      addresses of the removed classic UI: redirect (308)
                              to the audit page, keeping the query string
@@ -29,7 +29,8 @@ Endpoints:
                              as a background job; it runs on whatever page is open
   GET  /api/jobs             queued and running audits (and running monitors:
                              id monitor-<id>, watch_id, status queued|running,
-                             progress), recently finished ones too, with progress
+                             progress), recently finished ones too, with progress;
+                             a queued one names the runs it waits for (blocked_by)
   GET  /api/jobs/{id}        one job
   GET  /api/jobs/{id}/events the job's events as SSE: the log so far, then live
   POST /api/jobs/{id}/cancel stop a queued or running job
@@ -192,6 +193,7 @@ _PAGE_FILES: dict[str, str] = {
     "/": "index.html",
     "/history": "history.html",
     "/watches": "watches.html",
+    "/jobs": "jobs.html",
     "/kb": "kb.html",
     "/analytics": "analytics.html",
     "/accessibility": "accessibility.html",
@@ -205,7 +207,8 @@ _PAGE_FILES: dict[str, str] = {
 _V2_REDIRECTS: dict[str, str] = {
     "/v2": "/",
     "/v2/": "/",
-    **{"/v2" + path: path for path in _PAGE_FILES if path != "/"},
+    # (/jobs came after the move to the root: it never had a /v2 address)
+    **{"/v2" + path: path for path in _PAGE_FILES if path not in ("/", "/jobs")},
     "/v2/tools": "/?surface=embedding",
 }
 
@@ -572,7 +575,9 @@ async def _run_one_watch_inner(
         if job is not None and state is not None and jobs.gate.would_wait(keys):
             job.waiting_for = list(state["waiting_for"])
             job.emit({"type": "queued", "job": job.id, "waiting_for": job.waiting_for})
-        async with jobs.gate.hold(keys, label=f"monitor:{wid}"):
+        # labelled with the run's job id: /api/jobs names it as the blocker
+        # of a run queued behind it (RelayGate.blockers)
+        async with jobs.gate.hold(keys, label=f"monitor-{wid}"):
             # A scheduled run that waited for its relay past the end of its run
             # window is skipped and records nothing: it is due again when the
             # next window opens. Run now ignores the window.
@@ -1377,6 +1382,8 @@ def create_app() -> FastAPI:
                 "total": state.get("total", 0),
                 "current": state.get("current"),
                 "waiting_for": [] if started else list(state.get("waiting_for") or []),
+                "blocked_by": [] if started else jobs.gate.blockers(
+                    [jobs.relay_key(state.get("base_url"))], f"monitor-{wid}"),
             })
         return JSONResponse({"jobs": out, "max_parallel": jobs.gate.limit})
 

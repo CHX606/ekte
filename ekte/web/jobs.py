@@ -148,6 +148,27 @@ class RelayGate:
         """The keys among ``keys`` another holder has right now."""
         return sorted(k for k in set(keys) if k in self._busy)
 
+    def blockers(self, keys: Iterable[str], label: str) -> list[str]:
+        """Who the waiter ``label`` waits for on ``keys``: the holders of those
+        keys, then the waiters queued before it for any of them (they take the
+        relay first). Labels are job ids (``monitor-<id>`` for a monitor), so
+        the Jobs page can link a queued run to the run in its way. Empty when
+        it waits only for a free slot, or does not wait."""
+        keys = frozenset(keys)
+        out: list[str] = []
+        if label in self._busy.values():
+            return out  # it holds its relays: it waits for nobody
+        for k in sorted(keys):
+            holder = self._busy.get(k)
+            if holder and holder != label and holder not in out:
+                out.append(holder)
+        for wkeys, fut, wlabel in self._waiting:
+            if wlabel == label:
+                break
+            if not fut.done() and wkeys & keys and wlabel and wlabel not in out:
+                out.append(wlabel)
+        return out
+
     def would_wait(self, keys: Iterable[str]) -> bool:
         keys = frozenset(keys)
         return (
@@ -240,6 +261,8 @@ class Job:
         self.finished: float | None = None
         self.progress: dict[str, Any] = {}
         self.waiting_for: list[str] = []
+        # the gate a queued job waits at (JobManager.submit), for blocked_by
+        self.gate: RelayGate | None = None
         self.report_id: int | None = None
         self.error: str | None = None
         # Ended on a PublicRefusal (its text is ``error``).
@@ -314,6 +337,11 @@ class Job:
             "total": self.progress.get("total", 0),
             "current": self.progress.get("current"),
             "waiting_for": list(self.waiting_for) if self.status == "queued" else [],
+            # the runs a queued job waits for (job ids, see RelayGate.blockers)
+            "blocked_by": (
+                self.gate.blockers(self.keys, self.id)
+                if self.status == "queued" and self.gate is not None else []
+            ),
             "report_id": self.report_id,
             "error": self.error,
             # ended on a PublicRefusal: ``error`` is its fixed reason, not a failure (#306)
@@ -348,6 +376,7 @@ class JobManager:
         self._prune()
         keys = frozenset(relay_key(u) for u in urls if u)
         job = Job(summary, keys)
+        job.gate = self.gate
         self._jobs[job.id] = job
         bump_live()  # a new job in the list, queued
         job.saver = save

@@ -1,0 +1,23 @@
+{
+ "strings": {
+  "Jobs": "Tâches",
+  "ekte — jobs": "ekte — tâches",
+  "What is <span class='u'>running</span> right now": "Ce qui est <span class='u'>en cours</span> maintenant",
+  "Every audit and monitor run that is running or waiting for its turn, in one list. Runs keep going when you leave a page; open one to watch it live or cancel it here.": "Chaque audit et chaque exécution de surveillance en cours ou en attente de son tour, dans une seule liste. Les exécutions continuent quand vous quittez une page ; ouvrez-en une pour la suivre en direct, ou annulez-la ici.",
+  "Running and queued": "En cours et en file d'attente",
+  "Failed recently": "Échecs récents",
+  "A failed run saves no report, so it never reaches History. It stays here for a while, until you dismiss it.": "Une exécution en échec n'enregistre aucun rapport et n'apparaît donc jamais dans l'historique. Elle reste ici un moment, jusqu'à ce que vous l'ignoriez.",
+  "The audit keeps running; follow it on the Jobs page": "L'audit continue ; suivez-le sur la page Tâches",
+  "The local server stopped or restarted: the list of runs cannot be read.": "Le serveur local s'est arrêté ou a redémarré : la liste des exécutions ne peut pas être lue.",
+  "Runs of one relay take turns": "Les exécutions d'un relais se succèdent",
+  "Audits and monitor runs of the same relay run one after another, so they never skew each other's results. Up to {n} relays are audited at the same time.": "Les audits et les exécutions de surveillance d'un même relais s'exécutent l'un après l'autre, pour ne jamais fausser leurs résultats. Jusqu'à {n} relais sont audités en même temps.",
+  "Audits and monitor runs of the same relay run one after another, so they never skew each other's results.": "Les audits et les exécutions de surveillance d'un même relais s'exécutent l'un après l'autre, pour ne jamais fausser leurs résultats.",
+  "Nothing is running or queued right now.": "Rien n'est en cours ni en file d'attente pour le moment.",
+  "No runs failed recently.": "Aucune exécution n'a échoué récemment.",
+  "Queued: waiting for the monitor on {h}": "En file d'attente : attend la surveillance sur {h}",
+  "Queued: waiting for the audit on {h}": "En file d'attente : attend l'audit sur {h}",
+  "Dismiss": "Ignorer",
+  "Show on the Jobs page": "Voir sur la page Tâches",
+  "Follow it on the Jobs page": "Le suivre sur la page Tâches"
+ }
+}

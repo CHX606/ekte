@@ -48,6 +48,7 @@ The web UI is served at the root of the address `ekte serve` opens, with the aud
 |---|---|---|
 | **Audit** | `/` | Audit a relay (optionally against a baseline) and read the report; embedding and rerank audits start here too, through the endpoint-type selector |
 | **Monitors** | `/watches` | Scheduled re-audits with webhook alerts |
+| **Jobs** | `/jobs` | Every audit and monitor run that is running or queued, and the runs that failed recently |
 | **History** | `/history` | Every audit run on this machine, grouped by relay + claimed model, with trends |
 | **Analytics** | `/analytics` | Relays and models compared over time: KPIs, charts with data tables, leaderboards |
 | **Knowledge** | `/kb` | The knowledge base in three tabs — models, providers, relays: browse, switch on/off, add your own |
@@ -63,9 +64,12 @@ skipped entries on **Knowledge**.
 
 **Background audits.** An audit started on the **Audit** page keeps
 running when you switch pages or close the tab; **Continue in background** sends
-it there on purpose. **History** lists every queued and running audit (and every
-running monitor) with its progress; **Watch live** reopens the live view, which
-catches up on everything that already happened. Audits of the same relay run one
+it there on purpose. **Jobs** lists every running and queued audit and monitor
+run with its progress, running ones first; a queued run names the run it waits
+for and links to it, and runs that failed (they save no report, so they never
+reach History) stay there until you dismiss them. The **Jobs** link in the
+header counts the runs that are running right now. **Watch live** reopens the
+live view, which catches up on everything that already happened. Audits of the same relay run one
 after another, so they never skew each other's latency or reliability results
 (all loopback addresses count as one host, so models served from your own
 machine queue too); audits of different relays run in parallel, at most four at

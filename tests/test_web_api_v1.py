@@ -21,6 +21,7 @@ JOB_FIELDS = {
     "baseline_url", "api", "api_auto", "stream_mode", "status", "created", "started", "finished",
     "progress", "done", "total", "current", "waiting_for", "report_id", "error",
     "refused",  # #306: an error that is a refusal, not a failure
+    "blocked_by",  # #327: the runs a queued job waits for
 }
 
 

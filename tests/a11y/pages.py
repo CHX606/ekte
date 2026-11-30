@@ -32,6 +32,7 @@ PAGES: dict[str, str] = {
     "audit": "/",
     "history": "/history",
     "monitors": "/watches",
+    "jobs": "/jobs",
     "kb": "/kb",
     "analytics": "/analytics",
     "accessibility": "/accessibility",
@@ -124,6 +125,7 @@ RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     (_V2 + "index.html", ("audit",)),
     (_V2 + "history.html", ("history",)),
     (_V2 + "watches.html", ("monitors",)),
+    (_V2 + "jobs.html", ("jobs",)),
     (_V2 + "kb.html", ("kb",)),
     (_V2 + "kbsection.js", ("kb",)),
     (_V2 + "kbview.js", ("kb",)),
@@ -144,8 +146,8 @@ RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     # the shared fields and URL state (History #127, Analytics #126, Monitors #160)
     (_V2 + "filters.js", ("history", "analytics", "monitors")),
     (_V2 + "trendpick.js", ("history",)),
-    (_V2 + "live.js", ("audit", "history", "analytics", "monitors")),
-    (_V2 + "notice.js", ("audit", "history", "monitors", "analytics", "kb", "accessibility")),
+    (_V2 + "live.js", ("audit", "history", "analytics", "monitors", "jobs")),
+    (_V2 + "notice.js", ("audit", "history", "monitors", "jobs", "analytics", "kb", "accessibility")),
     (_V2 + "accessibility.html", ("accessibility",)),
     # the page fetches bitv-report.json; the catalogue is what it is built from
     (_V2 + "bitv-*.json", ("accessibility",)),
@@ -155,9 +157,10 @@ RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     (_V2 + "report.css", ("audit", "history")),
     (_V2 + "perf.css", ("audit", "history")),
     (_V2 + "masterkey.js", ("monitors",)),
-    (_V2 + "tabs.js", ("kb", "analytics", "audit", "monitors")),
-    (_V2 + "jobs.js", ("audit", "monitors")),
-    (_V2 + "jobs.css", ("audit", "monitors")),
+    (_V2 + "tabs.js", ("kb", "analytics")),
+    # the Jobs page's list (issue 327); the Monitors page uses its progress counter
+    (_V2 + "jobs.js", ("jobs", "monitors")),
+    (_V2 + "jobs.css", ("jobs",)),
     (_V2 + "fields.css", ("audit", "kb", "monitors")),
     # numbers, units, counts, relay names and every Tf placeholder (issue 229)
     (_V2 + "fmt.js", ALL),
@@ -186,7 +189,7 @@ RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     # the /api/analytics/* endpoints and /api/filters/options (both pages)
     ("ekte/web/analytics_widgets.py", ("analytics", "history")),
     ("ekte/web/analytics_store.py", ("analytics",)),
-    ("ekte/web/jobs.py", ("audit", "monitors")),  # running audits (the Running tabs)
+    ("ekte/web/jobs.py", ("audit", "monitors", "jobs")),  # background audits, the Jobs page
     ("ekte/web/watches.py", ("history", "monitors")),  # "schedule as monitor" on History
     ("ekte/web/masterkey.py", ("monitors",)),
     ("ekte/web/*.py", ALL),  # server, security, caching, __init__: every page
@@ -232,7 +235,7 @@ RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("ekte/i18n/locales/fragments/v2-exec-log/*", ("audit", "history")),
     ("ekte/i18n/locales/fragments/v2-scoring/*", ("audit", "history", "analytics")),
     ("ekte/i18n/locales/fragments/v2-monitors-filter/*", ("monitors",)),
-    ("ekte/i18n/locales/fragments/v2-notices/*", ("audit", "history", "monitors", "analytics", "kb")),
+    ("ekte/i18n/locales/fragments/v2-notices/*", ("audit", "history", "monitors", "jobs", "analytics", "kb")),
     # v2-analytics also holds the navigation label "Analytics", shown on every page
     ("ekte/i18n/**", ALL),
     # -- the suite itself --
@@ -340,6 +343,7 @@ WEIGHTS: dict[str, float] = {
     "audit": 0.20,  # includes the former tools page's 0.08 (its checks moved to the audit page)
     "history": 0.24,
     "monitors": 0.09,
+    "jobs": 0.03,  # an estimate until the next full run (issue 327): one small page
     "kb": 0.23,
     "analytics": 0.10,
     "accessibility": 0.10,

@@ -671,7 +671,9 @@
         : "") +
       '<button type="button" class="linkbtn more" aria-expanded="false" aria-controls="' + id + '" data-l0="' +
       esc(showAll) + '" data-l1="' + esc(T("收起", "Show fewer")) + '">' + esc(showAll) + "</button>" +
-      '<div class="zr-at" id="' + id + '" hidden><table class="tbl"><thead><tr>' +
+      // the shared Table's base layer (issue 320): a focusable scroll box named by the caption
+      '<div class="zr-at tscroll" id="' + id + '" tabindex="0" role="region" aria-labelledby="' + id + '-cap" hidden><table class="tbl">' +
+      '<caption class="sr-only" id="' + id + '-cap">' + esc(Tf("{check}：全部属性", "{check}: all attributes", { check: srv(title) })) + "</caption><thead><tr>" +
       "<th>" + esc(T("属性", "Attribute")) + "</th><th>" + esc(T("实际值", "Observed")) + "</th><th>" +
       esc(T("结果", "Result")) + '</th><th class="n">' + esc(T("分数", "Points")) + "</th></tr></thead><tbody>" +
       fs.map(function (f) {

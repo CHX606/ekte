@@ -1,0 +1,104 @@
+"""Every table of web UI v2 is the shared Table (issue 320, datatable.js and
+ekte.css): a <table class="tbl"> with a caption, inside a scroll box that is
+a focusable region named by that caption, so a keyboard can scroll a wide
+table and a screen reader lists it by name; number cells are right-aligned
+(.n). Checked on every page with its disclosures open, on the audit page's
+live performance panel and on a History report (performance tables and a
+check's attributes), where the report's data table also sorts and the live
+one does not.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from tests.a11y.harness import PAGES, assert_no_issues, expand_all, settle
+from tests.a11y.test_time_media import open_state
+
+TABLES_JS = """() => {
+  const out = [];
+  const vis = (el) => !!el.getClientRects().length;
+  for (const t of document.querySelectorAll('table')) {
+    if (!vis(t) && !t.closest('[hidden]')) continue;
+    const where = (t.querySelector('caption') || {}).textContent || t.className;
+    if (!t.classList.contains('tbl')) out.push(`${where}: not .tbl`);
+    const cap = t.querySelector(':scope > caption');
+    if (!cap || !cap.textContent.trim() || !cap.id) { out.push(`${where}: no caption with an id`); continue; }
+    const box = t.closest('[role=region]');
+    if (!box || !box.classList.contains('tscroll')) { out.push(`${where}: not in a .tscroll region`); continue; }
+    if (box.getAttribute('tabindex') !== '0') out.push(`${where}: its scroll box is not focusable`);
+    if (!(box.getAttribute('aria-labelledby') || '').split(/\\s+/).includes(cap.id))
+      out.push(`${where}: its scroll box is not named by the caption`);
+    if (t.querySelector('td.r, th.r')) out.push(`${where}: a number cell is .r, not .n`);
+  }
+  return out;
+}"""
+COUNT_JS = (
+    "() => [...document.querySelectorAll('table')].filter((t) => t.getClientRects().length).length"
+)
+
+
+@pytest.mark.bitv("9.1.3.1", "9.2.1.1", "9.4.1.2")
+@pytest.mark.parametrize("page_id", list(PAGES))
+def test_every_table_is_the_table_component(open_page, page_id: str) -> None:
+    page = open_page(PAGES[page_id])
+    expand_all(page)
+    assert_no_issues(page.evaluate(TABLES_JS), f"{page_id} [en]", "table-component")
+
+
+def _open_data_table(page: Any) -> Any:
+    tog = page.locator(".zp-data > .disclosure").first
+    if tog.get_attribute("aria-expanded") != "true":
+        tog.click()
+        settle(page)
+    return page.locator(".zp-data-scroll").first
+
+
+@pytest.mark.bitv("9.1.3.1", "9.2.1.1", "9.4.1.2")
+def test_live_performance_table_is_the_base_layer_without_sorting(open_page) -> None:
+    """While an audit runs, its data table grows: base layer, no sort buttons."""
+    page = open_state(open_page, "audit-running")
+    box = _open_data_table(page)
+    issues = list(page.evaluate(TABLES_JS))
+    if not box.locator("table").count():
+        issues.append("the live data table did not open")
+    if box.locator("[data-sort]").count():
+        issues.append("the live data table has sort buttons")
+    assert_no_issues(issues, "audit-running [en]", "live-table")
+
+
+@pytest.mark.bitv("9.1.3.1", "9.2.1.1", "9.4.1.2", "9.4.1.3")
+def test_report_performance_tables_and_sorting(open_page) -> None:
+    """A History report: every table is the base layer; the performance data
+    table sorts by its columns (largest first for numbers), keeps the sort in
+    the URL (perf.sort) and announces it."""
+    page = open_state(open_page, "history-charts")
+    issues = list(page.evaluate(TABLES_JS))
+    if page.evaluate(COUNT_JS) < 2:
+        issues.append("the report shows fewer than two tables")
+    box = _open_data_table(page)
+    btn = box.locator('[data-sort$=":value"]')
+    if not btn.count():
+        issues.append("the report's data table has no sort button for its value")
+    else:
+        btn.click()
+        settle(page)
+        th = box.locator('th[aria-sort="descending"]')
+        if not th.count():
+            issues.append("the value column is not marked sorted descending")
+        if "perf.sort=value.desc" not in page.url:
+            issues.append(f"perf.sort is not in the URL: {page.url}")
+        st = box.locator("[role=status]")
+        if not st.count() or not (st.first.text_content() or "").startswith("Sorted by "):
+            issues.append("the sort is not announced")
+        if (
+            page.evaluate(
+                "document.activeElement && document.activeElement.dataset.sort || ''"
+            ).endswith(":value")
+            is False
+        ):
+            issues.append("the focus left the sort button")
+    issues += page.evaluate(TABLES_JS)
+    assert_no_issues(issues, "history report [en]", "report-tables")

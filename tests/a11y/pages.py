@@ -47,6 +47,8 @@ TEST_PAGES: dict[str, tuple[str, ...]] = {
     "test_analytics_view.py": ("analytics",),
     "test_analytics_sort.py": ("analytics",),
     "test_accessibility_table.py": ("accessibility",),
+    "test_tables.py::test_live_performance_table_is_the_base_layer_without_sorting": ("audit",),
+    "test_tables.py::test_report_performance_tables_and_sorting": ("history",),
     "test_filter_memory.py": ("history", "analytics"),
     "test_history_paging.py": ("history",),
     "test_history_focus.py": ("history",),
@@ -134,7 +136,7 @@ RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     (_V2 + "kpi.js", ("audit", "history", "analytics")),
     (_V2 + "kpi.css", ("audit", "history", "analytics")),
     # the shared Table (#320): the pages that draw a table with it
-    (_V2 + "datatable.js", ("analytics", "accessibility")),
+    (_V2 + "datatable.js", ("audit", "history", "analytics", "accessibility")),
     (_V2 + "filterpanel.js", ("history", "monitors", "analytics", "kb")),
     (_V2 + "filterpanel.css", ("history", "monitors", "analytics", "kb")),
     # the shared fields and URL state (History #127, Analytics #126, Monitors #160)

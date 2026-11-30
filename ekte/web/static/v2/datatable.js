@@ -31,13 +31,15 @@
  *   sortKey (the state key of the sort, "<col>.<asc|desc>"; none: no sort),
  *   base / colsKey (columns), filters, filtersCls, count(n, total) (the
  *   "Showing" text), emptyFiltered (text when the filters leave no row),
- *   rowId(row), state, status(text), onDraw(host).
+ *   rowId(row), state, status(text), onDraw(host), bare (no scroll box of
+ *   its own: the page's container is the region, e.g. a disclosure's body).
  * A filter: key (its state key, "<id>.q"), type ("search" | "select"), id
  *   (the field's id), label, cls (the .grp's extra class), placeholder;
  *   search: text(row) (what it searches, case-insensitive); select: options
  *   [{ value, label }] after "All", get(row) (the row's value); or
  *   match(row, value) for both.
- * A column: key, label, num (numbers: .n), cls, cell(row) (its <td>/<th>
+ * A column: key, label (text; labelHTML: the header's markup, e.g. with a
+ *   unit), num (numbers: .n), cls, cell(row) (its <td>/<th>
  *   markup; default the escaped text(row) or value(row)), value(row) (what it
  *   sorts by: a number, a string, a list compared item by item, or null for
  *   none), first ("asc" or "desc", the direction of the first click; default
@@ -49,6 +51,7 @@
  *   - a page with EkteFilters passes EkteTable.filtersState(F, set) (its keys
  *     are page-only widget keys no endpoint reads: "<id>.sort", …, declared
  *     in its defaults; set: how the page writes a change quietly);
+ *   - EkteTable.memState(): held in the page only (a panel with no URL);
  *   - otherwise EkteTable.urlState() reads and writes the same kind of keys
  *     with history.replaceState (a value equal to its default is left out, so
  *     links stay short; arrays are repeated keys).
@@ -112,6 +115,10 @@
   }
   var OPEN = {}; // table id -> { region id: open } of every Disclosure in it
   function isOpen(id, region) { return !!(OPEN[id] && OPEN[id][region]); }
+  function memState(init) {
+    var st = init || {};
+    return { get: function (k) { return st[k]; }, set: function (patch) { Object.keys(patch).forEach(function (k) { st[k] = patch[k]; }); } };
+  }
   function get(spec, k) { return k && spec.state ? spec.state.get(k) : undefined; }
   function list(spec, k) { return [].concat(get(spec, k) || []).filter(Boolean); }
 
@@ -192,12 +199,13 @@
   function headHTML(spec, sort) {
     return shownCols(spec).map(function (c) {
       var cls = ((c.num ? "n" : "") + (c.cls ? " " + c.cls : "")).trim(), attr = cls ? ' class="' + cls + '"' : "";
-      if (!spec.sortKey || !sortable(c)) return '<th scope="col"' + attr + ">" + esc(c.label) + "</th>";
+      var lab = c.labelHTML || esc(c.label);
+      if (!spec.sortKey || !sortable(c)) return '<th scope="col"' + attr + ">" + lab + "</th>";
       var on = sort && sort.key === c.key;
       var name = on ? Tf("{key}，{dir}", "{key}, {dir}", { key: c.label, dir: sort.dir === "asc" ? T("升序排列", "sorted ascending") : T("降序排列", "sorted descending") })
         : Tf("按{key}排序", "Sort by {key}", { key: c.label });
       return '<th scope="col"' + attr + (on ? ' aria-sort="' + (sort.dir === "asc" ? "ascending" : "descending") + '"' : "") + ">" +
-        '<button type="button" class="sortb" data-sort="' + esc(spec.id + ":" + c.key) + '" title="' + esc(name) + '"><span>' + esc(c.label) + "</span>" +
+        '<button type="button" class="sortb" data-sort="' + esc(spec.id + ":" + c.key) + '" title="' + esc(name) + '"><span>' + lab + "</span>" +
         ico("chevronDown") + "</button></th>";
     }).join("");
   }
@@ -238,9 +246,10 @@
   }
   function inner(spec) {
     var sort = sortOf(spec), cap = spec.cap;
-    return filtersHTML(spec) + pickHTML(spec) + '<div class="tscroll' + (spec.wrap ? " " + spec.wrap : "") + '" tabindex="0" role="region" aria-labelledby="' + cap + '">' +
-      '<table class="tbl ' + (spec.cls == null ? "dense dt" : spec.cls) + '"><caption id="' + cap + '"' + (spec.captionHidden ? ' class="sr-only"' : "") + ">" +
-      esc(spec.caption) + "</caption><thead><tr>" + headHTML(spec, sort) + "</tr></thead><tbody>" + bodyHTML(spec, sort) + "</tbody></table></div>";
+    var table = '<table class="tbl ' + (spec.cls == null ? "dense dt" : spec.cls) + '"><caption id="' + cap + '"' + (spec.captionHidden ? ' class="sr-only"' : "") + ">" +
+      esc(spec.caption) + "</caption><thead><tr>" + headHTML(spec, sort) + "</tr></thead><tbody>" + bodyHTML(spec, sort) + "</tbody></table>";
+    return filtersHTML(spec) + pickHTML(spec) + (spec.bare ? table
+      : '<div class="tscroll' + (spec.wrap ? " " + spec.wrap : "") + '" tabindex="0" role="region" aria-labelledby="' + cap + '">' + table + "</div>");
   }
   function html(spec) {
     spec.cap = spec.cap || spec.id + "-cap";
@@ -336,6 +345,6 @@
   window.EkteTable = {
     html: html, redraw: redraw, spec: function (id) { return TABLES[id] || null; },
     sorted: function (spec) { return sortedRows(spec); }, cmp: cmp, isOpen: isOpen,
-    filtersState: filtersState, urlState: urlState,
+    filtersState: filtersState, urlState: urlState, memState: memState,
   };
 })();

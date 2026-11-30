@@ -30,6 +30,11 @@
   "relay failure": "feil hos reléet",
   "network / ekte failure (not the relay's)": "nettverks-/ekte-feil (ikke reléets)",
   "repeated attempt (not counted)": "gjentatt forsøk (telles ikke)",
-  "{n} requests failed on the network path or inside ekte, not at the relay; they do not count against it.": "{n} forespørsler mislyktes på nettverksveien eller i ekte, ikke hos reléet; de telles ikke mot det."
+  "{n} requests failed on the network path or inside ekte, not at the relay; they do not count against it.": "{n} forespørsler mislyktes på nettverksveien eller i ekte, ikke hos reléet; de telles ikke mot det.",
+  "Requests: {metric}": "Forespørsler: {metric}",
+  "{who}: statistics": "{who}: statistikk",
+  "Statistics": "Statistikk",
+  "{who}: by prompt size": "{who}: etter promptstørrelse",
+  "By prompt size": "Etter promptstørrelse"
  }
 }

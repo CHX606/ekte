@@ -52,11 +52,6 @@
 :root .zp-h { font-family: var(--disp); font-weight: 600; }
 :root .zp-tip { font-family: var(--mono); box-shadow: var(--shadow-pop); }
 
-/* wide tables scroll inside the card on narrow screens (the built-in styles
-   let them overflow) */
-:root .zp-wide { overflow-x: auto; }
-:root .zp-wide > .zp-table { margin-top: 0; }
-
 /* the data table toggle is visible in v2 (keyboard + touch reach the
    tooltip contents here) */
 :root .zp-data {

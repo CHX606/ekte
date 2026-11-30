@@ -30,6 +30,11 @@
   "relay failure": "falha do relay",
   "network / ekte failure (not the relay's)": "falha de rede / ekte (não do relay)",
   "repeated attempt (not counted)": "tentativa repetida (não contada)",
-  "{n} requests failed on the network path or inside ekte, not at the relay; they do not count against it.": "{n} pedidos falharam no caminho de rede ou dentro do ekte, não no relay; não contam contra ele."
+  "{n} requests failed on the network path or inside ekte, not at the relay; they do not count against it.": "{n} pedidos falharam no caminho de rede ou dentro do ekte, não no relay; não contam contra ele.",
+  "Requests: {metric}": "Pedidos: {metric}",
+  "{who}: statistics": "{who}: estatísticas",
+  "Statistics": "Estatísticas",
+  "{who}: by prompt size": "{who}: por tamanho do prompt",
+  "By prompt size": "Por tamanho do prompt"
  }
 }

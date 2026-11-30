@@ -283,6 +283,7 @@
 <script src="/i18n.js"></script>
 <script src="/static/fmt.js"></script>
 <script src="/static/kpi.js"></script>
+<script src="/static/datatable.js"></script>
 <script src="/perf.js"></script>
 <script src="/static/chartmotion.js"></script>
 <script src="/icons.js"></script>
@@ -355,11 +356,15 @@
     section: fbar,
     fields: FLD,
     page: "history",
-    defaults: { "trend.metrics": DEF_TRENDS, "groups.sort": DEF_SORT },
+    // perf.sort: the sort of a report's performance data table (perf.js,
+    // the shared Table); no endpoint reads it
+    defaults: { "trend.metrics": DEF_TRENDS, "groups.sort": DEF_SORT, "perf.sort": "" },
     foot: function () { return '<span id="fcount" aria-live="polite">' + esc(countText()) + "</span>"; },
     extra: function () { return trendPickerHTML(); },
     onChange: onChange,
   });
+  // a report's performance data table keeps its sort in the URL (perf.sort)
+  if (window.EktePerf && window.EkteTable) window.EktePerf.setTableState(window.EkteTable.filtersState(F));
 
   function onChange(st, changed) {
     var filters = changed.some(function (k) { return FLD.indexOf(k) >= 0 || k === "from" || k === "to"; });

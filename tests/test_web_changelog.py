@@ -69,7 +69,7 @@ def test_this_checkout_is_detected():
 
 
 # ----- the pages ------------------------------------------------------------ #
-@pytest.mark.parametrize("path", ["/", "/history", "/watches", "/analytics", "/kb", "/accessibility"])
+@pytest.mark.parametrize("path", ["/", "/history", "/watches", "/jobs", "/analytics", "/kb", "/accessibility"])
 def test_every_page_carries_the_version_and_its_link(path, fresh_pages):
     r = TestClient(create_app(), base_url="http://localhost").get(path)
     m = _HEADER.search(r.text)

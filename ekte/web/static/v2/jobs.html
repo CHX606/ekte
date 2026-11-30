@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title data-en="ekte — jobs">ekte — jobs</title>
+<script src="/locales.js"></script>
+<script src="/lang.js"></script>
+<script src="/static/theme.js"></script>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/static/tokens.css" />
+<link rel="stylesheet" href="/static/ekte.css" />
+<link rel="stylesheet" href="/static/jobs.css" />
+<style>
+  /* ---- jobs page (v2, issue 327) — page-only rules; colours via ekte.css tokens ---- */
+  .jcard .section-title { margin-top: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="znav" data-page="jobs"></header>
+
+  <main id="main" tabindex="-1">
+    <div class="hero">
+      <h1 data-en="What is <span class='u'>running</span> right now">What is <span class='u'>running</span> right now</h1>
+      <p data-en="Every audit and monitor run that is running or waiting for its turn, in one list. Runs keep going when you leave a page; open one to watch it live or cancel it here.">Every audit and monitor run that is running or waiting for its turn, in one list. Runs keep going when you leave a page; open one to watch it live or cancel it here.</p>
+    </div>
+    <!-- the page notice (notice.js) -->
+    <div class="znote" id="note" hidden></div>
+
+    <section class="card card-pad jcard" aria-labelledby="h-now">
+      <h2 class="section-title" id="h-now" tabindex="-1"><span data-en="Running and queued">Running and queued</span> <span class="count" id="now-count"></span></h2>
+      <div id="now-empty"></div>
+      <ul class="jlist" id="jobs" aria-labelledby="h-now"></ul>
+    </section>
+
+    <section class="card card-pad jcard" aria-labelledby="h-failed">
+      <h2 class="section-title" id="h-failed" tabindex="-1"><span data-en="Failed recently">Failed recently</span> <span class="count" id="failed-count"></span></h2>
+      <p class="jh" data-en="A failed run saves no report, so it never reaches History. It stays here for a while, until you dismiss it.">A failed run saves no report, so it never reaches History. It stays here for a while, until you dismiss it.</p>
+      <div id="failed-empty"></div>
+      <ul class="jlist" id="failed" aria-labelledby="h-failed"></ul>
+    </section>
+  </main>
+</div>
+
+<script src="/i18n.js"></script>
+<script src="/static/fmt.js"></script>
+<script src="/icons.js"></script>
+<script src="/static/jobs.js"></script>
+<script src="/static/live.js"></script>
+<script src="/static/nav.js"></script>
+<script src="/static/notice.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var T = function (zh, en) { return window.T ? window.T(zh, en) : en; };
+  var Tf = function (zh, en, vars) { return window.EkteFmt.fill(T(zh, en), vars); };
+
+  // ---------- page notice (notice.js) ----------
+  // critical: the local server does not answer; info: how runs take turns
+  var note = { err: false, slots: 0 };
+  function paintNote() {
+    var n;
+    if (note.err) {
+      n = { level: "critical", title: T("无法连接 ekte serve", "ekte serve cannot be reached"),
+        detail: T("本地服务已停止或重启：无法读取运行列表。", "The local server stopped or restarted: the list of runs cannot be read."),
+        actions: [{ act: "retry", label: T("重试", "Retry"), primary: true }] };
+    } else {
+      n = { level: "info", icon: "clock", title: T("同一中转站的运行依次进行", "Runs of one relay take turns"),
+        detail: (note.slots
+          ? Tf("同一中转站的检测和监控运行依次进行，互不干扰结果；最多同时检测 {n} 个中转站。",
+            "Audits and monitor runs of the same relay run one after another, so they never skew each other's results. Up to {n} relays are audited at the same time.", { n: note.slots })
+          : T("同一中转站的检测和监控运行依次进行，互不干扰结果。",
+            "Audits and monitor runs of the same relay run one after another, so they never skew each other's results.")) };
+    }
+    window.EkteNotice.show($("note"), n);
+  }
+  $("note").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-note-act]");
+    if (b && b.getAttribute("data-note-act") === "retry") jobs.refresh();
+  });
+
+  // ---------- the lists (jobs.js): read on the change signal (live.js),
+  // progress from each run's event stream; nothing on a timer ----------
+  function counts(el, n) { el.textContent = n ? window.EkteFmt.num(n) : ""; }
+  var jobs = window.EkteJobs.init($("jobs"), {
+    kind: "all",
+    live: true,
+    failed: $("failed"),
+    onRead: function (ok, d) {
+      note.err = !ok;
+      if (ok && d && d.max_parallel) note.slots = d.max_parallel;
+      paintNote();
+    },
+    onChange: function (active, rows, failed) {
+      $("now-empty").hidden = rows > 0;
+      $("jobs").hidden = !rows;
+      $("failed-empty").hidden = failed > 0;
+      $("failed").hidden = !failed;
+      counts($("now-count"), rows);
+      counts($("failed-count"), failed);
+    },
+    // the last failed run was dismissed: the focus goes to its heading
+    onEmptied: function () { $("h-failed").focus(); },
+  });
+
+  function empties() {
+    $("now-empty").innerHTML = window.EkteNotice.empty(T("现在没有正在运行或排队的检测或监控。", "Nothing is running or queued right now."), { icon: "play" });
+    $("failed-empty").innerHTML = window.EkteNotice.empty(T("最近没有失败的运行。", "No runs failed recently."), { icon: "check" });
+  }
+  empties();
+  paintNote();
+  window.addEventListener("ekte:lang", function () { empties(); paintNote(); });
+})();
+</script>
+</body>
+</html>

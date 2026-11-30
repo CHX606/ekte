@@ -33,7 +33,7 @@ def _versioned(html: str) -> list[str]:
 
 
 @pytest.mark.parametrize(
-    "path", ["/", "/history", "/watches", "/kb", "/analytics", "/accessibility"]
+    "path", ["/", "/history", "/watches", "/jobs", "/kb", "/analytics", "/accessibility"]
 )
 def test_v2_pages_version_their_assets_and_are_revalidated(client, path):
     r = client.get(path)

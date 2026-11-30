@@ -1,0 +1,23 @@
+{
+ "strings": {
+  "Jobs": "任务",
+  "ekte — jobs": "ekte — 任务",
+  "What is <span class='u'>running</span> right now": "现在有什么在<span class='u'>运行</span>",
+  "Every audit and monitor run that is running or waiting for its turn, in one list. Runs keep going when you leave a page; open one to watch it live or cancel it here.": "所有正在运行或排队等候的检测和监控运行，都在这一个列表里。离开页面后运行仍会继续；可在这里实时查看或取消。",
+  "Running and queued": "运行中和排队中",
+  "Failed recently": "最近失败",
+  "A failed run saves no report, so it never reaches History. It stays here for a while, until you dismiss it.": "失败的运行不会保存报告，因此不会出现在检测历史中。它会在这里保留一段时间，直到你忽略它。",
+  "The audit keeps running; follow it on the Jobs page": "检测会继续运行；可在任务页查看进度",
+  "The local server stopped or restarted: the list of runs cannot be read.": "本地服务已停止或重启：无法读取运行列表。",
+  "Runs of one relay take turns": "同一中转站的运行依次进行",
+  "Audits and monitor runs of the same relay run one after another, so they never skew each other's results. Up to {n} relays are audited at the same time.": "同一中转站的检测和监控运行依次进行，互不干扰结果；最多同时检测 {n} 个中转站。",
+  "Audits and monitor runs of the same relay run one after another, so they never skew each other's results.": "同一中转站的检测和监控运行依次进行，互不干扰结果。",
+  "Nothing is running or queued right now.": "现在没有正在运行或排队的检测或监控。",
+  "No runs failed recently.": "最近没有失败的运行。",
+  "Queued: waiting for the monitor on {h}": "排队中：等待 {h} 上的监控",
+  "Queued: waiting for the audit on {h}": "排队中：等待 {h} 上的检测",
+  "Dismiss": "忽略",
+  "Show on the Jobs page": "在任务页查看",
+  "Follow it on the Jobs page": "在任务页查看进度"
+ }
+}

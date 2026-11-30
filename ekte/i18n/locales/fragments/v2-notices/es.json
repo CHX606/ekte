@@ -26,7 +26,6 @@
   "Retry": "Reintentar",
   "Runs locally": "Se ejecuta localmente",
   "Saved since {date} · API keys are never stored": "Guardado desde {date} · las claves de API nunca se guardan",
-  "Show running": "Ver en curso",
   "Some details may be missing until it is done.": "Hasta entonces pueden faltar algunos detalles.",
   "The database is locked by another process or damaged, or the local ekte service is not running.": "La base de datos está bloqueada por otro proceso o dañada, o el servicio local de ekte no se está ejecutando.",
   "The local server stopped or restarted: audits cannot start.": "El servidor local se detuvo o se reinició: las auditorías no pueden iniciarse.",

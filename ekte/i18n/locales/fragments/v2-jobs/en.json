@@ -1,0 +1,23 @@
+{
+ "strings": {
+  "Jobs": "Jobs",
+  "ekte — jobs": "ekte — jobs",
+  "What is <span class='u'>running</span> right now": "What is <span class='u'>running</span> right now",
+  "Every audit and monitor run that is running or waiting for its turn, in one list. Runs keep going when you leave a page; open one to watch it live or cancel it here.": "Every audit and monitor run that is running or waiting for its turn, in one list. Runs keep going when you leave a page; open one to watch it live or cancel it here.",
+  "Running and queued": "Running and queued",
+  "Failed recently": "Failed recently",
+  "A failed run saves no report, so it never reaches History. It stays here for a while, until you dismiss it.": "A failed run saves no report, so it never reaches History. It stays here for a while, until you dismiss it.",
+  "The audit keeps running; follow it on the Jobs page": "The audit keeps running; follow it on the Jobs page",
+  "The local server stopped or restarted: the list of runs cannot be read.": "The local server stopped or restarted: the list of runs cannot be read.",
+  "Runs of one relay take turns": "Runs of one relay take turns",
+  "Audits and monitor runs of the same relay run one after another, so they never skew each other's results. Up to {n} relays are audited at the same time.": "Audits and monitor runs of the same relay run one after another, so they never skew each other's results. Up to {n} relays are audited at the same time.",
+  "Audits and monitor runs of the same relay run one after another, so they never skew each other's results.": "Audits and monitor runs of the same relay run one after another, so they never skew each other's results.",
+  "Nothing is running or queued right now.": "Nothing is running or queued right now.",
+  "No runs failed recently.": "No runs failed recently.",
+  "Queued: waiting for the monitor on {h}": "Queued: waiting for the monitor on {h}",
+  "Queued: waiting for the audit on {h}": "Queued: waiting for the audit on {h}",
+  "Dismiss": "Dismiss",
+  "Show on the Jobs page": "Show on the Jobs page",
+  "Follow it on the Jobs page": "Follow it on the Jobs page"
+ }
+}

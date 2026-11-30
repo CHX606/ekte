@@ -51,6 +51,7 @@ A interface web é servida na raiz do endereço que o `ekte serve` abre, com a p
 |---|---|---|
 | **Auditoria** | `/` | Auditar um relay (opcionalmente face a uma referência) e ler o relatório; as auditorias de embeddings e rerank também começam aqui, com o seletor de tipo de endpoint |
 | **Monitores** | `/watches` | Reauditorias agendadas com alertas por webhook |
+| **Tarefas** | `/jobs` | Cada auditoria e execução de monitor em curso ou na fila, e as execuções falhadas recentemente |
 | **Histórico** | `/history` | Cada auditoria executada nesta máquina, agrupada por relay + modelo declarado, com tendências |
 | **Análises** | `/analytics` | Relays e modelos comparados ao longo do tempo: indicadores, gráficos com tabelas de dados, classificações |
 | **Conhecimento** | `/kb` | A base de conhecimento em três separadores — modelos, fornecedores, relays: explorar, ativar/desativar, adicionar os seus |
@@ -68,9 +69,12 @@ em processamento em **Histórico** e **Análises**, as entradas ignoradas em
 
 **Auditorias em segundo plano.** Uma auditoria iniciada na
 página **Auditoria** continua quando muda de página ou fecha o separador;
-**Continuar em segundo plano** envia-a para lá de propósito. O **Histórico**
-lista cada auditoria em fila e em curso (e cada monitor em execução) com o seu
-progresso; **Ver em direto** reabre a vista em direto, que recupera tudo o que já
+**Continuar em segundo plano** envia-a para lá de propósito. A página **Tarefas**
+lista cada auditoria e execução de monitor em curso ou na fila com o seu
+progresso, primeiro as que estão em curso; uma execução na fila indica a
+execução de que está à espera e liga para ela, e as execuções falhadas (não
+guardam nenhum relatório, por isso nunca chegam ao histórico) ficam lá até as
+dispensar. A ligação **Tarefas** no cabeçalho conta as execuções em curso; **Ver em direto** reabre a vista em direto, que recupera tudo o que já
 aconteceu. Auditorias do mesmo relay correm uma após a outra, para nunca
 distorcerem os resultados de latência ou fiabilidade umas das outras (todos os
 endereços loopback contam como um só host, por isso modelos servidos pela sua

@@ -1,0 +1,54 @@
+- banner:
+  - link "Zum Hauptinhalt springen":
+    - /url: "#main"
+  - link "ekte":
+    - /url: /
+    - text: ekte.
+  - link "v<version> Änderungsprotokoll":
+    - /url: /changelog
+  - group "Anzeigeeinstellungen":
+    - combobox "Design":
+      - option "Automatisch"
+      - option "Hell" [selected]
+      - option "Dunkel"
+    - combobox "Animation":
+      - option "Animation an" [selected]
+      - option "Animation aus"
+    - combobox "Sprache":
+      - option "English"
+      - option "中文"
+      - option "Français"
+      - option "Español"
+      - option "Português"
+      - option "Italiano"
+      - option "Deutsch" [selected]
+      - option "Norsk"
+  - link "Barrierefreiheit":
+    - /url: /accessibility
+  - navigation "Hauptnavigation":
+    - link "Prüfung":
+      - /url: /
+    - link "Überwachung":
+      - /url: /watches
+    - link "Aufträge":
+      - /url: /jobs
+    - link "Verlauf":
+      - /url: /history
+    - link "Analyse":
+      - /url: /analytics
+    - link "Wissen":
+      - /url: /kb
+- main:
+  - heading "Was gerade läuft" [level=1]
+  - paragraph: Jede Prüfung und jeder Überwachungslauf, der läuft oder auf seinen Platz wartet, in einer Liste. Läufe gehen weiter, wenn Sie eine Seite verlassen; öffnen Sie einen, um ihn live anzusehen, oder brechen Sie ihn hier ab.
+  - status: Läufe eines Relays wechseln sich ab Prüfungen und Überwachungsläufe desselben Relays laufen nacheinander, damit sie sich gegenseitig nicht verfälschen. Bis zu 4 Relays werden gleichzeitig geprüft.
+  - region "Laufend und in der Warteschlange":
+    - heading "Laufend und in der Warteschlange" [level=2]
+    - paragraph: Gerade läuft nichts und nichts wartet.
+  - region "Kürzlich fehlgeschlagen":
+    - heading "Kürzlich fehlgeschlagen" [level=2]
+    - paragraph: Ein fehlgeschlagener Lauf speichert keinen Bericht und erscheint daher nie im Verlauf. Er bleibt eine Weile hier, bis Sie ihn ausblenden.
+    - paragraph: Kürzlich ist kein Lauf fehlgeschlagen.
+- contentinfo:
+  - paragraph: "Alles lokal: Audits laufen von Ihrem eigenen Rechner aus, und Ihre API-Schlüssel verlassen ihn nie."
+  - paragraph: "Eine Blackbox: ekte liefert reproduzierbare Belege für Abweichungen, keinen Betrugsnachweis. Machen Sie einem Anbieter nicht wegen eines einzelnen Laufs Vorwürfe."

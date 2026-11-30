@@ -91,7 +91,8 @@ def _bars() -> dict[str, list[dict]]:
 
 def test_every_tablist_is_a_primary_or_a_secondary_bar():
     bars = _bars()
-    assert {"index.html", "watches.html", "kb.html", "analytics.html"} <= set(bars)
+    # (the Audit and Monitors pages lost their Running tabs to the Jobs page, issue 327)
+    assert {"kb.html", "analytics.html"} <= set(bars)
     hits = []
     for page, bs in bars.items():
         for b in bs:

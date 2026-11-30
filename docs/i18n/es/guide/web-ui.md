@@ -52,6 +52,7 @@ La interfaz web se sirve en la raíz de la dirección que abre `ekte serve`, con
 |---|---|---|
 | **Auditoría** | `/` | Auditar un relay (opcionalmente frente a una referencia) y leer el informe; las auditorías de embeddings y rerank también empiezan aquí, con el selector de tipo de endpoint |
 | **Monitores** | `/watches` | Reauditorías programadas con alertas por webhook |
+| **Tareas** | `/jobs` | Cada auditoría y ejecución de monitor en curso o en cola, y las ejecuciones fallidas recientemente |
 | **Historial** | `/history` | Cada auditoría ejecutada en esta máquina, agrupada por relay + modelo declarado, con tendencias |
 | **Analítica** | `/analytics` | Relays y modelos comparados en el tiempo: indicadores, gráficos con tablas de datos, clasificaciones |
 | **Conocimiento** | `/kb` | La base de conocimiento en tres pestañas — modelos, proveedores, relays: explorar, activar/desactivar, añadir lo tuyo |
@@ -69,9 +70,13 @@ omitidas en **Conocimiento**.
 
 **Auditorías en segundo plano.** Una auditoría iniciada en la
 página **Auditoría** sigue en marcha cuando cambias de página o cierras la
-pestaña; **Continuar en segundo plano** la envía allí a propósito. El
-**Historial** muestra cada auditoría en cola y en marcha (y cada monitor en
-ejecución) con su progreso; **Ver en directo** vuelve a abrir la vista en vivo,
+pestaña; **Continuar en segundo plano** la envía allí a propósito. La página
+**Tareas** muestra cada auditoría y ejecución de monitor en curso o en cola con
+su progreso, primero las que están en curso; una ejecución en cola nombra la
+ejecución a la que espera y enlaza con ella, y las ejecuciones fallidas (no
+guardan ningún informe, así que nunca llegan al historial) se quedan ahí hasta
+que las descartes. El enlace **Tareas** del encabezado cuenta las ejecuciones en
+curso; **Ver en directo** vuelve a abrir la vista en vivo,
 que se pone al día con todo lo ocurrido. Las auditorías del mismo relay se
 ejecutan una tras otra, para no distorsionar sus resultados de latencia o
 fiabilidad (todas las direcciones loopback cuentan como un solo host, así que

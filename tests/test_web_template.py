@@ -18,7 +18,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 V2 = Path(__file__).resolve().parents[1] / "ekte" / "web" / "static" / "v2"
-PAGES = ["index.html", "watches.html", "history.html", "analytics.html", "kb.html", "accessibility.html"]
+PAGES = ["index.html", "watches.html", "jobs.html", "history.html", "analytics.html", "kb.html", "accessibility.html"]
 
 
 class _Main(HTMLParser):

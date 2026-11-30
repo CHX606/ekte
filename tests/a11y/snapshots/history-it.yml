@@ -30,6 +30,8 @@
       - /url: /
     - link "Monitor":
       - /url: /watches
+    - link "Attività":
+      - /url: /jobs
     - link "Cronologia":
       - /url: /history
     - link "Analisi":

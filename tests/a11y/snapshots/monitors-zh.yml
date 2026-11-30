@@ -30,6 +30,8 @@
       - /url: /
     - link "监控":
       - /url: /watches
+    - link "任务":
+      - /url: /jobs
     - link "检测历史":
       - /url: /history
     - link "分析":
@@ -95,10 +97,7 @@
     - radio "加密保存在本机"
     - text: 加密保存在本机
     - paragraph: API 密钥只保存在 ekte serve 的内存中，从不写入磁盘；每次重启后需重新输入。需要无人值守运行的监控可使用 env:VAR。
-  - tablist "监控视图":
-    - tab "配置" [selected]
-    - tab "运行中"
-  - tabpanel "配置":
+  - region "已配置的监控 共 1 项":
     - heading "已配置的监控 共 1 项" [level=2]
     - article "gpt-4o":
       - heading "gpt-4o" [level=3]:

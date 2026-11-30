@@ -30,6 +30,8 @@
       - /url: /
     - link "Overvåking":
       - /url: /watches
+    - link "Jobber":
+      - /url: /jobs
     - link "Historikk":
       - /url: /history
     - link "Analyse":

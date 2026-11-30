@@ -1,0 +1,23 @@
+{
+ "strings": {
+  "Jobs": "Jobber",
+  "ekte — jobs": "ekte — jobber",
+  "What is <span class='u'>running</span> right now": "Hva som <span class='u'>kjører</span> akkurat nå",
+  "Every audit and monitor run that is running or waiting for its turn, in one list. Runs keep going when you leave a page; open one to watch it live or cancel it here.": "Alle revisjoner og overvåkingskjøringer som kjører eller venter på tur, i én liste. Kjøringer fortsetter når du forlater en side; åpne en for å følge den i sanntid, eller avbryt den her.",
+  "Running and queued": "Kjører og i kø",
+  "Failed recently": "Feilet nylig",
+  "A failed run saves no report, so it never reaches History. It stays here for a while, until you dismiss it.": "En kjøring som feiler, lagrer ingen rapport og havner derfor aldri i Historikk. Den blir liggende her en stund, til du avviser den.",
+  "The audit keeps running; follow it on the Jobs page": "Revisjonen fortsetter; følg den på siden Jobber",
+  "The local server stopped or restarted: the list of runs cannot be read.": "Den lokale serveren stoppet eller startet på nytt: listen over kjøringer kan ikke leses.",
+  "Runs of one relay take turns": "Kjøringer mot samme relé tar tur",
+  "Audits and monitor runs of the same relay run one after another, so they never skew each other's results. Up to {n} relays are audited at the same time.": "Revisjoner og overvåkingskjøringer av samme relé kjøres etter hverandre, så de aldri forstyrrer hverandres resultater. Opptil {n} reléer revideres samtidig.",
+  "Audits and monitor runs of the same relay run one after another, so they never skew each other's results.": "Revisjoner og overvåkingskjøringer av samme relé kjøres etter hverandre, så de aldri forstyrrer hverandres resultater.",
+  "Nothing is running or queued right now.": "Ingenting kjører eller står i kø akkurat nå.",
+  "No runs failed recently.": "Ingen kjøringer har feilet nylig.",
+  "Queued: waiting for the monitor on {h}": "I kø: venter på overvåkingen på {h}",
+  "Queued: waiting for the audit on {h}": "I kø: venter på revisjonen på {h}",
+  "Dismiss": "Avvis",
+  "Show on the Jobs page": "Vis på siden Jobber",
+  "Follow it on the Jobs page": "Følg den på siden Jobber"
+ }
+}

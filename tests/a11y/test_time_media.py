@@ -12,10 +12,12 @@ visit states only a running app reaches, all without network access:
   serves ``/api/jobs/<id>/events`` as an open event stream fed from the test
   (checks done, one running, live performance records), so the scan view with
   its radar, blinking check icon, ticking clock and live chart stays up.
-* ``audit-jobs``: the audit page's "Running" tab (v2/jobs.js) with a running
-  and a queued background audit (``/api/jobs`` answered by a route); the
-  list reads it on load and on the change signal (no polling, #161), and the
-  running row has no event stream here. (This list used to be History's "In progress".)
+* ``jobs-running``: the Jobs page (v2/jobs.js, #327) with a running audit, a
+  running monitor, a queued audit that waits for the monitor (its row links
+  to it) and a failed audit (``/api/jobs`` answered by a route); the list
+  reads it on load and on the change signal (no polling, #161), and the
+  running rows have no event stream here. (This list used to be the Audit
+  page's "Running" tab, and before that History's "In progress".)
 * ``monitors-running``: Monitors with the monitor running (spinner, progress
   from /api/jobs; no polling, #160).
 * ``history-charts``: History with three runs of one relay (grade and decode speed
@@ -44,7 +46,7 @@ from tests.a11y.test_visual import ANIMATIONS_JS, COLOR_LIB, DESCRIBE
 
 PAGE_IDS = list(PAGES)
 EXPANDED = [f"{p}+expanded" for p in PAGE_IDS]
-APP_STATES = ["audit-running", "audit-jobs", "monitors-running"]
+APP_STATES = ["audit-running", "jobs-running", "monitors-running"]
 ALL_STATES = PAGE_IDS + EXPANDED + APP_STATES
 # WCAG 2.3.1 is defined for a 1024 x 768 screen (10 degree field = 341 x 256 px)
 XGA = {"width": 1024, "height": 768}
@@ -201,13 +203,20 @@ def _route_history_charts(page: Page) -> None:
     page.route(re.compile(r"/api/history/[^/?]+$"), _quiet(lambda route: _fulfill_json(route, report)))
 
 
-def _route_audit_jobs(page: Page) -> None:
+def _route_jobs_running(page: Page) -> None:
     now = time.time()
-    jobs = {"jobs": [
+    jobs = {"max_parallel": 4, "jobs": [
         {"id": "a11y-j1", "kind": "audit", "status": "running", "progress": 40, "done": 2, "total": 5, "started": now - 30,
-         "claimed_model": "test-model", "model": "test-model", "base_url": "https://relay.example.test/v1", "suite": "standard"},
+         "claimed_model": "test-model", "model": "test-model", "base_url": "https://other.example.test/v1", "suite": "standard"},
+        {"id": "monitor-1", "kind": "monitor", "watch_id": 1, "name": "Nightly", "status": "running", "progress": 60,
+         "done": 3, "total": 5, "started": now - 60, "claimed_model": "test-model", "model": "test-model",
+         "base_url": "https://relay.example.test/v1", "suite": "standard"},
         {"id": "a11y-j2", "kind": "audit", "status": "queued", "waiting_for": ["relay.example.test"],
+         "blocked_by": ["monitor-1"], "created": now - 10,
          "claimed_model": "other-model", "model": "other-model", "base_url": "https://relay.example.test/v1", "suite": "quick"},
+        {"id": "a11y-j3", "kind": "audit", "status": "error", "finished": now - 300,
+         "error": "Audit failed (ConnectError); see the ekte serve log for details.",
+         "claimed_model": "third-model", "model": "third-model", "base_url": "https://down.example.test/v1", "suite": "standard"},
     ]}
     page.route(re.compile(r"/api/jobs$"), _quiet(lambda route: _fulfill_json(route, jobs) if route.request.method == "GET" else route.continue_()))
 
@@ -241,7 +250,7 @@ def open_state(
     script that must run before the page's own scripts (the page is loaded a
     second time after it is installed)."""
     page_id, _, extra = state.partition("+")
-    app = {"audit-running": "audit", "audit-jobs": "audit", "monitors-running": "monitors", "history-charts": "history"}
+    app = {"audit-running": "audit", "jobs-running": "jobs", "monitors-running": "monitors", "history-charts": "history"}
     path = PAGES[app.get(page_id, page_id)]
     page = open_page(path, lang, theme, **opts)
     reload_needed = init is not None
@@ -251,11 +260,8 @@ def open_state(
         page.context.add_init_script(FAKE_JOB_INIT)
         path = f"{path}?job={FAKE_JOB}"
         reload_needed = True
-    elif page_id == "audit-jobs":
-        _route_audit_jobs(page)
-        # #running deep-links the tab; tabs.js selects it once jobs.js has
-        # rows and enables it
-        path = f"{path}#running"
+    elif page_id == "jobs-running":
+        _route_jobs_running(page)
         reload_needed = True
     elif page_id == "monitors-running":
         _route_monitors_running(page)
@@ -266,10 +272,6 @@ def open_state(
         reload_needed = True
     if reload_needed:
         page.goto(open_page.base_url + path, wait_until="load")
-        if page_id == "audit-jobs":
-            # only the hash changed: no new document, and the list reads
-            # /api/jobs on load, not on a timer (#161)
-            page.reload(wait_until="load")
         settle(page)
     if page_id == "audit-running":
         page.wait_for_function("() => typeof window.__a11yPush === 'function'")
@@ -277,8 +279,9 @@ def open_state(
         page.wait_for_selector("#dets .det.run", state="visible")
         page.wait_for_selector("#perf-live .zp-chart", state="visible")
         settle(page)
-    elif page_id == "audit-jobs":
-        page.wait_for_selector("#panel-running .jlist .job", state="visible")
+    elif page_id == "jobs-running":
+        page.wait_for_selector("#jobs .job a[data-jgoto]", state="visible")
+        page.wait_for_selector("#failed .job", state="visible")
     elif page_id == "monitors-running":
         page.wait_for_selector(".spin", state="visible")
     elif page_id == "history-charts":
@@ -901,7 +904,7 @@ NO_TRANSITIONS_CSS = "*, *::before, *::after { transition: none !important; anim
 
 @pytest.mark.bitv("9.1.4.11")
 @pytest.mark.parametrize("theme", THEMES)
-@pytest.mark.parametrize("state", ["history-charts", "audit-running", "audit-jobs", "monitors-running"])
+@pytest.mark.parametrize("state", ["history-charts", "audit-running", "jobs-running", "monitors-running"])
 def test_chart_and_meter_contrast(open_page, state: str, theme: str) -> None:
     """9.1.4.11 Non-text contrast of graphics: data marks of every chart
     (svg role=img: performance timeline points / failure crosses, trend

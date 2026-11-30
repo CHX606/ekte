@@ -147,7 +147,7 @@ def test_web_read_paths(upgraded):
     assert {r["id"] for r in perf} == {r["id"] for r in manifest["history"]}
     assert all("latency_p50_ms" in r for r in perf)
     # every page renders, and every widget it loads answers on the upgraded data
-    for page in ("/", "/history", "/analytics", "/watches", "/kb", "/accessibility"):
+    for page in ("/", "/history", "/analytics", "/watches", "/jobs", "/kb", "/accessibility"):
         r = client.get(page)
         assert r.status_code == 200 and "<html" in r.text.lower(), page
     groups = client.get("/api/history/groups", params={"trend.metrics": "score,error_rate"})

@@ -30,6 +30,8 @@
       - /url: /
     - link "Überwachung":
       - /url: /watches
+    - link "Aufträge":
+      - /url: /jobs
     - link "Verlauf":
       - /url: /history
     - link "Analyse":
@@ -95,10 +97,7 @@
     - radio "Verschlüsselt auf diesem Rechner speichern"
     - text: Verschlüsselt auf diesem Rechner speichern
     - paragraph: API-Schlüssel bleiben im Arbeitsspeicher von ekte serve und werden nie auf die Festplatte geschrieben; geben Sie sie nach jedem Neustart erneut ein. Nutzen Sie env:VAR für Überwachungen, die unbeaufsichtigt laufen müssen.
-  - tablist "Überwachungsansichten":
-    - tab "Konfigurieren" [selected]
-    - tab "Läuft"
-  - tabpanel "Konfigurieren":
+  - region "Eingerichtete Überwachungen 1 Überwachung":
     - heading "Eingerichtete Überwachungen 1 Überwachung" [level=2]
     - article "gpt-4o":
       - heading "gpt-4o" [level=3]:

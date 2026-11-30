@@ -26,7 +26,6 @@
   "Retry": "Retry",
   "Runs locally": "Runs locally",
   "Saved since {date} · API keys are never stored": "Saved since {date} · API keys are never stored",
-  "Show running": "Show running",
   "Some details may be missing until it is done.": "Some details may be missing until it is done.",
   "The database is locked by another process or damaged, or the local ekte service is not running.": "The database is locked by another process or damaged, or the local ekte service is not running.",
   "The local server stopped or restarted: audits cannot start.": "The local server stopped or restarted: audits cannot start.",

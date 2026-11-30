@@ -1,7 +1,7 @@
 /* ekte web UI v2 — the one shared header.
  *
  * Every v2 page has, as the first thing in <div class="wrap">:
- *   <header class="znav" data-page="audit|history|analytics|monitors|kb"></header>
+ *   <header class="znav" data-page="audit|history|analytics|monitors|jobs|kb"></header>
  * and loads, right after /icons.js and before its own page script:
  *   <script src="/static/nav.js"></script>
  * The script also appends the one shared page footer (.zdisc) to .wrap: the
@@ -39,6 +39,18 @@
  * header as data-version / data-changelog (ekte/web/changelog.py); without
  * them there is no link. The accessible name is the visible version plus a
  * visually hidden "Changelog" (BITV 9.2.5.3 label in name).
+ *
+ * The Jobs link (issue 327) carries a live count of the runs that are running
+ * right now, audits and monitors alike (queued ones are not counted), in the
+ * count slot tabs use (<span class="tab-count live">, hidden at 0), so it is
+ * part of the link's name. The count is read from /api/jobs at load and on
+ * every change signal (ekte:live, live.js; a page without live.js keeps the
+ * count of its load), and taken from any "ekte:jobs" event a page dispatches
+ * with a fresher /api/jobs answer (detail {jobs}). After each read the header
+ * dispatches "ekte:jobs" itself, so a page that needs the list (the Audit
+ * page's notice) reads it from here:
+ *   EkteNav.jobs()   read /api/jobs now (a promise of the jobs list, or null)
+ *   EkteNav.running(jobs)  how many of those jobs are running
  */
 (function () {
   "use strict";
@@ -47,6 +59,7 @@
     // [page id, href, icon, label (English; the key into the locale strings)]
     ["audit", "/", "bolt", "Audit"],
     ["monitors", "/watches", "bell", "Monitors"],
+    ["jobs", "/jobs", "play", "Jobs"],
     ["history", "/history", "chart", "History"],
     ["analytics", "/analytics", "bars", "Analytics"],
     ["kb", "/kb", "book", "Knowledge"],
@@ -72,7 +85,9 @@
       var cur = l[0] === page ? ' aria-current="page"' : "";
       return (
         '<a href="' + l[1] + '"' + cur + ">" + ico(l[2]) +
-        '<span data-en="' + esc(l[3]) + '">' + esc(l[3]) + "</span></a>"
+        '<span data-en="' + esc(l[3]) + '">' + esc(l[3]) + "</span>" +
+        // the space keeps the count a word of its own in the link's name ("Jobs 2")
+        (l[0] === "jobs" ? ' <span class="tab-count live" data-jobs-count hidden></span>' : "") + "</a>"
       );
     }).join("");
     var version = header.getAttribute("data-version");
@@ -203,6 +218,49 @@
     wrap.appendChild(f);
   }
 
+  // ---- the live count of running jobs (issue 327) ----
+  function running(jobs) {
+    var n = 0;
+    (jobs || []).forEach(function (j) { if (j && j.status === "running") n++; });
+    return n;
+  }
+  function paintCount(n) {
+    var cs = document.querySelectorAll("header.znav [data-jobs-count]");
+    for (var c = 0; c < cs.length; c++) {
+      cs[c].hidden = !n;
+      cs[c].textContent = !n ? "" : window.EkteFmt ? window.EkteFmt.num(n) : String(n);
+    }
+  }
+  var jobsBusy = null, jobsAgain = false, fromNav = false;
+  // one request at a time; a read asked meanwhile reads again when it is back
+  function readJobs() {
+    if (jobsBusy) { jobsAgain = true; return jobsBusy; }
+    jobsAgain = false;
+    jobsBusy = fetch("/api/jobs", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var list = d && Array.isArray(d.jobs) ? d.jobs : null;
+        if (list) {
+          paintCount(running(list));
+          fromNav = true;
+          try { window.dispatchEvent(new CustomEvent("ekte:jobs", { detail: { jobs: list } })); } finally { fromNav = false; }
+        }
+        return list;
+      }, function () { return null; })
+      .then(function (list) {
+        jobsBusy = null;
+        return jobsAgain ? readJobs() : list;
+      });
+    return jobsBusy;
+  }
+  window.addEventListener("ekte:jobs", function (ev) {
+    if (fromNav) return;
+    var list = ev && ev.detail && ev.detail.jobs;
+    if (Array.isArray(list)) paintCount(running(list));
+  });
+  window.addEventListener("ekte:live", function () { readJobs(); });
+  window.EkteNav = { jobs: readJobs, running: running };
+
   var headers = document.querySelectorAll("header.znav");
   for (var i = 0; i < headers.length; i++) render(headers[i]);
   // Appended once the page is parsed, so it lands after <main>, not before it.
@@ -215,6 +273,7 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addFooters);
   else addFooters();
+  if (headers.length && typeof fetch === "function") readJobs();
   // If lang.js already booted (script loaded late), translate the new markup.
   if (window.EKTE_LANG && document.readyState !== "loading") window.EKTE_LANG.apply(document);
 })();

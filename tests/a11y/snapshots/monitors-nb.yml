@@ -30,6 +30,8 @@
       - /url: /
     - link "Overvåking":
       - /url: /watches
+    - link "Jobber":
+      - /url: /jobs
     - link "Historikk":
       - /url: /history
     - link "Analyse":
@@ -95,10 +97,7 @@
     - radio "Lagre kryptert på denne maskinen"
     - text: Lagre kryptert på denne maskinen
     - paragraph: API-nøkler blir værende i minnet til ekte serve og skrives aldri til disk; oppgi dem igjen etter hver omstart. Bruk env:VAR for overvåkinger som må kjøre uten tilsyn.
-  - tablist "Overvåkingsvisninger":
-    - tab "Konfigurer" [selected]
-    - tab "Kjører"
-  - tabpanel "Konfigurer":
+  - region "Konfigurerte overvåkinger 1 overvåking":
     - heading "Konfigurerte overvåkinger 1 overvåking" [level=2]
     - article "gpt-4o":
       - heading "gpt-4o" [level=3]:

@@ -1,0 +1,54 @@
+- banner:
+  - link "Hopp til hovedinnholdet":
+    - /url: "#main"
+  - link "ekte":
+    - /url: /
+    - text: ekte.
+  - link "v<version> Endringslogg":
+    - /url: /changelog
+  - group "Visningsinnstillinger":
+    - combobox "Tema":
+      - option "Automatisk tema"
+      - option "Lyst" [selected]
+      - option "Mørkt"
+    - combobox "Bevegelse":
+      - option "Bevegelse på" [selected]
+      - option "Bevegelse av"
+    - combobox "Språk":
+      - option "English"
+      - option "中文"
+      - option "Français"
+      - option "Español"
+      - option "Português"
+      - option "Italiano"
+      - option "Deutsch"
+      - option "Norsk" [selected]
+  - link "Tilgjengelighet":
+    - /url: /accessibility
+  - navigation "Hovednavigasjon":
+    - link "Revisjon":
+      - /url: /
+    - link "Overvåking":
+      - /url: /watches
+    - link "Jobber":
+      - /url: /jobs
+    - link "Historikk":
+      - /url: /history
+    - link "Analyse":
+      - /url: /analytics
+    - link "Kunnskap":
+      - /url: /kb
+- main:
+  - heading "Hva som kjører akkurat nå" [level=1]
+  - paragraph: Alle revisjoner og overvåkingskjøringer som kjører eller venter på tur, i én liste. Kjøringer fortsetter når du forlater en side; åpne en for å følge den i sanntid, eller avbryt den her.
+  - status: Kjøringer mot samme relé tar tur Revisjoner og overvåkingskjøringer av samme relé kjøres etter hverandre, så de aldri forstyrrer hverandres resultater. Opptil 4 reléer revideres samtidig.
+  - region "Kjører og i kø":
+    - heading "Kjører og i kø" [level=2]
+    - paragraph: Ingenting kjører eller står i kø akkurat nå.
+  - region "Feilet nylig":
+    - heading "Feilet nylig" [level=2]
+    - paragraph: En kjøring som feiler, lagrer ingen rapport og havner derfor aldri i Historikk. Den blir liggende her en stund, til du avviser den.
+    - paragraph: Ingen kjøringer har feilet nylig.
+- contentinfo:
+  - paragraph: "Alt lokalt: revisjoner kjøres fra din egen maskin, og API-nøklene dine forlater den aldri."
+  - paragraph: "En black box: ekte rapporterer reproduserbare bevis på avvik, ikke bevis på svindel. Ikke legg skylden på en leverandør etter én enkelt kjøring."

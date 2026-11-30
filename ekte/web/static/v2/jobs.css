@@ -1,11 +1,18 @@
-/* ekte web UI v2 — the "Running" list (jobs.js), shared by the Audit and
- * Monitors pages. Tokens only (ekte.css); light + dark. */
+/* ekte web UI v2 — the list of running, queued and failed runs (jobs.js) on
+ * the Jobs page. Tokens only (ekte.css); light + dark. */
 .jh { font-size: var(--t-sm); color: var(--ink-muted); margin: 0 0 10px; line-height: 1.5; }
 .jlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .job { padding: 12px 0; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .job .jmain { flex: 1 1 260px; min-width: 0; }
 .job .jt { font-weight: 700; font-size: var(--t-base); overflow-wrap: anywhere; }
 .job .jt .key { margin-left: 6px; }
+/* the kind of run (Audit / Monitor), first in the title line */
+.job .jt .jkind { margin-right: 4px; vertical-align: 1px; }
+/* when a failed run ended */
+.job .jw { font-size: var(--t-xs); color: var(--ink-muted); margin-top: 2px; }
+/* a row is focused when a queued run's link moves there: show it, whatever moved the focus */
+.job:focus { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--r-xs); }
+.jlist[hidden] { display: none; }
 .job .ju { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-muted); overflow-wrap: anywhere; margin-top: 2px; }
 .job .js { font-size: var(--t-sm); color: var(--ink-muted); margin-top: 6px; }
 .job .js b { color: var(--ink); }

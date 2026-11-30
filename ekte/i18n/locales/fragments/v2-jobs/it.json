@@ -1,0 +1,23 @@
+{
+ "strings": {
+  "Jobs": "Attività",
+  "ekte — jobs": "ekte — attività",
+  "What is <span class='u'>running</span> right now": "Cosa è <span class='u'>in corso</span> adesso",
+  "Every audit and monitor run that is running or waiting for its turn, in one list. Runs keep going when you leave a page; open one to watch it live or cancel it here.": "Ogni audit e ogni esecuzione dei monitor in corso o in attesa del proprio turno, in un unico elenco. Le esecuzioni continuano anche se lasci una pagina; aprine una per guardarla dal vivo o annullala qui.",
+  "Running and queued": "In corso e in coda",
+  "Failed recently": "Non riuscite di recente",
+  "A failed run saves no report, so it never reaches History. It stays here for a while, until you dismiss it.": "Un'esecuzione non riuscita non salva alcun report, quindi non arriva mai nella cronologia. Resta qui per un po', finché non la ignori.",
+  "The audit keeps running; follow it on the Jobs page": "L'audit continua; seguilo nella pagina Attività",
+  "The local server stopped or restarted: the list of runs cannot be read.": "Il server locale si è fermato o è stato riavviato: l'elenco delle esecuzioni non può essere letto.",
+  "Runs of one relay take turns": "Le esecuzioni di un relay si alternano",
+  "Audits and monitor runs of the same relay run one after another, so they never skew each other's results. Up to {n} relays are audited at the same time.": "Gli audit e le esecuzioni dei monitor dello stesso relay vengono eseguiti uno dopo l'altro, così non falsano i rispettivi risultati. Vengono verificati fino a {n} relay contemporaneamente.",
+  "Audits and monitor runs of the same relay run one after another, so they never skew each other's results.": "Gli audit e le esecuzioni dei monitor dello stesso relay vengono eseguiti uno dopo l'altro, così non falsano i rispettivi risultati.",
+  "Nothing is running or queued right now.": "Al momento non c'è nulla in corso né in coda.",
+  "No runs failed recently.": "Nessuna esecuzione non riuscita di recente.",
+  "Queued: waiting for the monitor on {h}": "In coda: in attesa del monitor su {h}",
+  "Queued: waiting for the audit on {h}": "In coda: in attesa dell'audit su {h}",
+  "Dismiss": "Ignora",
+  "Show on the Jobs page": "Mostra nella pagina Attività",
+  "Follow it on the Jobs page": "Seguilo nella pagina Attività"
+ }
+}

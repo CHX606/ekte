@@ -41,6 +41,7 @@ PAGE_HTML = {
     "audit": "index.html",
     "history": "history.html",
     "monitors": "watches.html",
+    "jobs": "jobs.html",
     "kb": "kb.html",
     "analytics": "analytics.html",
     "accessibility": "accessibility.html",
@@ -146,7 +147,7 @@ def test_single_page_files():
 
 def test_multi_page_files_union_in_page_order():
     s = scope("ekte/web/static/v2/tabs.js", "ekte/web/static/v2/report.js")
-    assert s.pages == ("audit", "history", "monitors", "kb", "analytics") and not s.full
+    assert s.pages == ("audit", "history", "kb", "analytics") and not s.full
     assert "ekte/web/static/v2/report.js -> audit, history" in s.reason
     assert scope("ekte/i18n/locales/fragments/v2-scoring/de.json").pages == ("audit", "history", "analytics")
     assert scope("ekte/knowledge/data/openai.yaml").pages == ("audit", "kb")

@@ -12,7 +12,7 @@ EKTE_A11Y_PAGES=audit,kb pytest tests/a11y -m a11y --collect-only -q
 ```
 
 `EKTE_A11Y_PAGES` is a comma list of page ids (`PAGES` in `pages.py`: `audit`,
-`history`, `monitors`, `kb`, `analytics`, `accessibility`), or `all`; an unknown
+`history`, `monitors`, `jobs`, `kb`, `analytics`, `accessibility`), or `all`; an unknown
 id is a usage error. A test runs when it is tied to a selected page:
 
 - tests parametrised by `page_id`, or by a `state` such as `history-charts` or
@@ -32,6 +32,7 @@ run's test time (`WEIGHTS` in `pages.py`):
 | audit | 276 | 20 % |
 | history | 260 | 24 % |
 | monitors | 244 | 9 % |
+| jobs | 251 | 3 % (an estimate until the next full run) |
 | kb | 229 | 23 % |
 | analytics | 236 | 10 % |
 | accessibility | 227 | 10 % |

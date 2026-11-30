@@ -1,0 +1,54 @@
+- banner:
+  - link "Saltar para o conteúdo principal":
+    - /url: "#main"
+  - link "ekte":
+    - /url: /
+    - text: ekte.
+  - link "v<version> Registro de alterações":
+    - /url: /changelog
+  - group "Configurações de exibição":
+    - combobox "Tema":
+      - option "Automático"
+      - option "Claro" [selected]
+      - option "Escuro"
+    - combobox "Animação":
+      - option "Animação ligada" [selected]
+      - option "Animação desligada"
+    - combobox "Idioma":
+      - option "English"
+      - option "中文"
+      - option "Français"
+      - option "Español"
+      - option "Português" [selected]
+      - option "Italiano"
+      - option "Deutsch"
+      - option "Norsk"
+  - link "Acessibilidade":
+    - /url: /accessibility
+  - navigation "Navegação principal":
+    - link "Auditoria":
+      - /url: /
+    - link "Monitores":
+      - /url: /watches
+    - link "Tarefas":
+      - /url: /jobs
+    - link "Histórico":
+      - /url: /history
+    - link "Análises":
+      - /url: /analytics
+    - link "Conhecimento":
+      - /url: /kb
+- main:
+  - heading "O que está em curso agora" [level=1]
+  - paragraph: Cada auditoria e cada execução de monitor em curso ou à espera da sua vez, numa só lista. As execuções continuam quando sai de uma página; abra uma para a ver em direto ou cancele-a aqui.
+  - status: As execuções de um relay revezam-se Auditorias e execuções de monitores do mesmo relay correm uma após a outra, para nunca distorcerem os resultados umas das outras. São auditados até 4 relays ao mesmo tempo.
+  - region "Em curso e na fila":
+    - heading "Em curso e na fila" [level=2]
+    - paragraph: De momento não há nada em curso nem na fila.
+  - region "Falhadas recentemente":
+    - heading "Falhadas recentemente" [level=2]
+    - paragraph: Uma execução falhada não guarda nenhum relatório, por isso nunca chega ao histórico. Fica aqui durante algum tempo, até a dispensar.
+    - paragraph: Nenhuma execução falhou recentemente.
+- contentinfo:
+  - paragraph: "Tudo local: as auditorias partem da sua própria máquina e as suas chaves de API nunca saem dela."
+  - paragraph: "Uma caixa-preta: o ekte fornece evidências reprodutíveis de desvios, não prova de fraude. Não culpe um fornecedor por uma única execução."

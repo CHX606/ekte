@@ -30,6 +30,8 @@
       - /url: /
     - link "Überwachung":
       - /url: /watches
+    - link "Aufträge":
+      - /url: /jobs
     - link "Verlauf":
       - /url: /history
     - link "Analyse":

@@ -1,4 +1,4 @@
-"""The Running list helper (ekte/web/static/v2/jobs.js) under node (#160):
+"""The list helper of the Jobs page (ekte/web/static/v2/jobs.js) under node (#160, #327):
 EkteJobs.progress() counts a run's progress from its event stream as the
 server counts it for /api/jobs (ekte/web/jobs.py track_progress /
 progress_pct), and init(list, {poll: false}) never polls: the page hands in
@@ -181,10 +181,95 @@ def test_live_mode_streams_running_rows_only_and_rereads_after_done():
     assert got["rows"] == ["job-2"] and got["timers"] == []
 
 
-def test_the_audit_page_follows_the_change_signal():
-    page = (STATIC / "index.html").read_text(encoding="utf-8")
+def test_the_jobs_page_follows_the_change_signal():
+    """Issue 327: the Jobs page lists both kinds, failed runs apart, and
+    reads /api/jobs on the change signal (no timer); the Audit page has no
+    list of its own any more, its notice counts from the header's read."""
+    page = (STATIC / "jobs.html").read_text(encoding="utf-8")
     assert '<script src="/static/live.js"></script>' in page
-    assert "live: true," in page
+    assert 'kind: "all",' in page and "live: true," in page and 'failed: $("failed")' in page
+    audit = (STATIC / "index.html").read_text(encoding="utf-8")
+    assert "EkteJobs.init" not in audit and '"ekte:jobs"' in audit
+    watches = (STATIC / "watches.html").read_text(encoding="utf-8")
+    assert "EkteJobs.init" not in watches and 'role="tablist"' not in watches
+
+
+def _job(id: str, status: str, **kw: Any) -> dict[str, Any]:
+    return {"id": id, "kind": "audit", "status": status, "base_url": "https://r.example/v1",
+            "model": "m-" + id, **kw}
+
+
+_LISTS = """
+  const el = () => ({ innerHTML: "", hidden: false, contains: () => false, addEventListener() {},
+                      querySelector: () => null, querySelectorAll: () => [] });
+  const list = el(), failed = el();
+"""
+
+
+def test_the_list_orders_running_before_queued_and_badges_each_kind():
+    got = run(_LISTS + """
+      const j = J.init(list, { kind: "all", poll: false, failed });
+      j.set(@JOBS@);
+      return { rows: j.rows().map((r) => r.id), html: list.innerHTML };
+    """.replace("@JOBS@", json.dumps([
+        _job("q-late", "queued", created=30),
+        _job("r-late", "running", started=20, created=5),
+        _job("q-early", "queued", created=10),
+        {**_job("mon", "running", started=15, created=1), "kind": "monitor", "watch_id": 7, "name": "Nightly"},
+        _job("done", "done"),
+        _job("cancelled", "cancelled"),
+    ])))
+    assert got["rows"] == ["mon", "r-late", "q-early", "q-late"]
+    rows = got["html"].split("</li>")
+    assert 'id="job-mon"' in rows[0] and "Monitor" in rows[0] and 'href="/watches#w-7"' in rows[0]
+    assert 'id="job-r-late"' in rows[1] and '<span class="badge grey jkind">' in rows[1] and "Audit" in rows[1]
+
+
+def test_a_queued_run_links_to_the_run_it_waits_for():
+    got = run(_LISTS + """
+      const j = J.init(list, { kind: "all", poll: false, failed });
+      j.set(@JOBS@);
+      return list.innerHTML;
+    """.replace("@JOBS@", json.dumps([
+        {**_job("monitor-3", "running", started=1), "kind": "monitor", "watch_id": 3, "name": "Nightly"},
+        _job("a1", "queued", created=2, waiting_for=["r.example"], blocked_by=["monitor-3"]),
+        _job("a2", "queued", created=3, waiting_for=["r.example"], blocked_by=["gone"]),
+    ])))
+    rows = got.split("</li>")
+    assert ("Queued: waiting for the monitor on r.example "
+            '<a href="#job-monitor-3" data-jgoto="monitor-3">Nightly</a>') in rows[1]
+    # a blocker that is not listed: the generic text
+    assert "Queued: another audit is using r.example" in rows[2] and "data-jgoto" not in rows[2]
+
+
+def test_failed_runs_are_listed_apart_and_can_be_dismissed():
+    got = run(_LISTS + """
+      const seen = [];
+      let emptied = 0;
+      global.window.localStorage = { store: {}, getItem(k) { return this.store[k] || null; },
+                                     setItem(k, v) { this.store[k] = v; } };
+      const handlers = [];
+      failed.addEventListener = (t, fn) => handlers.push(fn);
+      const j = J.init(list, { kind: "all", poll: false, failed,
+        onChange: (a, r, f) => seen.push([a, r, f]), onEmptied: () => emptied++ });
+      const all = @JOBS@;
+      j.set(all);
+      const before = { list: list.innerHTML, failed: failed.innerHTML };
+      const btn = { getAttribute: (n) => n === "data-jdismiss" ? "f1" : null };
+      handlers[0]({ target: { closest: (sel) => sel === "button[data-jdismiss]" ? btn : null } });
+      const after = failed.innerHTML;
+      j.set(all);  // a later answer still lists it: it stays dismissed
+      return { before, after, again: failed.innerHTML, seen, emptied,
+               stored: window.localStorage.store["ekte.jobs.dismissed"] };
+    """.replace("@JOBS@", json.dumps([
+        _job("r1", "running", started=1),
+        _job("f1", "error", error="boom", finished=5),
+    ])))
+    assert 'id="job-r1"' in got["before"]["list"] and "f1" not in got["before"]["list"]
+    assert 'data-jdismiss="f1"' in got["before"]["failed"] and "Audit failed: boom" in got["before"]["failed"]
+    assert got["after"] == "" and got["again"] == "" and got["emptied"] == 1
+    assert got["seen"][0] == [1, 1, 1] and got["seen"][-1] == [1, 1, 0]
+    assert json.loads(got["stored"]) == ["f1"]
 
 
 def test_a_refused_job_reads_as_a_notice_not_a_failure():

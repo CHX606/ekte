@@ -30,6 +30,8 @@
       - /url: /
     - link "监控":
       - /url: /watches
+    - link "任务":
+      - /url: /jobs
     - link "检测历史":
       - /url: /history
     - link "分析":

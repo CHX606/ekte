@@ -97,3 +97,78 @@ def test_history_header_has_no_offsets():
     css = _css(V2 / "history.html")
     hits = re.findall(r"\.sortb[^{]*\{[^}]*margin(?:-left)?\s*:[^;]*-\d{2,}px", css)
     assert not hits, f"the column header lines up through --cols, not negative margins: {hits}"
+
+
+# --------------------------------------------------------------------------- #
+# the Table component (datatable.js, EkteTable, issue 320) and the
+# multi-select (multiselect.js, EkteMulti, issue 324)
+# --------------------------------------------------------------------------- #
+def test_numbers_use_the_table_number_class():
+    # right-aligned figures are .tbl .n (ekte.css), never a class of a page's own
+    old = re.compile(r"""<t[dh] class=\\?["']r\b|\.zp-table \.r\b""")
+    hits = [
+        f"{_rel(p)}: {m.group(0)}"
+        for p in _files(".html", ".js", ".css")
+        for m in old.finditer(p.read_text(encoding="utf-8"))
+    ]
+    assert not hits, "a number cell is .n (ekte.css's Table):\n" + "\n".join(hits)
+
+
+def test_sort_buttons_come_from_the_table_component():
+    # sort buttons are drawn by EkteTable; History's run list (a list, not a
+    # table) shares only the button and its style
+    hits = [
+        _rel(p)
+        for p in _files(".html", ".js")
+        if re.search(r"""class=\\?["']sortb\b""", p.read_text(encoding="utf-8"))
+        and p.name not in ("datatable.js", "history.html")
+    ]
+    assert not hits, f"sort buttons come from datatable.js (EkteTable): {hits}"
+    states = re.compile(
+        r"""(?:th\[aria-sort[^\]]*\]\s*)?\.sortb(?::hover|\s+\.zicon|\[data-dir[^\]]*\])"""
+    )
+    styled = [
+        f"{_rel(p)}: {m.group(0)}"
+        for p in _files(".html", ".css")
+        if p != EKTE_CSS
+        for m in states.finditer(_css(p))
+    ]
+    assert not styled, "the sort button's states are styled in ekte.css only:\n" + "\n".join(styled)
+
+
+def test_multi_selects_come_from_the_shared_component():
+    hits = [
+        _rel(p)
+        for p in _files(".html", ".js")
+        if "ekf-ms-pop" in p.read_text(encoding="utf-8")
+        and p.name != "multiselect.js"
+        and not p.name.endswith(".css")
+    ]
+    # (the doc comment of filters.js may name it; markup may not)
+    hits = [
+        h
+        for h in hits
+        if re.search(
+            r"""["'][^"']*<div class=\\?["']ekf-ms-pop""", (STATIC / h).read_text(encoding="utf-8")
+        )
+    ]
+    assert not hits, f"a multi-select is EkteMulti (multiselect.js): {hits}"
+    css = [
+        f"{_rel(p)}: {m.group(0)}"
+        for p in _files(".html", ".css")
+        if p != EKTE_CSS
+        for m in re.finditer(r"\.ekf-ms-(?:pop|list|head|acts)\s*\{", _css(p))
+    ]
+    assert not css, "the multi-select is styled in ekte.css only:\n" + "\n".join(css)
+
+
+def test_pages_that_draw_tables_load_the_scripts():
+    hits = []
+    for page in sorted(V2.glob("*.html")):
+        html = page.read_text(encoding="utf-8")
+        if "EkteTable" in html and '<script src="/static/datatable.js"></script>' not in html:
+            hits.append(f"{page.name}: datatable.js")
+        uses_multi = '<script src="/static/filters.js"></script>' in html or "EkteMulti" in html
+        if uses_multi and '<script src="/static/multiselect.js"></script>' not in html:
+            hits.append(f"{page.name}: multiselect.js")
+    assert not hits, f"load the shared scripts: {hits}"

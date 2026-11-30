@@ -1,6 +1,11 @@
 {
  "strings": {
   "No row matches the filters.": "Ninguna fila coincide con los filtros.",
-  "Showing {n} of {total} rows": "Mostrando {n} de {total} filas"
+  "Showing {n} of {total} rows": "Mostrando {n} de {total} filas",
+  "Columns": "Columnas",
+  "Default columns": "Columnas predeterminadas",
+  "Filter columns…": "Filtrar columnas…",
+  "Show all": "Mostrar todas",
+  "{n} of {total} columns shown": "{n} de {total} columnas visibles"
  }
 }

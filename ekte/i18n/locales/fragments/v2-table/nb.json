@@ -1,6 +1,11 @@
 {
  "strings": {
   "No row matches the filters.": "Ingen rad passer med filtrene.",
-  "Showing {n} of {total} rows": "Viser {n} av {total} rader"
+  "Showing {n} of {total} rows": "Viser {n} av {total} rader",
+  "Columns": "Kolonner",
+  "Default columns": "Standardkolonner",
+  "Filter columns…": "Filtrer kolonner…",
+  "Show all": "Vis alle",
+  "{n} of {total} columns shown": "{n} av {total} kolonner vises"
  }
 }

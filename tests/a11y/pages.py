@@ -137,6 +137,8 @@ RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     (_V2 + "kpi.css", ("audit", "history", "analytics")),
     # the shared Table (#320): the pages that draw a table with it
     (_V2 + "datatable.js", ("audit", "history", "analytics", "accessibility")),
+    # the shared multi-select (issue 324): the filters' relay / model, a table's Columns
+    (_V2 + "multiselect.js", ("history", "monitors", "analytics")),
     (_V2 + "filterpanel.js", ("history", "monitors", "analytics", "kb")),
     (_V2 + "filterpanel.css", ("history", "monitors", "analytics", "kb")),
     # the shared fields and URL state (History #127, Analytics #126, Monitors #160)

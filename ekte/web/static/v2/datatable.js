@@ -13,7 +13,9 @@
  *             cycles the column's first direction, the other one and the
  *             table's own order (the rows as given); stable, no value last
  *   columns   spec.base (the keys always shown) + spec.colsKey: the viewer's
- *             other columns
+ *             other columns, chosen in a "Columns" multi-select above the
+ *             table (multiselect.js, EkteMulti): the base columns ticked and
+ *             disabled, "Default columns" goes back to the base ones
  *   filter    spec.filters: a row of fields above the table (.tfilters, the
  *             shared .grp / .lab / .in) and "Showing n of N" (role="status");
  *             they narrow the rows the page loaded, with no request. A table
@@ -234,21 +236,62 @@
       return "<tr" + (cls ? ' class="' + cls + '"' : "") + ">" + cols.map(function (c) { return cellHTML(spec, c, r); }).join("") + "</tr>";
     }).join("");
   }
-  // the "More columns" chips: one per column outside base, pressed when shown
-  function pickHTML(spec) {
+  // the "Columns" multi-select (one per table, kept across redraws): every
+  // column, the base ones ticked and disabled
+  var COLS = {};
+  function colsPick(spec) {
     var extra = spec.base ? spec.cols.filter(function (c) { return spec.base.indexOf(c.key) < 0; }) : [];
-    if (!extra.length) return "";
-    var on = list(spec, spec.colsKey), lid = spec.id + "-cols";
-    return '<div class="colpick"><span class="flab" id="' + lid + '">' + esc(T("更多列", "More columns")) + "</span>" +
-      '<div class="chips" role="group" aria-labelledby="' + lid + '">' + extra.map(function (c) {
-        return '<button type="button" data-cols="' + esc(spec.id + ":" + c.key) + '" aria-pressed="' + (on.indexOf(c.key) >= 0) + '">' + esc(c.label) + "</button>";
-      }).join("") + "</div></div>";
+    if (!extra.length || !window.EkteMulti) return null;
+    var id = spec.id;
+    if (!COLS[id]) {
+      var cur = function () { return TABLES[id]; };
+      COLS[id] = window.EkteMulti.create({
+        id: id + "-cols", key: "cols:" + id,
+        label: function () { return T("列", "Columns"); },
+        options: function () {
+          var sp = cur();
+          return sp.cols.map(function (c) { return { value: c.key, label: c.label, disabled: sp.base.indexOf(c.key) >= 0 }; });
+        },
+        selected: function () { return shownCols(cur()).map(function (c) { return c.key; }); },
+        set: function (vals) { return setCols(cur(), vals); },
+        text: function () { var sp = cur(); return Tf("{n} / {total}", "{n} of {total}", { n: shownCols(sp).length, total: sp.cols.length }); },
+        count: function () { return 0; },
+        all: ["全部显示", "Show all"], none: ["默认列", "Default columns"],
+        noneValues: function () { return cur().base.slice(); },
+        find: ["筛选列…", "Filter columns…"], searchFrom: 10,
+        say: function (msg) { announce(cur(), msg); },
+      });
+    }
+    return COLS[id];
+  }
+  function colsHTML(spec) {
+    var pick = colsPick(spec);
+    return pick ? '<div class="tcols">' + pick.html() + "</div>" : "";
+  }
+  // a new choice of columns: only the table is drawn again (the list stays
+  // open, the focus in it)
+  function setCols(spec, vals) {
+    var before = shownCols(spec).map(function (c) { return c.key; }).join(" ");
+    var on = spec.cols.filter(function (c) { return spec.base.indexOf(c.key) < 0 && vals.indexOf(c.key) >= 0; }).map(function (c) { return c.key; });
+    var patch = {}; patch[spec.colsKey] = on.length ? on : null;
+    spec.state.set(patch);
+    var now = shownCols(spec);
+    if (now.map(function (c) { return c.key; }).join(" ") === before) return false;
+    var host = hostOf(spec), table = host && host.querySelector("table");
+    if (table) {
+      var sort = sortOf(spec);
+      table.tHead.rows[0].innerHTML = headHTML(spec, sort);
+      table.tBodies[0].innerHTML = bodyHTML(spec, sort);
+      if (spec.onDraw) spec.onDraw(host);
+    }
+    announce(spec, Tf("显示 {n} / {total} 列", "{n} of {total} columns shown", { n: now.length, total: spec.cols.length }));
+    return true;
   }
   function inner(spec) {
     var sort = sortOf(spec), cap = spec.cap;
     var table = '<table class="tbl ' + (spec.cls == null ? "dense dt" : spec.cls) + '"><caption id="' + cap + '"' + (spec.captionHidden ? ' class="sr-only"' : "") + ">" +
       esc(spec.caption) + "</caption><thead><tr>" + headHTML(spec, sort) + "</tr></thead><tbody>" + bodyHTML(spec, sort) + "</tbody></table>";
-    return filtersHTML(spec) + pickHTML(spec) + (spec.bare ? table
+    return filtersHTML(spec) + colsHTML(spec) + (spec.bare ? table
       : '<div class="tscroll' + (spec.wrap ? " " + spec.wrap : "") + '" tabindex="0" role="region" aria-labelledby="' + cap + '">' + table + "</div>");
   }
   function html(spec) {
@@ -263,6 +306,7 @@
     if (patch) Object.keys(patch).forEach(function (k) { spec[k] = patch[k]; });
     host.innerHTML = inner(spec);
     if (spec.onDraw) spec.onDraw(host);
+    if (COLS[id]) COLS[id].after();
     return true;
   }
   function announce(spec, text) { if (spec.status) spec.status(text); }
@@ -296,20 +340,6 @@
     announce(spec, next ? Tf("已按{key}排序，{dir}", "Sorted by {key}, {dir}", { key: col.label, dir: next === "asc" ? T("升序", "ascending") : T("降序", "descending") })
       : T("默认顺序", "Default order"));
   }
-  // a column chip shows or hides its column; only that table is redrawn
-  function onCols(b) {
-    var t = specOf(b, "data-cols");
-    if (!t || !t.spec.colsKey) return;
-    var spec = t.spec, key = t.key, on = list(spec, spec.colsKey), show = on.indexOf(key) < 0;
-    on = show ? on.concat([key]) : on.filter(function (k) { return k !== key; });
-    var patch = {}; patch[spec.colsKey] = on.length ? on : null;
-    spec.state.set(patch);
-    t.host.innerHTML = inner(spec);
-    if (spec.onDraw) spec.onDraw(t.host);
-    refocus(t.host, "data-cols", t.ref);
-    var col = spec.cols.filter(function (c) { return c.key === key; })[0];
-    if (col) announce(spec, show ? Tf("已显示“{col}”列", "Column “{col}” shown", { col: col.label }) : Tf("已隐藏“{col}”列", "Column “{col}” hidden", { col: col.label }));
-  }
   // a filter field: only the body and the count are redrawn (the field keeps
   // the focus and the caret); the count is a status, so it is announced
   function onFilter(el) {
@@ -337,9 +367,8 @@
     (OPEN[id] = OPEN[id] || {})[region] = !!(ev.detail && ev.detail.open);
   });
   document.addEventListener("click", function (ev) {
-    var b = ev.target.closest && ev.target.closest("button[data-sort], button[data-cols]");
-    if (!b) return;
-    if (b.hasAttribute("data-sort")) onSort(b); else onCols(b);
+    var b = ev.target.closest && ev.target.closest("button[data-sort]");
+    if (b) onSort(b);
   });
 
   window.EkteTable = {

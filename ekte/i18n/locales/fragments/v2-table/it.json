@@ -1,6 +1,11 @@
 {
  "strings": {
   "No row matches the filters.": "Nessuna riga corrisponde ai filtri.",
-  "Showing {n} of {total} rows": "{n} righe su {total} mostrate"
+  "Showing {n} of {total} rows": "{n} righe su {total} mostrate",
+  "Columns": "Colonne",
+  "Default columns": "Colonne predefinite",
+  "Filter columns…": "Filtra colonne…",
+  "Show all": "Mostra tutte",
+  "{n} of {total} columns shown": "{n} colonne su {total} mostrate"
  }
 }

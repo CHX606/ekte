@@ -118,11 +118,16 @@
         - caption: Prüfschritte nach BITV / EN 301549 mit Automatisierungsgrad und Ergebnis
         - rowgroup:
           - row "Schritt Titel Stufe Automatisierung Status":
-            - columnheader "Schritt"
-            - columnheader "Titel"
-            - columnheader "Stufe"
-            - columnheader "Automatisierung"
-            - columnheader "Status"
+            - columnheader "Schritt":
+              - button "Schritt"
+            - columnheader "Titel":
+              - button "Titel"
+            - columnheader "Stufe":
+              - button "Stufe"
+            - columnheader "Automatisierung":
+              - button "Automatisierung"
+            - columnheader "Status":
+              - button "Status"
         - rowgroup:
           - row "9.1.1.1 A Teilweise automatisch Bestanden":
             - rowheader "9.1.1.1"
@@ -131,16 +136,23 @@
                 - button "Nicht-Text-Inhalt" [expanded]
                 - paragraph: "Wie geprüft wird: Bilder, Icons, SVGs und Bedienelemente haben eine Textalternative. Ob jede Alternative sinnvoll ist, beurteilt ein Mensch."
                 - paragraph: "Automatisierte Tests: 34 ausgeführt, 34 bestanden, 0 fehlgeschlagen, 176 übersprungen"
-                - paragraph:
-                  - code: test_audit_surface_states
-                  - code: test_wcag_rules_as_loaded
-                  - code: test_wcag_rules_every_tab_panel
-                  - code: test_wcag_rules_expanded
+                - group:
+                  - button "4 Tests anzeigen" [expanded]
+                  - list:
+                    - listitem:
+                      - code: test_audit_surface_states
+                    - listitem:
+                      - code: test_wcag_rules_as_loaded
+                    - listitem:
+                      - code: test_wcag_rules_every_tab_panel
+                    - listitem:
+                      - code: test_wcag_rules_expanded
                 - paragraph: "Prüfung durch claude-opus-5-5 (Englisch): ok"
             - cell "A"
             - cell "Teilweise automatisch"
             - cell "Bestanden"
           # … more rows of the same shape
+    - status
   - region "Erklärung zur Barrierefreiheit":
     - heading "Erklärung zur Barrierefreiheit" [level=2]
     - heading "Stand der Vereinbarkeit" [level=3]

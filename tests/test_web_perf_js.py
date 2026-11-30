@@ -79,8 +79,8 @@ def test_perf_js_colors_deltas_and_shows_both_modes():
         capture_output=True, text=True, encoding="utf-8", check=True,
     ).stdout)["section"]
     # lower latency: better (green ✓); lower decode speed: worse (red ✗)
-    assert 'class="r zp-better">✓ -400' in section
-    assert 'class="r zp-worse">✗ -40.0' in section
+    assert 'class="n zp-better">✓ -400' in section
+    assert 'class="n zp-worse">✗ -40.0' in section
     assert "Streaming" in section and "Non-streaming" in section
     assert 'zp-pt t hollow' in section and "non-streaming request (hollow)" in section
     assert "End-to-end speed p50" in section  # non-stream tiles
@@ -317,7 +317,7 @@ def test_live_builds_the_data_table_only_when_open():
     closed, opened = out["false"], out["true"]
     # the toggle is there either way (keyboard and screen readers reach it) ...
     for html in (closed, opened):
-        assert re.search(r'<span class="t">Show data table</span>.*?</button><div class="zp-data-scroll" id="zpl\d+-data" tabindex="0"', html)
+        assert re.search(r'<span class="t">Show data table</span>.*?</button><div class="tscroll zp-data-scroll" id="zpl\d+-data" tabindex="0" role="region" aria-labelledby="zpl\d+-data-cap"', html)
         assert 'role="progressbar" aria-label="Performance probe" aria-valuemin="0" aria-valuemax="10" ' \
                'aria-valuenow="4"' in html
         assert re.search(r'role="tabpanel" id="(zpl\d+)-panel" aria-labelledby="\1-tab-latency"', html)
@@ -326,8 +326,8 @@ def test_live_builds_the_data_table_only_when_open():
     assert 'class="disclosure lead" aria-expanded="true"' in opened and opened.count("<tr>") == 5
     assert "failed (502)" in opened
     # a failed row's latency is its time to failure; it has no running median or band
-    row = re.search(r'<tr><td class="r">2</td>.*?</tr>', opened)
-    assert row and '<td class="r">900</td><td class="r">—</td><td class="r">—</td>' in row.group(0)
+    row = re.search(r'<tr><td class="n">2</td>.*?</tr>', opened)
+    assert row and '<td class="n">900</td><td class="n">—</td><td class="n">—</td>' in row.group(0)
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs node to evaluate the UI's JS")
@@ -346,7 +346,7 @@ def test_perf_js_failed_request_shows_its_time_to_failure():
     assert re.search(r'class="zp-fail relay"[^>]*data-tip="[^"]*failed \(ProxyError\)\nLatency: 60,012 ms"', section)
     # the latency tab's table: the time to failure; the other metrics stay empty
     table = section.split('class="zp-data"')[1]
-    assert re.search(r'<td class="r">60,012</td><td class="r">—</td><td class="r">—</td><td>failed \(ProxyError\)', table)
+    assert re.search(r'<td class="n">60,012</td><td class="n">—</td><td class="n">—</td><td>failed \(ProxyError\)', table)
 
 
 

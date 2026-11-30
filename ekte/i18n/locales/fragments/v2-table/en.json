@@ -1,0 +1,11 @@
+{
+ "strings": {
+  "No row matches the filters.": "No row matches the filters.",
+  "Showing {n} of {total} rows": "Showing {n} of {total} rows",
+  "Columns": "Columns",
+  "Default columns": "Default columns",
+  "Filter columns…": "Filter columns…",
+  "Show all": "Show all",
+  "{n} of {total} columns shown": "{n} of {total} columns shown"
+ }
+}

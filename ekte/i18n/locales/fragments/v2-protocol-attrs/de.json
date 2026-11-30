@@ -31,6 +31,7 @@
   "Observed": "Beobachtet",
   "Result": "Ergebnis",
   "Points": "Punkte",
-  "(+{n} more)": "(+{n} weitere)"
+  "(+{n} more)": "(+{n} weitere)",
+  "{check}: all attributes": "{check}: alle Attribute"
  }
 }

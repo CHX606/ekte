@@ -54,7 +54,7 @@ _PAGE = """<!doctype html>
 <section class="card filters" id="filters" hidden></section>
 </main>
 <script src="/i18n.js"></script><script src="/static/fmt.js"></script><script src="/icons.js"></script>
-<script src="/static/filterpanel.js"></script><script src="/static/filters.js"></script>
+<script src="/static/multiselect.js"></script><script src="/static/filterpanel.js"></script><script src="/static/filters.js"></script>
 <script>
   window.__changes = [];
   window.__f = EkteFilters.create({

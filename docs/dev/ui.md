@@ -103,7 +103,8 @@ never a verdict.
 
 Three more shared components live in `ekte.css` (issue 227). The **Table**
 is `<table class="tbl">` (`.dense` for wide analysis tables; `.n` numbers,
-`.sub` a muted sub-value). The **Disclosure** is a button and a region
+`.sub` a muted sub-value); see **The Table component** below for how a table
+is drawn, sorted, filtered and given columns. The **Disclosure** is a button and a region
 (`.disclosure`, `aria-expanded`, `aria-controls`; `.lead` puts the chevron
 first in a list; `.disclosure-box` frames it, `.add` dashed); a page that has
 no handler of its own marks the button `data-disclosure` and loads
@@ -112,6 +113,52 @@ no handler of its own marks the button `data-disclosure` and loads
 `tests/test_web_components.py` fails on a table without `.tbl`, table layout
 outside `ekte.css`, a native `<details>`, a disclosure button without its
 ARIA, the old empty-state classes and negative offsets in History's header.
+
+### The Table component
+
+`v2/datatable.js` (`window.EkteTable`, issue 320) draws every table of the UI
+from a spec; its styles are in `ekte.css`. Every table gets the **base
+layer**: `<table class="tbl">` with a `<caption>` (visible, or `sr-only`),
+inside a scroll box `.tscroll` that is a focusable region named by the caption
+(`role="region" tabindex="0" aria-labelledby`), so a keyboard can scroll a
+wide table and a screen reader lists it by name; number cells are `.n`; an
+empty state when no row is left. Each other layer is switched on by the spec:
+
+- **Sort**: a column with `value(row)` gets a header sort button
+  (`button.sortb[data-sort="<id>:<col>"]`, `th[aria-sort]`). A click cycles the
+  column's first direction (`first`, default descending), the other one and
+  the table's own order; the sort is stable and a missing value sorts last;
+  the focus stays on the button and `status(text)` announces the order.
+- **Filter**: `spec.filters` (`search` or `select`) builds a row of the shared
+  fields above the table and "Showing n of N" (a status). They narrow the rows
+  the page loaded, with no request; a table never repeats a filter of the
+  page's filter panel.
+- **Columns**: `base` (always shown) and `colsKey` (the others the viewer
+  chose) give a **Columns** multi-select above the table: base columns ticked
+  and disabled, **Show all** and **Default columns**.
+- **Row details**: a column with `details(row)` is a Disclosure labelled
+  `summary(row)`; every Disclosure in a table keeps its open state across
+  redraws (`EkteTable.isOpen(id, region)` for a page's own markup).
+
+The view is the URL, as everywhere: `spec.state` is `{ get, set }`,
+`EkteTable.filtersState(F)` on a page with `EkteFilters` (keys declared in its
+defaults), else `EkteTable.urlState()` (the page's own keys, defaults left
+out, `history.replaceState`), or `memState()`. A change redraws only that
+table from the rows already loaded (which came through the browser's HTTP
+cache), never a request.
+
+Where it is used: Analytics (every table), the Accessibility page's test steps
+(sort, filters in `steps.*`, each step's details with its test names behind a
+nested "Show N tests" disclosure), and the performance panel (`perf.js`): its
+tables are the base layer, and a report's per-request data table sorts
+(`perf.sort`; History keeps it through `EkteFilters`). The **live** panel's
+table never sorts: it grows while the audit runs. History's run list is a
+list, not a table: it shares only the sort button (`.sortb`, its state on
+`[data-dir]`). The downloaded HTML report is a standalone file with its own
+styles, outside this component. `tests/test_web_components.py` and
+`tests/a11y/test_tables.py` enforce it: no `.r` number class, sort buttons
+and multi-selects only from the shared scripts, and every table on every page
+with its caption and named scroll box.
 
 Messages have two shapes. The **Callout** (`.znote` in `ekte.css`) is for a
 message that needs attention or action: page size for the page notice
@@ -205,19 +252,10 @@ annotation lines and a hover tooltip; `fmt` / `fmtDelta` format values by unit)
 and `v2/charts.css` (four validated series colors per theme, told apart by
 marker shape too). Every chart is also rendered as a data table.
 
-Every Analytics table is drawn by one helper, `dataTable(spec)` in the page
-script (#207); `discHTML` wraps it in the **Show as table** disclosure. A spec
-lists its columns, each with `cell(row)` (its markup) and `value(row)` (what
-it sorts by: a number, a string, a list compared item by item, or null, which
-always sorts last; a column without `value` has no sort button). Its header
-buttons (`data-sort="<table>:<column>"`) cycle through the column's first
-direction (`first`, descending unless set), the other one and the table's own
-order (the rows as given); the sort is the URL key `spec.sortKey`
-(`<column>.<asc|desc>`, one namespace per table that no endpoint reads), a
-key whose column the table does not show is ignored, and `pin(row)` keeps
-rows (forecasts) after the others. A click redraws only that table's head and
-body from the spec of its last draw (no request), keeps the focus on the
-button and announces the new order in the panel's `.sortst` status.
+Every Analytics table is the shared Table (`EkteTable`, below): the page's
+`dataTable(spec)` gives it the state of `EkteFilters` (page-only URL keys
+`<id>.sort` and `<id>.cols`, written quietly) and the panel's `.sortst`
+status, and `discHTML` wraps it in the **Show as table** disclosure.
 
 Each panel is self-contained: a `PANELS` registry in the page script lists its
 section id, `load()` (fetch with the current filters and view, then render) and
@@ -259,8 +297,8 @@ stale (`activate()` loads them when shown), a widget key (`trend.*`, `heat.*`,
 URL query string (`EkteFilters`): shared filters, widget keys sent to their
 endpoint, page-only keys no endpoint reads (`bill.metric`, `lb.sort`,
 `table.*` for open data tables, `*.cols` for the extra columns of a wide
-table: `dataTable({base, colsKey})` shows `base` and offers the rest as
-**More columns** chips) and the view keys `tab`, `os` / `ts` / `rs`
+table: `dataTable({base, colsKey})` shows `base` and offers the rest in the
+table's **Columns** multi-select) and the view keys `tab`, `os` / `ts` / `rs`
 (sub-tabs); **Copy link to this view** in the panel's foot copies it. Old
 `#tab=…` fragment links open the defaults. The collapsible filter
 panel is `v2/filterpanel.js` + `v2/filterpanel.css`, shared with History, Monitors and Knowledge:
@@ -360,7 +398,9 @@ the module.
   (`AbortController`); `fail` gets one widget's error, never an abort.
 - **Copy link to this view** sits in the panel's foot on every page using the
   module (a selected read-only field where the clipboard refuses).
-- **Relay / model** (`kind: "multi"`, several values, #205) are a button
+- **Relay / model** (`kind: "multi"`, several values, #205) are the shared
+  multi-select (`v2/multiselect.js`, `EkteMulti`, issue 324; styles
+  `.ekf-ms*` in `ekte.css`), which a table's **Columns** choice uses too: a button
   styled like the selects (`.ekf-ms-btn`, `aria-haspopup`, `aria-expanded`,
   named by the field label plus its value: "All", the one value, or "N
   relays" with a count badge). It opens `.ekf-ms-pop`, a `role="group"` named

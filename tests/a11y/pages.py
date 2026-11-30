@@ -46,6 +46,9 @@ TEST_PAGES: dict[str, tuple[str, ...]] = {
     "test_history_controls.py": ("history",),
     "test_analytics_view.py": ("analytics",),
     "test_analytics_sort.py": ("analytics",),
+    "test_accessibility_table.py": ("accessibility",),
+    "test_tables.py::test_live_performance_table_is_the_base_layer_without_sorting": ("audit",),
+    "test_tables.py::test_report_performance_tables_and_sorting": ("history",),
     "test_filter_memory.py": ("history", "analytics"),
     "test_history_paging.py": ("history",),
     "test_history_focus.py": ("history",),
@@ -132,6 +135,10 @@ RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     # the KPI tiles (#208): Analytics, the live and report performance tiles, History trends
     (_V2 + "kpi.js", ("audit", "history", "analytics")),
     (_V2 + "kpi.css", ("audit", "history", "analytics")),
+    # the shared Table (#320): the pages that draw a table with it
+    (_V2 + "datatable.js", ("audit", "history", "analytics", "accessibility")),
+    # the shared multi-select (issue 324): the filters' relay / model, a table's Columns
+    (_V2 + "multiselect.js", ("history", "monitors", "analytics")),
     (_V2 + "filterpanel.js", ("history", "monitors", "analytics", "kb")),
     (_V2 + "filterpanel.css", ("history", "monitors", "analytics", "kb")),
     # the shared fields and URL state (History #127, Analytics #126, Monitors #160)
@@ -233,6 +240,7 @@ RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("tests/a11y/llm_review.py", NONE),  # advisory review, not part of the suite
     ("tests/a11y/test_history_*.py", ("history",)),
     ("tests/a11y/test_analytics_*.py", ("analytics",)),
+    ("tests/a11y/test_accessibility_*.py", ("accessibility",)),
     ("tests/a11y/filter_panel.py", ("history", "analytics")),  # the filter panel check both use
     # the runs every a11y server is seeded with (History, Monitors, Analytics, …)
     ("tests/a11y/seed.py", ALL),

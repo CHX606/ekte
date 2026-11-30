@@ -181,6 +181,8 @@
   "{done} of {total} checks done: {pass} hold, {fail} fail, {na} do not apply.": "{done} of {total} checks done: {pass} hold, {fail} fail, {na} do not apply.",
   "Follow-up issues:": "Follow-up issues:",
   "Does not apply:": "Does not apply:",
-  "Sessions:": "Sessions:"
+  "Sessions:": "Sessions:",
+  "Show 1 test": "Show 1 test",
+  "Show {n} tests": "Show {n} tests"
  }
 }

@@ -114,7 +114,7 @@ model or relay × model by hour, day or week (median line with the p25–p75 ban
 up to four series, every chart also as a data table, and on request a
 forecast — see below); and a leaderboard of the
 relays for a model, or the models for a relay. Wide tables show their main
-columns first; **More columns** above a table adds the others, and the row
+columns first; the **Columns** list above a table adds the others (or goes back to the default columns), and the row
 names stay in view while a table scrolls sideways. Relays are grouped by their
 knowledge-base entry (saved relays and providers), so renaming a relay
 regroups its history. Buckets with fewer than 3 runs are drawn faded — a single

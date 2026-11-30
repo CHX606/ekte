@@ -58,14 +58,13 @@
   .split .cap { display: flex; flex-wrap: wrap; gap: 4px 16px; }
   .beyond { margin: 16px 0 0; font-size: var(--t-sm); color: var(--ink-muted); line-height: 1.5; }
 
-  /* filters in the order of the table columns: search (step and title), level, automation, status */
-  .filters { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(0, 0.8fr) minmax(0, 1.3fr) minmax(0, 1.6fr); gap: 12px; }
-  @media (max-width: 680px) { .filters { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.2fr); } .filters .g-q { grid-column: 1 / -1; } }
-  @media (max-width: 440px) { .filters { grid-template-columns: 1fr 1fr; } .filters .g-st { grid-column: 1 / -1; } }
-  .filters .grp { margin: 0; }
-  .shown { font-size: var(--t-sm); color: var(--ink-muted); margin: 12px 0 0; }
-  .tbl { margin-top: 12px; overflow-x: auto; border-radius: var(--r-md); }
-  /* ekte.css's Table (.tbl, issue 227); only this table's own cells here */
+  /* the steps table is the shared Table (datatable.js, issue 320); its filters
+     come in the order of the columns: search (step and title), level,
+     automation, status */
+  .stepf { grid-template-columns: minmax(0, 2.2fr) minmax(0, 0.8fr) minmax(0, 1.3fr) minmax(0, 1.6fr); }
+  @media (max-width: 680px) { .stepf { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr) minmax(0, 1.2fr); } .stepf .g-q { grid-column: 1 / -1; } }
+  @media (max-width: 440px) { .stepf { grid-template-columns: 1fr 1fr; } .stepf .g-st { grid-column: 1 / -1; } }
+  /* only this table's own cells here */
   table.steps { min-width: 520px; }
   .steps thead th { white-space: nowrap; }
   .steps th[scope=row] { font-family: var(--mono); font-weight: 600; font-size: var(--t-sm); white-space: nowrap; }
@@ -83,6 +82,18 @@
   .det pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--mono); font-size: var(--t-xs); background: var(--sunken); border-radius: var(--r-sm); padding: 6px 8px; }
   .det .pre { white-space: pre-line; overflow-wrap: anywhere; }
   .det li + li { margin-top: 6px; }
+  /* a step's test names (issue 319): behind a nested Disclosure, one per line,
+     wrapping only after "_": each part up to a "_" ends in a zero-width
+     break opportunity drawn by CSS, with empty alternative text, so screen
+     readers and a copy get the name unchanged */
+  .steps td.ttl .det .tnames-b { width: auto; padding: 0; font-size: inherit; font-weight: 600; color: var(--ink-muted); justify-content: flex-start; }
+  .steps td.ttl .det .tnames-b:hover { color: var(--ink); }
+  .steps td.ttl .det .tnames-b[aria-expanded="true"] { color: var(--primary); }
+  .steps td.ttl .det .tnames-body { padding: 6px 0 2px; }
+  .det .tnames { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .det .tnames li + li { margin-top: 0; }
+  .det .tnames code { overflow-wrap: normal; }
+  .det .tnames .tnp::after { content: "\200B"; content: "\200B" / ""; }
 
   .stmt h3 { font-size: var(--t-md); font-weight: 700; margin: 18px 0 6px; }
   .stmt h3:first-of-type { margin-top: 0; }
@@ -135,57 +146,8 @@
 
     <section class="card card-pad" aria-labelledby="steps-title">
       <h2 class="form-title" id="steps-title" data-en="Test steps">Test steps</h2>
-      <div class="filters">
-        <div class="grp g-q">
-          <label class="lab" for="f-q" data-en="Search">Search</label>
-          <input class="in" id="f-q" type="search" autocomplete="off" spellcheck="false" placeholder="Step number or title…" data-en-placeholder="Step number or title…">
-        </div>
-        <div class="grp g-lv">
-          <label class="lab" for="f-level" data-en="Level">Level</label>
-          <select class="in" id="f-level">
-            <option value="" data-en="All">All</option>
-            <option value="A">A</option>
-            <option value="AA">AA</option>
-          </select>
-        </div>
-        <div class="grp g-au">
-          <label class="lab" for="f-auto" data-en="Automation">Automation</label>
-          <select class="in" id="f-auto">
-            <option value="" data-en="All">All</option>
-            <option value="auto" data-en="Automatic">Automatic</option>
-            <option value="partial" data-en="Partly automatic">Partly automatic</option>
-            <option value="manual" data-en="Manual">Manual</option>
-            <option value="n/a" data-en="Not applicable">Not applicable</option>
-          </select>
-        </div>
-        <div class="grp g-st">
-          <label class="lab" for="f-status" data-en="Status">Status</label>
-          <select class="in" id="f-status">
-            <option value="" data-en="All">All</option>
-            <option value="pass" data-en="Pass">Pass</option>
-            <option value="fail" data-en="Fail">Fail</option>
-            <option value="manual review pending" data-en="Manual review pending">Manual review pending</option>
-            <option value="not tested" data-en="Not tested">Not tested</option>
-            <option value="n/a" data-en="Not applicable">Not applicable</option>
-          </select>
-        </div>
-      </div>
-      <p class="shown" id="shown" role="status"></p>
-      <div class="tbl" id="tbl" role="region" tabindex="0" aria-labelledby="steps-cap">
-        <table class="tbl steps">
-          <caption class="sr-only" id="steps-cap" data-en="BITV / EN 301 549 test steps with automation level and result">BITV / EN 301 549 test steps with automation level and result</caption>
-          <thead>
-            <tr>
-              <th scope="col" data-en="Step">Step</th>
-              <th scope="col" data-en="Title">Title</th>
-              <th scope="col" data-en="Level">Level</th>
-              <th scope="col" data-en="Automation">Automation</th>
-              <th scope="col" data-en="Status">Status</th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
+      <div id="steps"></div>
+      <p class="sr-only" id="steps-st" role="status"></p>
     </section>
 
     <section class="card card-pad stmt" aria-labelledby="stmt-title">
@@ -210,6 +172,7 @@
 <script src="/static/nav.js"></script>
 <script src="/static/notice.js"></script>
 <script src="/static/disclosure.js"></script>
+<script src="/static/datatable.js"></script>
 <script src="/static/charts.js"></script>
 <script src="/static/chartmotion.js"></script>
 <script>
@@ -378,7 +341,27 @@
   }
 
   // ---- table --------------------------------------------------------------- //
-  var open = {};
+  // The shared Table (datatable.js, issue 320): sort, filters and each step's
+  // details. The sort and the filters are this page's URL keys (steps.*), so
+  // a copied link shows the same view; a change redraws only the table, from
+  // the report already loaded.
+  var tableState = EkteTable.urlState({});
+  // the orders of the columns: step numbers part by part (9.1.4.10 after
+  // 9.1.4.2), levels A to AA, automation from the test suite to a person,
+  // results worst first
+  var LEVEL_RANK = { "A": 0, "AA": 1, "AAA": 2 };
+  var AUTO_RANK = { "auto": 0, "partial": 1, "manual": 2, "n/a": 3 };
+  var STATUS_RANK = { "fail": 0, "manual review pending": 1, "not tested": 2, "pass": 3, "n/a": 4 };
+  function rank(map, k) { return k in map ? map[k] : 99; }
+  // a step's test names (issue 319): a nested Disclosure, closed by default
+  function testNames(s, names) {
+    var id = "steps-" + String(s.step).replace(/[^\w-]/g, "_") + "-tests";
+    return EkteDisclosure.html({
+      id: id, cls: "tnames-b", bodyCls: "tnames-body", open: EkteTable.isOpen("steps", id),
+      label: esc(names.length === 1 ? T("显示 1 个测试", "Show 1 test") : Tf("显示 {n} 个测试", "Show {n} tests", { n: num(names.length) })),
+      body: '<ul class="tnames" lang="en">' + names.map(function (n) { return "<li><code>" + n.split(/(?<=_)/).map(function (part) { return '<span class="tnp">' + esc(part) + "</span>"; }).join("") + "</code></li>"; }).join("") + "</ul>",
+    });
+  }
   function details(s) {
     var tc = s.tests || {}, out = '<div class="det">';
     out += '<p><span class="k">' + esc(T("测试方式：", "How it is tested:")) + "</span> " + cat(s.how) + "</p>";
@@ -388,8 +371,7 @@
             "{run} run, {passed} passed, {failed} failed, {skipped} skipped",
             { run: num(tc.run || 0), passed: num(tc.passed || 0), failed: num(tc.failed || 0), skipped: num(tc.skipped || 0) }))
         : esc(T("还没有自动化测试结果。", "No automated test results yet."))) + "</p>";
-    if ((s.test_names || []).length)
-      out += "<p>" + s.test_names.map(function (n) { return "<code>" + esc(n) + "</code>"; }).join(" ") + "</p>";
+    if ((s.test_names || []).length) out += testNames(s, s.test_names);
     if ((s.failures || []).length)
       out += '<p class="k">' + esc(T("失败示例（英文）：", "Sample failures:")) + '</p><ul lang="en">' +
         s.failures.map(function (f) { return "<li><pre>" + esc(f) + "</pre></li>"; }).join("") + "</ul>";
@@ -433,39 +415,47 @@
     var br = String(x.browser || "").split(" (")[0] + (x.browser_version ? " " + x.browser_version : "");
     return [at, br, x.os_version || x.os].filter(Boolean).join(", ") + " — " + [x.by, x.date].filter(Boolean).join(", ");
   }
-  function matches(s) {
-    var fs = $("f-status").value, fa = $("f-auto").value, fl = $("f-level").value, q = $("f-q").value.trim().toLowerCase();
-    if (fl && s.level !== fl) return false;
-    if (fs && s.status !== fs) return false;
-    if (fa && s.automation !== fa) return false;
-    if (!q) return true;
-    return [s.step, s.wcag, s.title, catText(s.title)].join(" ").toLowerCase().indexOf(q) >= 0;
+  function stepsSpec() {
+    var opt = function (map) { return Object.keys(map).map(function (k) { return { value: k, label: map[k][1]() }; }); };
+    return {
+      id: "steps", cap: "steps-cap", captionHidden: true, cls: "steps",
+      caption: T("BITV / EN 301 549 检查步骤及其自动化程度与结果", "BITV / EN 301 549 test steps with automation level and result"),
+      rows: report.steps, rowId: function (s) { return s.step; },
+      state: tableState, sortKey: "steps.sort",
+      status: function (text) { $("steps-st").textContent = text; },
+      filtersCls: "stepf",
+      count: function (n, total) { return Tf("显示 {n} / {total} 个步骤", "Showing {n} of {total} steps", { n: num(n), total: num(total) }); },
+      emptyFiltered: T("没有符合筛选条件的步骤。", "No step matches the filters."),
+      filters: [
+        { key: "steps.q", type: "search", id: "f-q", cls: "g-q", label: T("搜索", "Search"),
+          placeholder: T("步骤编号或标题…", "Step number or title…"),
+          text: function (s) { return [s.step, s.wcag, s.title, catText(s.title)].join(" "); } },
+        { key: "steps.level", type: "select", id: "f-level", cls: "g-lv", label: T("级别", "Level"),
+          options: [{ value: "A", label: "A" }, { value: "AA", label: "AA" }], get: function (s) { return s.level; } },
+        { key: "steps.auto", type: "select", id: "f-auto", cls: "g-au", label: T("自动化程度", "Automation"),
+          options: opt(AUTO), get: function (s) { return s.automation; } },
+        { key: "steps.status", type: "select", id: "f-status", cls: "g-st", label: T("状态", "Status"),
+          options: opt(STATUS), get: function (s) { return s.status; } },
+      ],
+      cols: [
+        { key: "step", label: T("步骤", "Step"), first: "asc",
+          value: function (s) { return String(s.step).split(".").map(Number); },
+          cell: function (s) { return '<th scope="row">' + esc(s.step) + "</th>"; } },
+        { key: "title", label: T("标题", "Title"), first: "asc", cls: "ttl",
+          value: function (s) { return catText(s.title); }, summary: function (s) { return cat(s.title); }, details: details },
+        { key: "level", label: T("级别", "Level"), first: "asc", value: function (s) { return rank(LEVEL_RANK, s.level); },
+          cell: function (s) { return '<td class="lvl">' + esc(s.level) + "</td>"; } },
+        { key: "auto", label: T("自动化程度", "Automation"), first: "asc", value: function (s) { return rank(AUTO_RANK, s.automation); },
+          cell: function (s) { return "<td>" + badge(AUTO, s.automation) + "</td>"; } },
+        { key: "status", label: T("状态", "Status"), first: "asc", value: function (s) { return rank(STATUS_RANK, s.status); },
+          cell: function (s) { return "<td>" + badge(STATUS, s.status) + "</td>"; } },
+      ],
+    };
   }
   function paintTable() {
-    if (!report) {
-      $("rows").innerHTML = '<tr><td colspan="5">' + EkteNotice.empty(loadErr ? T("暂无报告。", "No report available.") : T("加载中…", "Loading…")) + "</td></tr>";
-      $("shown").textContent = "";
-      return;
-    }
-    var steps = report.steps.filter(matches);
-    $("rows").innerHTML = steps.length ? steps.map(function (s) {
-      return "<tr>" +
-        '<th scope="row">' + esc(s.step) + "</th>" +
-        '<td class="ttl" data-step="' + esc(s.step) + '">' + EkteDisclosure.html({ id: "st-" + String(s.step).replace(/[^\w-]/g, "_"),
-          lead: true, open: !!open[s.step], label: cat(s.title), body: details(s) }) + "</td>" +
-        '<td class="lvl">' + esc(s.level) + "</td>" +
-        "<td>" + badge(AUTO, s.automation) + "</td>" +
-        "<td>" + badge(STATUS, s.status) + "</td></tr>";
-    }).join("") : '<tr><td colspan="5">' + EkteNotice.empty(T("没有符合筛选条件的步骤。", "No step matches the filters."), { icon: "search" }) + "</td></tr>";
-    $("shown").textContent = Tf("显示 {n} / {total} 个步骤", "Showing {n} of {total} steps", { n: num(steps.length), total: num(report.steps.length) });
+    $("steps").innerHTML = report ? EkteTable.html(stepsSpec())
+      : EkteNotice.empty(loadErr ? T("暂无报告。", "No report available.") : T("加载中…", "Loading…"));
   }
-  // a step's Disclosure (disclosure.js): remember it across repaints
-  $("rows").addEventListener("ekte:disclosure", function (ev) {
-    var td = ev.target.closest("td[data-step]");
-    if (td) open[td.getAttribute("data-step")] = ev.detail.open;
-  });
-  ["f-level", "f-auto", "f-status"].forEach(function (id) { $(id).addEventListener("change", paintTable); });
-  $("f-q").addEventListener("input", paintTable);
 
   // ---- accessibility statement --------------------------------------------- //
   function stepList(test) {

@@ -1,0 +1,11 @@
+{
+ "strings": {
+  "No row matches the filters.": "Keine Zeile passt zu den Filtern.",
+  "Showing {n} of {total} rows": "{n} von {total} Zeilen",
+  "Columns": "Spalten",
+  "Default columns": "Standardspalten",
+  "Filter columns…": "Spalten filtern…",
+  "Show all": "Alle anzeigen",
+  "{n} of {total} columns shown": "{n} von {total} Spalten angezeigt"
+ }
+}

@@ -248,42 +248,91 @@ def test_wide_tables_fit_and_keep_their_first_column(open_page, tid: str, query:
     assert_no_issues(issues, "analytics [en]", f"table-fit-{tid}")
 
 
-@pytest.mark.bitv("9.1.3.1", "9.4.1.2", "9.4.1.3")
-def test_more_columns_chips_show_and_hide_a_column(open_page) -> None:
-    """#220: the leaderboard's other metrics are "More columns" chips; a chip
-    adds its column (and removes it again), keeps the focus, writes the URL
-    (no request) and announces the change."""
+@pytest.mark.bitv("9.1.3.1", "9.2.1.1", "9.4.1.2", "9.4.1.3")
+def test_columns_dropdown_shows_and_hides_a_column(open_page) -> None:
+    """#220, issue 324: the leaderboard's other metrics are in a "Columns"
+    multi-select (the relay filter's component): ticking one adds its column
+    (and unticking removes it), keeps the focus in the list, writes the URL
+    (no request) and announces the change; the base columns are ticked and
+    disabled; "Default columns" goes back to them; Escape closes the list."""
     issues: list[str] = []
     page, calls = _open(open_page, "?os=lb")
     settle(page)
 
     def heads() -> list[str]:
-        return [(t or "").strip() for t in page.locator("#lbcap").locator("xpath=..").locator("thead th").all_text_contents()]
+        return [
+            (t or "").strip()
+            for t in page.locator("#lbcap")
+            .locator("xpath=..")
+            .locator("thead th")
+            .all_text_contents()
+        ]
 
     before = heads()
-    chip = page.locator("#dtw-lb [data-cols]").first
-    ref, label = chip.get_attribute("data-cols") or "", (chip.inner_text() or "").strip()
+    btn = page.locator("#lb-cols-b")
+    if (
+        btn.get_attribute("aria-haspopup") != "true"
+        or btn.get_attribute("aria-expanded") != "false"
+    ):
+        issues.append("the Columns button is not a closed popup button")
+    text = btn.inner_text().strip()
+    if not text.startswith(f"{len(before)} of "):
+        issues.append(f"the button says {text!r} with {len(before)} columns shown")
+    btn.focus()
+    page.keyboard.press("ArrowDown")
+    settle(page)
+    if btn.get_attribute("aria-expanded") != "true":
+        issues.append("ArrowDown does not open the list")
+    base = page.locator("#lb-cols-p input[data-m='cols:lb']:disabled")
+    if not base.count() or not all(base.nth(i).is_checked() for i in range(base.count())):
+        issues.append("the base columns are not ticked and disabled")
+    box = page.locator("#lb-cols-p input[data-m='cols:lb']:not(:disabled):not(:checked)").first
+    key, label = (
+        box.get_attribute("value") or "",
+        box.locator("xpath=following-sibling::span").inner_text().strip(),
+    )
     n = len(calls)
-    chip.click()
+    box.focus()
+    page.keyboard.press("Space")
+    settle(page)
     if label not in heads():
         issues.append(f"the {label} column was not added: {heads()}")
-    again = page.locator(f'[data-cols="{ref}"]')
-    if again.get_attribute("aria-pressed") != "true":
-        issues.append("the chip is not pressed")
-    if page.evaluate("document.activeElement && document.activeElement.dataset.cols") != ref:
-        issues.append("the focus left the chip")
-    if _query(page).get("lb.cols") != [ref.split(":", 1)[1]]:
+    if page.evaluate("document.activeElement && document.activeElement.value") != key:
+        issues.append("the focus left the checkbox")
+    if _query(page).get("lb.cols") != [key]:
         issues.append(f"lb.cols in the URL: {_query(page).get('lb.cols')}")
-    if "shown" not in (page.locator("#panel-board .sortst, .panel:not([hidden]) .sortst").first.text_content() or ""):
-        issues.append("the new column is not announced")
+    said = (
+        page.locator("#panel-board .sortst, .panel:not([hidden]) .sortst").first.text_content()
+        or ""
+    )
+    if "columns shown" not in said:
+        issues.append(f"the new column is not announced: {said!r}")
     if len(calls) != n:
         issues.append(f"showing a column made requests: {calls[n:]}")
-    again.click()
+    if not btn.inner_text().strip().startswith(f"{len(before) + 1} of "):
+        issues.append(f"the button still says {btn.inner_text()!r}")
+    page.locator(f"#lb-cols-p input[value='{key}']").click()
+    settle(page)
     if heads() != before:
         issues.append(f"the column did not go away again: {heads()}")
     if "lb.cols" in _query(page):
         issues.append("lb.cols stays in the URL with no extra column")
-    assert_no_issues(issues, "analytics [en]", "more-columns")
+    page.locator("#lb-cols-p [data-msa=all]").click()
+    settle(page)
+    if len(heads()) <= len(before) + 1:
+        issues.append(f"Show all did not add the columns: {heads()}")
+    page.locator("#lb-cols-p [data-msa=none]").click()
+    settle(page)
+    if heads() != before or "lb.cols" in _query(page):
+        issues.append(f"Default columns did not go back: {heads()} {_query(page).get('lb.cols')}")
+    page.keyboard.press("Escape")
+    settle(page)
+    if (
+        btn.get_attribute("aria-expanded") != "false"
+        or page.evaluate("document.activeElement && document.activeElement.id") != "lb-cols-b"
+    ):
+        issues.append("Escape does not close the list back to its button")
+    assert_no_issues(issues, "analytics [en]", "columns")
 
 
 def test_billing_tiles_come_before_the_metric_picker(open_page) -> None:

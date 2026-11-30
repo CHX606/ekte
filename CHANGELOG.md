@@ -22,6 +22,23 @@ ekte has three eras:
 
 ### Added
 
+- **One table component for the web UI** ([#320](https://github.com/mn567250/ekte/issues/320)).
+  Every table is drawn by `v2/datatable.js` (`EkteTable`): a caption and a
+  focusable, named scroll box for each, so wide tables scroll by keyboard and
+  screen readers list them by name. Tables sort by their columns where it
+  helps, filter their rows and choose their columns, with the view in the
+  URL and no new request.
+  - The Accessibility page's test steps sort by every column (step numbers
+    part by part, results worst first) and keep their filters and sort in a
+    copied link ([#322](https://github.com/mn567250/ekte/issues/322)); a
+    step's test names sit behind a "Show N tests" disclosure, one per line,
+    wrapping only between words ([#319](https://github.com/mn567250/ekte/issues/319)).
+  - The performance tables of a report and the live panel, and a check's
+    attributes, get the same caption and scroll box; a report's per-request
+    table sorts, the live one does not ([#323](https://github.com/mn567250/ekte/issues/323)).
+  - Analytics' "More columns" chips are now a **Columns** dropdown, the same
+    multi-select as the relay and model filters (`v2/multiselect.js`,
+    [#324](https://github.com/mn567250/ekte/issues/324)).
 - **Upgrade fixture for 0.36.0** ([#311](https://github.com/mn567250/ekte/issues/311)).
   `tests/fixtures/upgrade/v0.36.0/` is a data directory written by the
   released 0.36.0 from PyPI (`history.db` schema 18). Besides history,

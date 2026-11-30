@@ -42,18 +42,13 @@
   .colhead .cells { display: grid; grid-template-columns: var(--cols); gap: var(--cgap); padding: 0 10px; align-items: center; font-size: var(--t-sm); }
   .colhead .slabel { display: none; }
   .colhead .gall { justify-self: end; font-size: var(--t-xs); font-weight: 600; white-space: nowrap; }
+  /* the shared sort button (ekte.css, issue 320) in this header's type: a list, not a table */
   .sortb {
-    display: inline-flex; align-items: center; gap: 3px; min-width: 0; max-width: 100%; padding: 4px 4px; margin: 0 -4px; cursor: pointer; justify-self: start;
+    min-width: 0; max-width: 100%; padding: 4px 4px; margin: 0 -4px; justify-self: start; white-space: normal;
     font-family: var(--sans); font-size: var(--label-size); font-weight: var(--label-weight); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-muted);
-    background: none; border: 0; border-radius: var(--r-xs); transition: color var(--dur-fast), background var(--dur-fast);
   }
   .sortb .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .sortb.n .t { overflow: visible; }
-  .sortb .zicon { width: 12px; height: 12px; flex: none; opacity: 0; transition: transform var(--dur-base); }
-  .sortb:hover { color: var(--ink); background: var(--sunken); }
-  .sortb[data-dir] { color: var(--ink); }
-  .sortb[data-dir] .zicon { opacity: 1; }
-  .sortb[data-dir="asc"] .zicon { transform: rotate(180deg); }
   /* numeric columns are narrow: a label ends at its column's right edge and,
      as wide as its text (max-content), grows to the left into the free end
      of the wide Risk column; header and rows share --cols, no offsets */
@@ -288,11 +283,13 @@
 <script src="/i18n.js"></script>
 <script src="/static/fmt.js"></script>
 <script src="/static/kpi.js"></script>
+<script src="/static/datatable.js"></script>
 <script src="/perf.js"></script>
 <script src="/static/chartmotion.js"></script>
 <script src="/icons.js"></script>
 <script src="/static/nav.js"></script>
 <script src="/static/notice.js"></script>
+<script src="/static/multiselect.js"></script>
 <script src="/static/filterpanel.js"></script>
 <script src="/static/filters.js"></script>
 <script src="/static/trendpick.js"></script>
@@ -360,11 +357,15 @@
     section: fbar,
     fields: FLD,
     page: "history",
-    defaults: { "trend.metrics": DEF_TRENDS, "groups.sort": DEF_SORT },
+    // perf.sort: the sort of a report's performance data table (perf.js,
+    // the shared Table); no endpoint reads it
+    defaults: { "trend.metrics": DEF_TRENDS, "groups.sort": DEF_SORT, "perf.sort": "" },
     foot: function () { return '<span id="fcount" aria-live="polite">' + esc(countText()) + "</span>"; },
     extra: function () { return trendPickerHTML(); },
     onChange: onChange,
   });
+  // a report's performance data table keeps its sort in the URL (perf.sort)
+  if (window.EktePerf && window.EkteTable) window.EktePerf.setTableState(window.EkteTable.filtersState(F));
 
   function onChange(st, changed) {
     var filters = changed.some(function (k) { return FLD.indexOf(k) >= 0 || k === "from" || k === "to"; });
@@ -1548,7 +1549,8 @@
       return;
     }
     if (t.classList.contains("rmain")) return toggle(t.id.slice(2));
-    if (t.hasAttribute("data-sort")) return setSort(t.getAttribute("data-sort"));
+    // the list's own sort header; a report's tables sort themselves (EkteTable)
+    if (t.hasAttribute("data-sort") && t.closest(".colhead")) return setSort(t.getAttribute("data-sort"));
     if (t.hasAttribute("data-gkey")) return toggleGroup(t);
     if (t.id === "gall") return setAllGroups(t.getAttribute("data-all") === "expand");
     if (t.hasAttribute("data-more")) return showMore(t);

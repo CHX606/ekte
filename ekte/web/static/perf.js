@@ -469,16 +469,31 @@
   // The toggle is ekte.css's Disclosure (issue 227): a button and a region,
   // no native <details>. dataOpen / bindData stand in for details.open and
   // its "toggle" event (fired on the .zp-data wrapper after each flip).
-  // id: the region's id, from the panel's pid (so a render is deterministic)
-  function dataTable(calls, m, open, lazy, id) {
+  // id: the region's id, from the panel's pid (so a render is deterministic).
+  // The region is the table's scroll box (the shared Table's base layer,
+  // issue 320: role="region", focusable, named by the table's caption).
+  // sortable: the report's table sorts by its columns when the shared Table
+  // (datatable.js) is loaded; the live panel's never does (it grows while
+  // the audit runs).
+  function dataTable(calls, m, open, lazy, id, sortable) {
     var rows = dataRows(calls, m);
     if (!rows.length) return "";
     id = id || "zp-data";
     return '<div class="zp-data"><button type="button" class="disclosure lead" aria-expanded="' + !!open + '" aria-controls="' + id + '">' +
       '<span class="t">' + esc(dataSummary()) + '</span><span class="cv" aria-hidden="true">' + (window.ekteIcon ? window.ekteIcon("chevronDown") : "") +
-      '</span></button><div class="zp-data-scroll" id="' + id + '" tabindex="0"' + (open ? "" : " hidden") + ">" +
-      (open || !lazy ? dataTableHtml(rows, m) : "") + "</div></div>";
+      '</span></button><div class="tscroll zp-data-scroll" id="' + id + '" tabindex="0" role="region" aria-labelledby="' + id + '-cap"' +
+      (open ? "" : " hidden") + ">" + (open || !lazy ? dataTableHtml(rows, m, id + "-cap", sortable) : "") + "</div></div>";
   }
+  // A table of the panel in the shared Table's scroll box (issue 320): a
+  // focusable region named by the table's caption (read by screen readers;
+  // the heading above it shows the same).
+  var tseq = 0;
+  function tbox(caption, head, body, cls) {
+    var cap = "zp-tc-" + ++tseq;
+    return '<div class="tscroll zp-tbox" tabindex="0" role="region" aria-labelledby="' + cap + '"><table class="tbl dense zp-table' +
+      (cls ? " " + cls : "") + '"><caption class="sr-only" id="' + cap + '">' + esc(caption) + "</caption>" + head + "<tbody>" + body + "</tbody></table></div>";
+  }
+  function unitHTML(u) { return ' <span class="zp-unit">' + esc(u) + "</span>"; }
   function dataOpen(det) {
     var b = det && det.querySelector(":scope > .disclosure");
     return !!b && b.getAttribute("aria-expanded") === "true";
@@ -500,13 +515,16 @@
   function dataRows(calls, m) {
     return calls.filter(function (r) { return !r.ok || m.get(r) != null; });
   }
+  function dataCaption(m) {
+    return fill(T("请求明细：{metric}", "Requests: {metric}"), { metric: T(m.zh, m.en) });
+  }
   function dataHead(m) {
-    return '<thead><tr><th class="r">#</th><th>' +
-      esc(T("端点", "Endpoint")) + "</th><th>" + esc(T("阶段", "Phase")) + '</th><th class="r">' +
-      esc(T("开始", "Start")) + ' <span class="zp-unit">s</span></th><th class="r">' + esc(T(m.zh, m.en)) +
-      ' <span class="zp-unit">' + m.unit + '</span></th><th class="r">' + esc(T("滚动中位数", "Running median")) +
-      ' <span class="zp-unit">' + m.unit + '</span></th><th class="r">p25–p75 <span class="zp-unit">' + m.unit +
-      "</span></th><th>" + esc(T("状态", "Status")) + "</th></tr></thead>";
+    return '<thead><tr><th class="n">#</th><th>' +
+      esc(T("端点", "Endpoint")) + "</th><th>" + esc(T("阶段", "Phase")) + '</th><th class="n">' +
+      esc(T("开始", "Start")) + unitHTML("s") + '</th><th class="n">' + esc(T(m.zh, m.en)) +
+      unitHTML(m.unit) + '</th><th class="n">' + esc(T("滚动中位数", "Running median")) +
+      unitHTML(m.unit) + '</th><th class="n">p25–p75' + unitHTML(m.unit) +
+      "</th><th>" + esc(T("状态", "Status")) + "</th></tr></thead>";
   }
   // A failed request's status: "failed (502)" at the relay; a failure on the
   // network path or in ekte itself names that, as it does not count against
@@ -529,16 +547,41 @@
     else if (r.error_class === "local") what += " · ekte";
     return (r.retried ? T("已重试", "repeated") : T("失败", "failed")) + " (" + what + ")";
   }
+  function statusText(r) {
+    return !r.ok ? failText(r) : r.cached ? T("缓存命中（不计入统计）", "cached (excluded)") : "OK";
+  }
+  function phaseText(r) { return phaseName(r.phase) + (unstreamed(r) ? " · " + T("非流式", "non-streaming") : ""); }
   function dataRow(r, m) {
-    var status = !r.ok
-      ? failText(r)
-      : r.cached ? T("缓存命中（不计入统计）", "cached (excluded)") : "OK";
-    return '<tr><td class="r">' + esc(r.seq) + "</td><td>" + esc(endpointName(r)) + "</td><td>" +
-      esc(phaseName(r.phase) + (unstreamed(r) ? " · " + T("非流式", "non-streaming") : "")) + '</td><td class="r">' +
-      num((r.start_ms || 0) / 1000) + '</td><td class="r">' + cellValue(r, m) + '</td><td class="r">' +
-      (trendOf(r, m) != null ? num(trendOf(r, m)) : "—") + '</td><td class="r">' +
-      (bandOf(r, m) ? num(bandOf(r, m)[0]) + "–" + num(bandOf(r, m)[1]) : "—") + "</td><td>" +
-      esc(status) + "</td></tr>";
+    return "<tr>" + DATA_COLS.map(function (c) { return c.cell(r, m); }).join("") + "</tr>";
+  }
+  // the data table's columns: the cell, and what it sorts by in a report
+  var DATA_COLS = [
+    { key: "seq", num: true, first: "asc", value: function (r) { return r.seq; },
+      cell: function (r) { return '<td class="n">' + esc(r.seq) + "</td>"; } },
+    { key: "endpoint", first: "asc", value: endpointName, cell: function (r) { return "<td>" + esc(endpointName(r)) + "</td>"; } },
+    { key: "phase", first: "asc", value: phaseText, cell: function (r) { return "<td>" + esc(phaseText(r)) + "</td>"; } },
+    { key: "start", num: true, first: "asc", value: function (r) { return r.start_ms || 0; },
+      cell: function (r) { return '<td class="n">' + num((r.start_ms || 0) / 1000) + "</td>"; } },
+    { key: "value", num: true, value: function (r, m) { return r.ok ? m.get(r) : m.id === "latency" ? r.duration_ms : null; },
+      cell: function (r, m) { return '<td class="n">' + cellValue(r, m) + "</td>"; } },
+    { key: "median", num: true, value: function (r, m) { return trendOf(r, m); },
+      cell: function (r, m) { return '<td class="n">' + (trendOf(r, m) != null ? num(trendOf(r, m)) : "—") + "</td>"; } },
+    { key: "band", num: true, value: function (r, m) { var b = bandOf(r, m); return b ? b[0] : null; },
+      cell: function (r, m) { return '<td class="n">' + (bandOf(r, m) ? num(bandOf(r, m)[0]) + "–" + num(bandOf(r, m)[1]) : "—") + "</td>"; } },
+    { key: "status", first: "asc", value: statusText, cell: function (r) { return "<td>" + esc(statusText(r)) + "</td>"; } },
+  ];
+  // the labels of DATA_COLS, as dataHead draws them
+  function dataLabels(m) {
+    return [["#", ""], [T("端点", "Endpoint"), null], [T("阶段", "Phase"), null], [T("开始", "Start"), "s"],
+      [T(m.zh, m.en), m.unit], [T("滚动中位数", "Running median"), m.unit], ["p25–p75", m.unit], [T("状态", "Status"), null]];
+  }
+  // How a report's data table keeps its sort: a page with the view in its
+  // URL sets EktePerf.tableState (History: through EkteFilters, "perf.sort");
+  // else the page's own URL key, through the shared Table.
+  var tableState = null;
+  function sortState() {
+    if (!tableState && window.EkteTable) tableState = window.EkteTable.urlState({});
+    return tableState;
   }
   // A failed request has no TTFT, speed or ITL, but its latency is the time
   // it took to fail (duration_ms), shown on the latency tab.
@@ -546,8 +589,22 @@
     if (r.ok) return num(m.get(r));
     return m.id === "latency" && r.duration_ms != null ? num(r.duration_ms) : "—";
   }
-  function dataTableHtml(rows, m) {
-    return '<table class="tbl dense zp-table zp-small">' + dataHead(m) + "<tbody>" +
+  function dataTableHtml(rows, m, cap, sortable) {
+    cap = cap || "zp-data-cap";
+    if (sortable && window.EkteTable) {
+      var labels = dataLabels(m);
+      return window.EkteTable.html({
+        id: cap.replace(/-cap$/, "") + "-t", cap: cap, caption: dataCaption(m), captionHidden: true, bare: true,
+        cls: "dense zp-table zp-small", rows: rows, state: sortState(), sortKey: "perf.sort",
+        status: function (text) { var st = document.getElementById(cap.replace(/-cap$/, "") + "-st"); if (st) st.textContent = text; },
+        cols: DATA_COLS.map(function (c, i) {
+          return { key: c.key, num: c.num, first: c.first, label: labels[i][0],
+            labelHTML: esc(labels[i][0]) + (labels[i][1] ? unitHTML(labels[i][1]) : ""),
+            value: function (r) { return c.value(r, m); }, cell: function (r) { return c.cell(r, m); } };
+        }),
+      }) + '<p class="sr-only" id="' + cap.replace(/-cap$/, "") + '-st" role="status"></p>';
+    }
+    return '<table class="tbl dense zp-table zp-small"><caption class="sr-only" id="' + cap + '">' + esc(dataCaption(m)) + "</caption>" + dataHead(m) + "<tbody>" +
       rows.map(function (r) { return dataRow(r, m); }).join("") + "</tbody></table>";
   }
   function tip(r, m) {
@@ -617,7 +674,7 @@
   }
   function plotHtml(c, active, pid, open) {
     return '<div class="zp-plot" role="tabpanel" id="' + pid + '-panel" aria-labelledby="' + pid + "-tab-" + active +
-      '">' + (c.empty ? c.html : c.html + dataTable(c.calls, c.m, open, false, pid + "-data")) + "</div>";
+      '">' + (c.empty ? c.html : c.html + dataTable(c.calls, c.m, open, false, pid + "-data", true)) + "</div>";
   }
   // The y-range switch above the chart (s from scaleState): "Full range" and
   // "Probe focus" as toggle buttons, whether the range was chosen
@@ -706,17 +763,18 @@
   }
 
   // ---- report section --------------------------------------------------- //
-  function statTable(ep) {
+  function statTable(ep, title) {
     var rows = ROWS.filter(function (r) { return ep[r[0]] && ep[r[0]].count; });
     if (!rows.length) return '<p class="zp-muted">' + esc(T("没有可统计的成功请求。", "No successful requests to summarize.")) + "</p>";
-    return '<div class="zp-scroll"><table class="tbl dense zp-table"><thead><tr><th>' + esc(T("指标", "Metric")) + "</th>" +
-      COLS.map(function (c) { return '<th class="r">' + esc(FLOOR[c] ? c : tr(c)) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+    var caption = title ? fill(T("{who}：统计", "{who}: statistics"), { who: title }) : T("统计", "Statistics");
+    return tbox(caption, '<thead><tr><th>' + esc(T("指标", "Metric")) + "</th>" +
+      COLS.map(function (c) { return '<th class="n">' + esc(FLOOR[c] ? c : tr(c)) + "</th>"; }).join("") + "</tr></thead>",
       rows.map(function (r) {
         var s = ep[r[0]];
-        return "<tr><td>" + esc(T(r[1], r[2])) + ' <span class="zp-unit">' + r[3] + "</span></td>" +
-          COLS.map(function (c) { return '<td class="r">' + (c === "count" ? int(s.count) : num(s[c])) + "</td>"; }).join("") +
+        return "<tr><td>" + esc(T(r[1], r[2])) + unitHTML(r[3]) + "</td>" +
+          COLS.map(function (c) { return '<td class="n">' + (c === "count" ? int(s.count) : num(s[c])) + "</td>"; }).join("") +
           "</tr>";
-      }).join("") + "</tbody></table></div>";
+      }).join(""));
   }
   function p50of(stats) {
     return stats && stats.p50 != null ? stats.p50 : null;
@@ -774,14 +832,15 @@
         T("总吞吐", "aggregate") + " " + num(c.aggregate_tps_local) + " tok/s, " + T("延迟 p50", "Latency p50") + " " +
         num(c.latency_ms && c.latency_ms.p50) + " ms");
     if (extra.length) o.push('<ul class="zp-list">' + extra.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>");
-    o.push(statTable(ep));
+    o.push(statTable(ep, title));
     if ((ep.ttft_by_input || []).length > 1) {
-      o.push('<div class="zp-wide"><table class="tbl dense zp-table zp-small"><thead><tr><th>' + esc(T("提示词长度", "Prompt size")) + '</th><th class="r">n</th>' +
-        '<th class="r">TTFT p50</th><th class="r">' + esc(T("延迟 p50", "Latency p50")) + "</th></tr></thead><tbody>" +
+      o.push(tbox(title ? fill(T("{who}：按提示词长度", "{who}: by prompt size"), { who: title }) : T("按提示词长度", "By prompt size"),
+        '<thead><tr><th>' + esc(T("提示词长度", "Prompt size")) + '</th><th class="n">n</th>' +
+        '<th class="n">TTFT p50</th><th class="n">' + esc(T("延迟 p50", "Latency p50")) + "</th></tr></thead>",
         ep.ttft_by_input.map(function (b) {
-          return "<tr><td>" + esc(b.label) + '</td><td class="r">' + int(b.count) + '</td><td class="r">' + num(b.ttft_p50_ms) +
-            '</td><td class="r">' + num(b.latency_p50_ms) + "</td></tr>";
-        }).join("") + "</tbody></table></div>");
+          return "<tr><td>" + esc(b.label) + '</td><td class="n">' + int(b.count) + '</td><td class="n">' + num(b.ttft_p50_ms) +
+            '</td><td class="n">' + num(b.latency_p50_ms) + "</td></tr>";
+        }).join(""), "zp-small"));
     }
     return o.join("");
   }
@@ -795,18 +854,18 @@
     return c.delta > 0 === !!c.higher_is_better;
   }
   function compareTable(rows) {
-    return '<div class="zp-wide"><table class="tbl dense zp-table"><thead><tr><th>' + esc(T("指标", "Metric")) + '</th><th class="r">' +
-      esc(T("目标", "Target")) + '</th><th class="r">' + esc(T("基线", "Baseline")) + '</th><th class="r">Δ</th><th class="r">' +
-      esc(T("比值", "Ratio")) + "</th></tr></thead><tbody>" + rows.map(function (c) {
+    return tbox(T("目标 vs 基线", "Target vs baseline"), '<thead><tr><th>' + esc(T("指标", "Metric")) + '</th><th class="n">' +
+      esc(T("目标", "Target")) + '</th><th class="n">' + esc(T("基线", "Baseline")) + '</th><th class="n">Δ</th><th class="n">' +
+      esc(T("比值", "Ratio")) + "</th></tr></thead>", rows.map(function (c) {
         var lab = COMPARE[c.metric] ? T(COMPARE[c.metric][0], COMPARE[c.metric][1]) : c.metric;
         var sign = c.delta > 0 ? "+" : "";
         var d = c.delta == null ? "—" : c.unit === "ratio" ? sign + fixed(c.delta * 100, 1) + " pp" : sign + num(c.delta);
         var b = targetBetter(c), cls = b === true ? " zp-better" : b === false ? " zp-worse" : "";
         var mark = b === true ? "✓ " : b === false ? "✗ " : "";
-        return "<tr><td>" + esc(lab) + ' <span class="zp-unit">' + esc(c.unit) + '</span></td><td class="r">' +
-          num(c.target, c.unit) + '</td><td class="r">' + num(c.baseline, c.unit) + '</td><td class="r' + cls + '">' + mark + d +
-          '</td><td class="r">' + (c.ratio == null ? "—" : fixed(c.ratio, 2) + "x") + "</td></tr>";
-      }).join("") + "</tbody></table></div>" +
+        return "<tr><td>" + esc(lab) + unitHTML(c.unit) + '</td><td class="n">' +
+          num(c.target, c.unit) + '</td><td class="n">' + num(c.baseline, c.unit) + '</td><td class="n' + cls + '">' + mark + d +
+          '</td><td class="n">' + (c.ratio == null ? "—" : fixed(c.ratio, 2) + "x") + "</td></tr>";
+      }).join("")) +
       '<p class="zp-muted"><span class="zp-better">✓ ' + esc(T("目标更好", "target better")) + '</span> · <span class="zp-worse">✗ ' +
       esc(T("目标更差", "target worse")) + "</span> " + esc(T("（相差 2% 以内视为持平）", "(within 2% counts as even)")) + "</p>";
   }
@@ -1368,7 +1427,7 @@
       }
     } else {
       var top = box.scrollTop;
-      box.innerHTML = dataTableHtml(dataRows(recs.filter(complete), m), m);
+      box.innerHTML = dataTableHtml(dataRows(recs.filter(complete), m), m, box.id + "-cap");
       if (top && box.scrollTop !== top) box.scrollTop = top;
     }
     this.table = { recs: recs, n: recs.length, key: key };
@@ -1448,11 +1507,11 @@
     ".zp-empty{font-size:var(--t-sm);color:var(--zp-faint);padding:18px 0;text-align:center}" +
     ".zp-muted{font-size:var(--t-sm);color:var(--zp-ink2);margin:6px 0;line-height:1.5}" +
     ".zp-h{font-size:var(--t-base);margin:16px 0 6px;color:var(--zp-ink)}" +
-    ".zp-scroll{overflow-x:auto}" +  // .zp-wide: a plain wrapper (pages may let it scroll)
-    // the tables are ekte.css's Table (<table class="tbl dense zp-table">, issue 227)
-    ".zp-table{margin:6px 0 10px;font-variant-numeric:tabular-nums}" +
+    // the tables are ekte.css's Table (<table class="tbl dense zp-table">,
+    // issue 227) in its scroll box (.tscroll, issue 320; numbers: .n)
+    ".zp-tbox{margin:6px 0 10px}" +
     ".zp-table td{white-space:nowrap}" +
-    ".zp-table .r{text-align:right}.zp-table.zp-small{width:auto}" +
+    ".zp-table.zp-small{width:auto}" +
     ".zp-unit{color:var(--zp-faint);font-size:var(--t-2xs)}" +
     ".zp-list{font-size:var(--t-sm);color:var(--zp-ink2);margin:6px 0;padding-left:18px;line-height:1.55}" +
     // The data table is for screen readers until it takes focus or is opened
@@ -1477,6 +1536,9 @@
     wireSection: wireSection,
     chart: chart,
     niceAxis: niceAxis,
+    // a page with its view in the URL keeps the report's data table sort
+    // there: setTableState(EkteTable.filtersState(F)) (History)
+    setTableState: function (st) { tableState = st; },
     CSS: CSS,
   };
 })();

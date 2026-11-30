@@ -565,6 +565,79 @@ main#main > .znote { padding-left: var(--pad); padding-right: var(--pad); }
 .tbl tbody th { font-weight: 600; }
 .tbl .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tbl .sub { display: block; font-size: var(--t-2xs); color: var(--ink-muted); font-weight: 400; }
+/* The Table component (datatable.js, EkteTable, issue 320): the scroll box every
+   table sits in and its sort buttons. History's run
+   list (a list, not a table) shares only .sortb, its sorted state on
+   [data-dir] in place of th[aria-sort]. */
+/* wide tables scroll inside this focusable region (never the page); edge
+   shadows show there is more to the side */
+.tscroll {
+  overflow-x: auto; max-width: 100%; border-radius: var(--r-sm);
+  background:
+    linear-gradient(to right, var(--surface) 30%, transparent) left / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 30%, transparent) right / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--shadow) 55%, transparent), transparent) left / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--shadow) 55%, transparent), transparent) right / 12px 100% no-repeat scroll;
+}
+.tscroll:focus-visible { outline-offset: -2px; }
+.sortb {
+  display: inline-flex; align-items: center; gap: 3px; padding: 3px 4px; margin: -3px -4px; cursor: pointer; white-space: nowrap;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; border-radius: var(--r-xs);
+  transition: color var(--dur-fast), background var(--dur-fast);
+}
+.sortb:hover { color: var(--ink); background: var(--sunken); }
+.sortb .zicon { width: 12px; height: 12px; flex: none; opacity: 0; transition: transform var(--dur-base); }
+th[aria-sort] .sortb, .sortb[data-dir] { color: var(--ink); }
+th[aria-sort] .sortb .zicon, .sortb[data-dir] .zicon { opacity: 1; }
+th[aria-sort="ascending"] .sortb .zicon, .sortb[data-dir="asc"] .zicon { transform: rotate(180deg); }
+.tbl th.n .sortb { flex-direction: row-reverse; }
+/* The multi-select (multiselect.js, EkteMulti, issue 324): a button like the
+   selects that opens a group of checkboxes; the relay / model filters and a
+   table's "Columns" choice */
+.ekf-ms { position: relative; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.ekf-ms > .ekf-ms-btn.in {
+  display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer; padding-right: 30px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--ink-muted) 50%), linear-gradient(135deg, var(--ink-muted) 50%, transparent 50%);
+  background-position: right 16px center, right 11px center; background-size: 5px 5px; background-repeat: no-repeat;
+}
+.ekf-ms-btn[aria-expanded="true"] {
+  border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-tint);
+  background-image: linear-gradient(135deg, transparent 50%, var(--ink-muted) 50%), linear-gradient(45deg, var(--ink-muted) 50%, transparent 50%);
+}
+.ekf-ms-t { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ekf-ms-n { flex: none; font-size: var(--t-xs); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--on-primary); background: var(--primary); border-radius: var(--r-pill); padding: 1px 7px; }
+.ekf-ms-n[hidden] { display: none; }
+.ekf-ms-pop {
+  position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; width: max(100%, 300px); max-width: calc(100vw - 32px);
+  display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
+  box-shadow: var(--shadow-pop); overflow: hidden;
+}
+.ekf-ms-pop[hidden] { display: none; }
+.ekf-ms-pop.ekf-ms-end { left: auto; right: 0; }
+.ekf-ms-head { display: grid; gap: 8px; padding: 10px 10px 8px; border-bottom: 1px solid var(--line); }
+.ekf-ms-head .in { --field-h: var(--h-sm); font-size: var(--t-sm); padding: 4px 10px; }
+.ekf-ms-acts { display: flex; justify-content: space-between; gap: 8px; }
+.ekf-ms-acts .linkbtn { font-size: var(--t-sm); font-weight: 600; }
+.ekf-ms-list { list-style: none; margin: 0; padding: 6px; max-height: 260px; overflow-y: auto; }
+.ekf-ms-none { margin: 0; padding: 14px 12px; font-size: var(--t-sm); color: var(--ink-muted); }
+.ekf-ms .ekf-opt { display: flex; flex-direction: row; align-items: center; gap: 10px; min-height: var(--h-sm); padding: 4px 8px; border-radius: var(--r-sm); font-size: var(--t-base); color: var(--ink); cursor: pointer; }
+.ekf-ms .ekf-opt:hover { background: var(--sunken); }
+.ekf-ms .ekf-opt:has(input:checked) { background: var(--primary-tint); }
+.ekf-ms .ekf-opt > span { flex: 1 1 auto; min-width: 0; font-size: inherit; font-weight: 400; letter-spacing: 0; text-transform: none; color: inherit; overflow-wrap: anywhere; }
+.ekf-opt input { flex: none; margin: 0; width: 16px; height: 16px; accent-color: var(--primary); }
+.ekf-ms .ekf-opt:has(input:disabled) { cursor: default; color: var(--ink-muted); background: none; }
+.ekf-ms .ekf-lbl { font-size: var(--label-size); font-weight: var(--label-weight); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-muted); overflow-wrap: anywhere; }
+.ekf-ms .ekf-n { color: var(--ink-muted); }
+/* a table's "Columns" choice (datatable.js): label and button in one row,
+   above the table */
+.tcols { display: flex; margin: 0 0 10px; }
+.tcols .ekf-ms { flex-direction: row; align-items: center; gap: 8px; }
+.tcols .ekf-ms > .ekf-ms-btn.in { width: auto; min-width: 8.5em; --field-h: var(--h-sm); font-size: var(--t-sm); padding-top: 4px; padding-bottom: 4px; padding-left: 10px; }
+/* a table's own filters (spec.filters): a row of the shared fields, then
+   "Showing n of N"; a page may set the columns (spec.filtersCls) */
+.tfilters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.tfilters .grp { margin: 0; }
+.dtw .shown { font-size: var(--t-sm); color: var(--ink-muted); margin: 12px 0; }
 .foot { text-align: center; color: var(--ink-muted); font-size: var(--t-xs); padding: 16px 0 32px; line-height: 1.6; }
 .foot code { font-size: var(--t-xs); }
 /* the shared disclaimer footer (nav.js): all local, black box */

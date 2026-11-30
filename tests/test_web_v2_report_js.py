@@ -341,7 +341,8 @@ async def test_parametrized_checks_fold_into_one_row_each(tmp_path):
     toggles = re.findall(r'<button type="button" class="linkbtn more" aria-expanded="false" '
                          r'aria-controls="(zr-ga-\d+)" data-l0="Show all (\d+)" data-l1="Show fewer">', panel)
     assert [n for _, n in toggles] == ["8", "4"]
-    assert all(f'<div class="zr-at" id="{i}" hidden>' in panel for i, _ in toggles)
+    assert all(f'<div class="zr-at tscroll" id="{i}" tabindex="0" role="region" aria-labelledby="{i}-cap" hidden>' in panel for i, _ in toggles)
+    assert all(f'<caption class="sr-only" id="{i}-cap">' in panel for i, _ in toggles)
     assert panel.count("<tr><td>") == 12
     assert "This run ×7" in panel and "This run ×3" in panel
     # the findings list shows only the two problems

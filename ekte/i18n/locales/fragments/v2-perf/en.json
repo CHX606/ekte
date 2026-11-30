@@ -30,6 +30,11 @@
   "relay failure": "relay failure",
   "network / ekte failure (not the relay's)": "network / ekte failure (not the relay's)",
   "repeated attempt (not counted)": "repeated attempt (not counted)",
-  "{n} requests failed on the network path or inside ekte, not at the relay; they do not count against it.": "{n} requests failed on the network path or inside ekte, not at the relay; they do not count against it."
+  "{n} requests failed on the network path or inside ekte, not at the relay; they do not count against it.": "{n} requests failed on the network path or inside ekte, not at the relay; they do not count against it.",
+  "Requests: {metric}": "Requests: {metric}",
+  "{who}: statistics": "{who}: statistics",
+  "Statistics": "Statistics",
+  "{who}: by prompt size": "{who}: by prompt size",
+  "By prompt size": "By prompt size"
  }
 }

@@ -1,0 +1,255 @@
+/* ekte web UI v2 — the shared Table component (window.EkteTable, #320).
+ * Styles: .tbl, .tscroll and .sortb in ekte.css; a page adds only its own cells.
+ *
+ * A table is drawn from a spec; every table gets the base layer, each other
+ * layer is switched on by its spec:
+ *
+ *   base      <div class="dtw" id="dtw-<id>">, a scroll box
+ *             (.tscroll role="region" tabindex="0" aria-labelledby=<cap>)
+ *             around <table class="tbl"> with a <caption id=<cap>>; numbers
+ *             right-aligned (.n); an empty state when no row is left
+ *   sort      a column with value(row): its header is a sort button
+ *             (button.sortb[data-sort="<id>:<col>"], th[aria-sort]); a click
+ *             cycles the column's first direction, the other one and the
+ *             table's own order (the rows as given); stable, no value last
+ *   columns   spec.base (the keys always shown) + spec.colsKey: the viewer's
+ *             other columns
+ *
+ * spec: id, cap (caption id, default "<id>-cap"), caption, captionHidden
+ *   (sr-only), cls (extra table classes, default "dense dt"), wrap (the
+ *   scroll box's extra class), cols, rows, rowClass(row), pin(row) (rows kept
+ *   after the others whatever the sort), empty (text when there is no row),
+ *   sortKey (the state key of the sort, "<col>.<asc|desc>"; none: no sort),
+ *   base / colsKey (columns), state, status(text), onDraw(host).
+ * A column: key, label, num (numbers: .n), cls, cell(row) (its <td>/<th>
+ *   markup; default the escaped text(row) or value(row)), value(row) (what it
+ *   sorts by: a number, a string, a list compared item by item, or null for
+ *   none), first ("asc" or "desc", the direction of the first click; default
+ *   "desc": largest first; text and time columns set "asc"), sortable: false (a value without a
+ *   sort button).
+ *
+ * State: the view lives in the URL query string, as every view of the UI
+ * (docs/dev/ui.md, EkteFilters). spec.state is { get(key), set(patch) }:
+ *   - a page with EkteFilters passes EkteTable.filtersState(F, set) (its keys
+ *     are page-only widget keys no endpoint reads: "<id>.sort", …, declared
+ *     in its defaults; set: how the page writes a change quietly);
+ *   - otherwise EkteTable.urlState() reads and writes the same kind of keys
+ *     with history.replaceState (a value equal to its default is left out, so
+ *     links stay short; arrays are repeated keys).
+ * A sort or column change redraws only that table from the spec of its last
+ * draw, with no request: the rows are what the page loaded (through the
+ * browser's HTTP cache, EkteFilters.fetchWidget); the focus stays on the
+ * control and spec.status(text) announces the change.
+ *
+ * EkteTable.html(spec) -> markup (and registers the spec under its id)
+ * EkteTable.redraw(id[, patch]) -> redraws a drawn table (patch: spec fields)
+ * EkteTable.spec(id), EkteTable.sorted(spec) (the rows in the shown order),
+ * EkteTable.cmp(a, b) (the comparison the sort uses)
+ */
+(function () {
+  "use strict";
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function Tf(zh, en, vals) { return window.EkteFmt.fill(T(zh, en), vals); }
+  function ico(n) { return window.ekteIcon ? window.ekteIcon(n, {}) : ""; }
+  function locale() { try { return window.EKTE_LANG.locale(); } catch (e) { return undefined; } }
+
+  var TABLES = {};
+
+  // ---- state --------------------------------------------------------------- //
+  // EkteFilters: its state() holds every declared key with its effective value
+  function filtersState(F, set) {
+    return {
+      get: function (k) { var s = F.state(); return s[k]; },
+      set: set || function (patch) { F.set(patch, { quiet: true, remember: false }); },
+    };
+  }
+  // the page's own URL keys (pages without EkteFilters): defaults are left out
+  function urlState(defaults) {
+    defaults = defaults || {};
+    function params() { return new URLSearchParams(location.search); }
+    return {
+      get: function (k) {
+        var p = params();
+        if (!p.has(k)) return defaults[k];
+        var all = p.getAll(k);
+        return Array.isArray(defaults[k]) ? all.filter(Boolean) : all[0];
+      },
+      set: function (patch) {
+        var p = params();
+        Object.keys(patch).forEach(function (k) {
+          var v = patch[k], d = defaults[k];
+          p.delete(k);
+          if (v == null) return;
+          var same = Array.isArray(v) ? Array.isArray(d) && v.join("\n") === d.join("\n") : String(v) === String(d == null ? "" : d);
+          if (same) return;
+          [].concat(v).forEach(function (x) { p.append(k, x); });
+        });
+        var qs = p.toString();
+        try { history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash); } catch (e) { /* ignore */ }
+      },
+    };
+  }
+  function get(spec, k) { return k && spec.state ? spec.state.get(k) : undefined; }
+  function list(spec, k) { return [].concat(get(spec, k) || []).filter(Boolean); }
+
+  // ---- columns ------------------------------------------------------------- //
+  function shownCols(spec) {
+    if (!spec.base) return spec.cols;
+    var on = list(spec, spec.colsKey);
+    return spec.cols.filter(function (c) { return spec.base.indexOf(c.key) >= 0 || on.indexOf(c.key) >= 0; });
+  }
+  function colOf(spec, k) { return shownCols(spec).filter(function (c) { return c.key === k; })[0] || null; }
+  function sortable(c) { return !!c.value && c.sortable !== false; }
+  function firstDir(c) { return c.first || "desc"; }
+
+  // ---- sort ---------------------------------------------------------------- //
+  function sortOf(spec) {
+    if (!spec.sortKey) return null;
+    var v = String([].concat(get(spec, spec.sortKey))[0] || ""), at = v.lastIndexOf(".");
+    var dir = v.slice(at + 1), col = at > 0 ? colOf(spec, v.slice(0, at)) : null;
+    // a column the table does not show now (another grouping or metric): its own order
+    return col && sortable(col) && (dir === "asc" || dir === "desc") ? { key: col.key, dir: dir, col: col } : null;
+  }
+  function noValue(v) { return v == null || (typeof v === "number" && isNaN(v)); }
+  function cmp(x, y) {
+    if (Array.isArray(x)) {
+      for (var i = 0; i < x.length; i++) { var c = cmp(x[i], y[i]); if (c) return c; }
+      return 0;
+    }
+    if (typeof x === "string") return x.localeCompare(String(y), locale(), { numeric: true, sensitivity: "base" });
+    return x < y ? -1 : x > y ? 1 : 0;
+  }
+  // stable: ties keep the table's own order
+  function sortedRows(spec, sort) {
+    if (sort === undefined) sort = sortOf(spec);
+    if (!sort) return spec.rows;
+    var dir = sort.dir === "asc" ? 1 : -1, pin = spec.pin || function () { return false; };
+    return spec.rows.map(function (r, i) { return { r: r, i: i, v: sort.col.value(r), p: pin(r) ? 1 : 0 }; }).sort(function (a, b) {
+      if (a.p !== b.p) return a.p - b.p;
+      var na = noValue(a.v), nb = noValue(b.v);
+      if (na || nb) return na === nb ? a.i - b.i : na ? 1 : -1;
+      return cmp(a.v, b.v) * dir || a.i - b.i;
+    }).map(function (x) { return x.r; });
+  }
+
+  // ---- markup -------------------------------------------------------------- //
+  function headHTML(spec, sort) {
+    return shownCols(spec).map(function (c) {
+      var cls = ((c.num ? "n" : "") + (c.cls ? " " + c.cls : "")).trim(), attr = cls ? ' class="' + cls + '"' : "";
+      if (!spec.sortKey || !sortable(c)) return '<th scope="col"' + attr + ">" + esc(c.label) + "</th>";
+      var on = sort && sort.key === c.key;
+      var name = on ? Tf("{key}，{dir}", "{key}, {dir}", { key: c.label, dir: sort.dir === "asc" ? T("升序排列", "sorted ascending") : T("降序排列", "sorted descending") })
+        : Tf("按{key}排序", "Sort by {key}", { key: c.label });
+      return '<th scope="col"' + attr + (on ? ' aria-sort="' + (sort.dir === "asc" ? "ascending" : "descending") + '"' : "") + ">" +
+        '<button type="button" class="sortb" data-sort="' + esc(spec.id + ":" + c.key) + '" title="' + esc(name) + '"><span>' + esc(c.label) + "</span>" +
+        ico("chevronDown") + "</button></th>";
+    }).join("");
+  }
+  function cellHTML(c, r) {
+    if (c.cell) return c.cell(r);
+    var v = c.text ? c.text(r) : c.value ? c.value(r) : "";
+    return "<td" + (c.num ? ' class="n"' : "") + ">" + esc(v) + "</td>";
+  }
+  function bodyHTML(spec, sort) {
+    var cols = shownCols(spec), rows = sortedRows(spec, sort);
+    if (!rows.length) {
+      var text = spec.empty || T("暂无数据。", "No data.");
+      return '<tr><td colspan="' + cols.length + '">' + (window.EkteNotice ? EkteNotice.empty(text, spec.emptyOpts) : esc(text)) + "</td></tr>";
+    }
+    return rows.map(function (r) {
+      var cls = spec.rowClass ? spec.rowClass(r) : "";
+      return "<tr" + (cls ? ' class="' + cls + '"' : "") + ">" + cols.map(function (c) { return cellHTML(c, r); }).join("") + "</tr>";
+    }).join("");
+  }
+  // the "More columns" chips: one per column outside base, pressed when shown
+  function pickHTML(spec) {
+    var extra = spec.base ? spec.cols.filter(function (c) { return spec.base.indexOf(c.key) < 0; }) : [];
+    if (!extra.length) return "";
+    var on = list(spec, spec.colsKey), lid = spec.id + "-cols";
+    return '<div class="colpick"><span class="flab" id="' + lid + '">' + esc(T("更多列", "More columns")) + "</span>" +
+      '<div class="chips" role="group" aria-labelledby="' + lid + '">' + extra.map(function (c) {
+        return '<button type="button" data-cols="' + esc(spec.id + ":" + c.key) + '" aria-pressed="' + (on.indexOf(c.key) >= 0) + '">' + esc(c.label) + "</button>";
+      }).join("") + "</div></div>";
+  }
+  function inner(spec) {
+    var sort = sortOf(spec), cap = spec.cap;
+    return pickHTML(spec) + '<div class="tscroll' + (spec.wrap ? " " + spec.wrap : "") + '" tabindex="0" role="region" aria-labelledby="' + cap + '">' +
+      '<table class="tbl ' + (spec.cls == null ? "dense dt" : spec.cls) + '"><caption id="' + cap + '"' + (spec.captionHidden ? ' class="sr-only"' : "") + ">" +
+      esc(spec.caption) + "</caption><thead><tr>" + headHTML(spec, sort) + "</tr></thead><tbody>" + bodyHTML(spec, sort) + "</tbody></table></div>";
+  }
+  function html(spec) {
+    spec.cap = spec.cap || spec.id + "-cap";
+    TABLES[spec.id] = spec;
+    return '<div class="dtw" id="dtw-' + esc(spec.id) + '">' + inner(spec) + "</div>";
+  }
+  function hostOf(spec) { return document.getElementById("dtw-" + spec.id); }
+  function redraw(id, patch) {
+    var spec = TABLES[id], host = spec && hostOf(spec);
+    if (!host) return false;
+    if (patch) Object.keys(patch).forEach(function (k) { spec[k] = patch[k]; });
+    host.innerHTML = inner(spec);
+    if (spec.onDraw) spec.onDraw(host);
+    return true;
+  }
+  function announce(spec, text) { if (spec.status) spec.status(text); }
+  function refocus(host, attr, ref) {
+    var again = host.querySelector("[" + attr + '="' + CSS.escape(ref) + '"]');
+    if (again) again.focus();
+  }
+
+  // ---- events (one listener for every table) ------------------------------- //
+  function specOf(btn, attr) {
+    var ref = btn.getAttribute(attr), at = ref.indexOf(":");
+    var spec = at > 0 ? TABLES[ref.slice(0, at)] : null, host = spec && hostOf(spec);
+    return host && host.contains(btn) ? { spec: spec, host: host, ref: ref, key: ref.slice(at + 1) } : null;
+  }
+  // a sort button: its first direction, then the other, then the table's own order
+  function onSort(b) {
+    var t = specOf(b, "data-sort");
+    var col = t && colOf(t.spec, t.key);
+    if (!col || !sortable(col)) return;
+    var spec = t.spec, cur = sortOf(spec), first = firstDir(col), next;
+    if (!cur || cur.key !== col.key) next = first;
+    else if (cur.dir === first) next = first === "asc" ? "desc" : "asc";
+    else next = null;
+    var patch = {}; patch[spec.sortKey] = next ? col.key + "." + next : null;
+    spec.state.set(patch);
+    var sort = sortOf(spec), table = t.host.querySelector("table");
+    table.tHead.rows[0].innerHTML = headHTML(spec, sort);
+    table.tBodies[0].innerHTML = bodyHTML(spec, sort);
+    if (spec.onDraw) spec.onDraw(t.host);
+    refocus(t.host, "data-sort", t.ref);
+    announce(spec, next ? Tf("已按{key}排序，{dir}", "Sorted by {key}, {dir}", { key: col.label, dir: next === "asc" ? T("升序", "ascending") : T("降序", "descending") })
+      : T("默认顺序", "Default order"));
+  }
+  // a column chip shows or hides its column; only that table is redrawn
+  function onCols(b) {
+    var t = specOf(b, "data-cols");
+    if (!t || !t.spec.colsKey) return;
+    var spec = t.spec, key = t.key, on = list(spec, spec.colsKey), show = on.indexOf(key) < 0;
+    on = show ? on.concat([key]) : on.filter(function (k) { return k !== key; });
+    var patch = {}; patch[spec.colsKey] = on.length ? on : null;
+    spec.state.set(patch);
+    t.host.innerHTML = inner(spec);
+    if (spec.onDraw) spec.onDraw(t.host);
+    refocus(t.host, "data-cols", t.ref);
+    var col = spec.cols.filter(function (c) { return c.key === key; })[0];
+    if (col) announce(spec, show ? Tf("已显示“{col}”列", "Column “{col}” shown", { col: col.label }) : Tf("已隐藏“{col}”列", "Column “{col}” hidden", { col: col.label }));
+  }
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest && ev.target.closest("button[data-sort], button[data-cols]");
+    if (!b) return;
+    if (b.hasAttribute("data-sort")) onSort(b); else onCols(b);
+  });
+
+  window.EkteTable = {
+    html: html, redraw: redraw, spec: function (id) { return TABLES[id] || null; },
+    sorted: function (spec) { return sortedRows(spec); }, cmp: cmp,
+    filtersState: filtersState, urlState: urlState,
+  };
+})();

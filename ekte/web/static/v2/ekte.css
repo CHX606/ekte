@@ -565,6 +565,35 @@ main#main > .znote { padding-left: var(--pad); padding-right: var(--pad); }
 .tbl tbody th { font-weight: 600; }
 .tbl .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tbl .sub { display: block; font-size: var(--t-2xs); color: var(--ink-muted); font-weight: 400; }
+/* The Table component (datatable.js, EkteTable, #320): the scroll box every
+   table sits in, its sort buttons and the "More columns" chips. History's run
+   list (a list, not a table) shares only .sortb, its sorted state on
+   [data-dir] in place of th[aria-sort]. */
+/* wide tables scroll inside this focusable region (never the page); edge
+   shadows show there is more to the side */
+.tscroll {
+  overflow-x: auto; max-width: 100%; border-radius: var(--r-sm);
+  background:
+    linear-gradient(to right, var(--surface) 30%, transparent) left / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 30%, transparent) right / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--shadow) 55%, transparent), transparent) left / 12px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--shadow) 55%, transparent), transparent) right / 12px 100% no-repeat scroll;
+}
+.tscroll:focus-visible { outline-offset: -2px; }
+.sortb {
+  display: inline-flex; align-items: center; gap: 3px; padding: 3px 4px; margin: -3px -4px; cursor: pointer; white-space: nowrap;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; border-radius: var(--r-xs);
+  transition: color var(--dur-fast), background var(--dur-fast);
+}
+.sortb:hover { color: var(--ink); background: var(--sunken); }
+.sortb .zicon { width: 12px; height: 12px; flex: none; opacity: 0; transition: transform var(--dur-base); }
+th[aria-sort] .sortb, .sortb[data-dir] { color: var(--ink); }
+th[aria-sort] .sortb .zicon, .sortb[data-dir] .zicon { opacity: 1; }
+th[aria-sort="ascending"] .sortb .zicon, .sortb[data-dir="asc"] .zicon { transform: rotate(180deg); }
+.tbl th.n .sortb { flex-direction: row-reverse; }
+.colpick { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0 0 10px; }
+.colpick .chips { gap: 6px; }
+.colpick .chips button { padding: 5px 10px; font-size: var(--t-xs); }
 .foot { text-align: center; color: var(--ink-muted); font-size: var(--t-xs); padding: 16px 0 32px; line-height: 1.6; }
 .foot code { font-size: var(--t-xs); }
 /* the shared disclaimer footer (nav.js): all local, black box */

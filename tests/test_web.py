@@ -473,7 +473,7 @@ def test_v2_analytics_page(client):
     assert '<link rel="stylesheet" href="/static/charts.css" />' in html
     assert '<header class="znav" data-page="analytics"' in html
     assert '<main id="main" tabindex="-1">' in html
-    assert '<script src="/static/nav.js"></script>\n<script src="/static/notice.js"></script>\n<script src="/static/charts.js"></script>' in html
+    assert '<script src="/static/nav.js"></script>\n<script src="/static/notice.js"></script>\n<script src="/static/datatable.js"></script>\n<script src="/static/charts.js"></script>' in html
     for api in ("/api/filters/options", "/api/analytics/summary", "/api/analytics/series", "/api/analytics/heatmap",
                 "/api/analytics/leaderboard", "/api/analytics/errors", "/api/analytics/integrity", "/api/metrics"):
         assert api in html

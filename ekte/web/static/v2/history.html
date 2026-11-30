@@ -42,18 +42,13 @@
   .colhead .cells { display: grid; grid-template-columns: var(--cols); gap: var(--cgap); padding: 0 10px; align-items: center; font-size: var(--t-sm); }
   .colhead .slabel { display: none; }
   .colhead .gall { justify-self: end; font-size: var(--t-xs); font-weight: 600; white-space: nowrap; }
+  /* the shared sort button (ekte.css, #320) in this header's type: a list, not a table */
   .sortb {
-    display: inline-flex; align-items: center; gap: 3px; min-width: 0; max-width: 100%; padding: 4px 4px; margin: 0 -4px; cursor: pointer; justify-self: start;
+    min-width: 0; max-width: 100%; padding: 4px 4px; margin: 0 -4px; justify-self: start; white-space: normal;
     font-family: var(--sans); font-size: var(--label-size); font-weight: var(--label-weight); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-muted);
-    background: none; border: 0; border-radius: var(--r-xs); transition: color var(--dur-fast), background var(--dur-fast);
   }
   .sortb .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .sortb.n .t { overflow: visible; }
-  .sortb .zicon { width: 12px; height: 12px; flex: none; opacity: 0; transition: transform var(--dur-base); }
-  .sortb:hover { color: var(--ink); background: var(--sunken); }
-  .sortb[data-dir] { color: var(--ink); }
-  .sortb[data-dir] .zicon { opacity: 1; }
-  .sortb[data-dir="asc"] .zicon { transform: rotate(180deg); }
   /* numeric columns are narrow: a label ends at its column's right edge and,
      as wide as its text (max-content), grows to the left into the free end
      of the wide Risk column; header and rows share --cols, no offsets */

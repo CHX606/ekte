@@ -100,23 +100,8 @@
   .tdisc .disclosure .zicon { width: 15px; height: 15px; }
   .tdisc .tbody { padding: 0 2px 6px; }
   .tdisc .tbody[hidden] { display: none; }
-  /* wide tables scroll inside this focusable region (never the page); edge
-     shadows show there is more to the side */
-  .tscroll {
-    overflow-x: auto; max-width: 100%; border-radius: var(--r-sm);
-    background:
-      linear-gradient(to right, var(--surface) 30%, transparent) left / 24px 100% no-repeat local,
-      linear-gradient(to left, var(--surface) 30%, transparent) right / 24px 100% no-repeat local,
-      radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--shadow) 55%, transparent), transparent) left / 12px 100% no-repeat scroll,
-      radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--shadow) 55%, transparent), transparent) right / 12px 100% no-repeat scroll;
-  }
-  .tscroll:focus-visible { outline-offset: -2px; }
   /* the row names stay in view while a wide table scrolls (issue 220) */
   .dt tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--line); }
-  /* "More columns": the chips that add a wide table's other columns */
-  .colpick { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0 0 10px; }
-  .colpick .chips { gap: 6px; }
-  .colpick .chips button { padding: 5px 10px; font-size: var(--t-xs); }
   /* the tables are ekte.css's Table (<table class="tbl dense dt">, issue 227);
      what follows is only this page's cells */
   .dt tbody th { min-width: 12em; max-width: 24em; }
@@ -141,16 +126,6 @@
   .lbctl .seg button { padding: 8px 10px; font-size: var(--t-sm); }
   .lbctl label { flex: 1 1 200px; }
   .lbtab { margin-top: 14px; border: 1px solid var(--line); }
-  .sortb {
-    display: inline-flex; align-items: center; gap: 3px; padding: 3px 4px; margin: -3px -4px; cursor: pointer; white-space: nowrap;
-    font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; border-radius: var(--r-xs);
-  }
-  .sortb:hover { color: var(--ink); background: var(--sunken); }
-  .sortb .zicon { width: 12px; height: 12px; flex: none; opacity: 0; transition: transform var(--dur-base); }
-  th[aria-sort] .sortb { color: var(--ink); }
-  th[aria-sort] .sortb .zicon { opacity: 1; }
-  th[aria-sort="ascending"] .sortb .zicon { transform: rotate(180deg); }
-  .dt th.n .sortb { flex-direction: row-reverse; }
 
   .cov { margin: 12px 0 10px; font-size: var(--t-sm); color: var(--ink-muted); line-height: 1.5; }
 
@@ -302,6 +277,7 @@
 <script src="/icons.js"></script>
 <script src="/static/nav.js"></script>
 <script src="/static/notice.js"></script>
+<script src="/static/datatable.js"></script>
 <script src="/static/charts.js"></script>
 <script src="/static/chartmotion.js"></script>
 <script src="/static/kpi.js"></script>
@@ -1006,136 +982,21 @@
   }
 
   /* ---------------- tables (issue 207) ---------------- */
-  // Every table of the page is drawn by dataTable(spec) and can be sorted by
-  // its columns. spec: id (names the sort buttons, data-sort="<id>:<col>"),
-  // cap (the caption's id), caption, wrap (the scroll box's extra class),
-  // sortKey (the URL key holding the viewer's sort, "<col>.<asc|desc>"; none:
-  // the table's own order, the rows as given), cols, rows, rowClass(row) and
-  // pin(row) (rows kept after the others whatever the sort: forecasts).
-  // A column: key, label, num (numbers: right-aligned), cls, cell(row) (its
-  // <td>/<th>) and value(row) (what it sorts by: a number, a string, a list
-  // compared item by item, or null for no value, always last; a column
-  // without value() has no sort button), first ("asc" for text and time,
-  // else "desc": the direction of its first click).
-  // A sort click redraws only that table, from the spec of its last draw.
-  // Wide tables (issue 220): base (the column keys always shown) and colsKey (the
-  // URL key listing the other columns the viewer switched on in the "More
-  // columns" chips above the table). Without base every column shows.
-  var TABLES = {};
-  function shownCols(spec) {
-    if (!spec.base) return spec.cols;
-    var on = list(spec.colsKey);
-    return spec.cols.filter(function (c) { return spec.base.indexOf(c.key) >= 0 || on.indexOf(c.key) >= 0; });
-  }
-  function colOf(spec, k) { return shownCols(spec).filter(function (c) { return c.key === k; })[0] || null; }
-  function sortOf(spec) {
-    var v = String([].concat(S(spec.sortKey))[0] || ""), at = v.lastIndexOf(".");
-    var dir = v.slice(at + 1), col = at > 0 ? colOf(spec, v.slice(0, at)) : null;
-    // a column the table does not show now (another grouping or metric): its own order
-    return col && col.value && (dir === "asc" || dir === "desc") ? { key: col.key, dir: dir, col: col } : null;
-  }
-  function noValue(v) { return v == null || (typeof v === "number" && isNaN(v)); }
-  function cmpValue(x, y) {
-    if (Array.isArray(x)) {
-      for (var i = 0; i < x.length; i++) { var c = cmpValue(x[i], y[i]); if (c) return c; }
-      return 0;
-    }
-    if (typeof x === "string") return x.localeCompare(y, EKTE_LANG.locale(), { numeric: true, sensitivity: "base" });
-    return x < y ? -1 : x > y ? 1 : 0;
-  }
-  // stable: ties keep the table's own order
-  function sortedRows(spec, sort) {
-    if (!sort) return spec.rows;
-    var dir = sort.dir === "asc" ? 1 : -1, pin = spec.pin || function () { return false; };
-    return spec.rows.map(function (r, i) { return { r: r, i: i, v: sort.col.value(r), p: pin(r) ? 1 : 0 }; }).sort(function (a, b) {
-      if (a.p !== b.p) return a.p - b.p;
-      var na = noValue(a.v), nb = noValue(b.v);
-      if (na || nb) return na === nb ? a.i - b.i : na ? 1 : -1;
-      return cmpValue(a.v, b.v) * dir || a.i - b.i;
-    }).map(function (x) { return x.r; });
-  }
-  function headHTML(spec, sort) {
-    return shownCols(spec).map(function (c) {
-      var cls = ((c.num ? "n" : "") + (c.cls ? " " + c.cls : "")).trim(), attr = cls ? ' class="' + cls + '"' : "";
-      if (!c.value) return '<th scope="col"' + attr + ">" + esc(c.label) + "</th>";
-      var on = sort && sort.key === c.key;
-      var name = on ? Tf("{key}，{dir}", "{key}, {dir}", { key: c.label, dir: sort.dir === "asc" ? T("升序排列", "sorted ascending") : T("降序排列", "sorted descending") })
-        : Tf("按{key}排序", "Sort by {key}", { key: c.label });
-      return '<th scope="col"' + attr + (on ? ' aria-sort="' + (sort.dir === "asc" ? "ascending" : "descending") + '"' : "") + ">" +
-        '<button type="button" class="sortb" data-sort="' + esc(spec.id + ":" + c.key) + '" title="' + esc(name) + '"><span>' + esc(c.label) + "</span>" +
-        ico("chevronDown") + "</button></th>";
-    }).join("");
-  }
-  function bodyHTML(spec, sort) {
-    return sortedRows(spec, sort).map(function (r) {
-      var cls = spec.rowClass ? spec.rowClass(r) : "";
-      return "<tr" + (cls ? ' class="' + cls + '"' : "") + ">" + shownCols(spec).map(function (c) { return c.cell(r); }).join("") + "</tr>";
-    }).join("");
-  }
-  // the "More columns" chips: one per column outside base, pressed when shown
-  function pickHTML(spec) {
-    var extra = spec.base ? spec.cols.filter(function (c) { return spec.base.indexOf(c.key) < 0; }) : [];
-    if (!extra.length) return "";
-    var on = list(spec.colsKey), lid = spec.id + "-cols";
-    return '<div class="colpick"><span class="flab" id="' + lid + '">' + esc(T("更多列", "More columns")) + "</span>" +
-      '<div class="chips" role="group" aria-labelledby="' + lid + '">' + extra.map(function (c) {
-        return '<button type="button" data-cols="' + esc(spec.id + ":" + c.key) + '" aria-pressed="' + (on.indexOf(c.key) >= 0) + '">' + esc(c.label) + "</button>";
-      }).join("") + "</div></div>";
-  }
-  function tableInner(spec) {
-    var sort = sortOf(spec);
-    return pickHTML(spec) + '<div class="tscroll' + (spec.wrap ? " " + spec.wrap : "") + '" tabindex="0" role="region" aria-labelledby="' + spec.cap + '">' +
-      '<table class="tbl dense dt"><caption id="' + spec.cap + '">' + esc(spec.caption) + "</caption><thead><tr>" + headHTML(spec, sort) +
-      "</tr></thead><tbody>" + bodyHTML(spec, sort) + "</tbody></table></div>";
-  }
+  // Every table of the page is the shared Table (datatable.js, EkteTable,
+  // #320): sortable by its columns, the wide ones with "More columns". The
+  // sort and the added columns are page-only URL keys ("<id>.sort",
+  // "<id>.cols", declared in DEFAULTS) written quietly through filters.js; a
+  // change redraws only that table, from the rows loaded, with no request, and
+  // is announced in the panel's .sortst status.
   function dataTable(spec) {
-    TABLES[spec.id] = spec;
-    return '<div class="dtw" id="dtw-' + esc(spec.id) + '">' + tableInner(spec) + "</div>";
+    spec.state = EkteTable.filtersState(F, quietly);
+    spec.status = function (text) {
+      var host = document.getElementById("dtw-" + spec.id), panel = host && host.closest(".panel");
+      var st = panel && panel.querySelector(".sortst");
+      if (st) st.textContent = text;
+    };
+    return EkteTable.html(spec);
   }
-  // A column chip shows or hides its column: the list lives in the URL (no
-  // request) and only that table is redrawn, the focus staying on the chip
-  $("main").addEventListener("click", function (ev) {
-    var b = ev.target.closest("button[data-cols]");
-    if (!b) return;
-    var ref = b.getAttribute("data-cols"), at = ref.indexOf(":"), spec = TABLES[ref.slice(0, at)], key = ref.slice(at + 1);
-    var host = spec && document.getElementById("dtw-" + spec.id);
-    if (!host || !host.contains(b)) return;
-    var on = list(spec.colsKey), show = on.indexOf(key) < 0;
-    on = show ? on.concat([key]) : on.filter(function (k) { return k !== key; });
-    var patch = {}; patch[spec.colsKey] = on.length ? on : null;
-    quietly(patch);
-    host.innerHTML = tableInner(spec);
-    var again = host.querySelector('[data-cols="' + CSS.escape(ref) + '"]');
-    if (again) again.focus();
-    var col = spec.cols.filter(function (c) { return c.key === key; })[0];
-    var panel = host.closest(".panel"), st = panel && panel.querySelector(".sortst");
-    if (st && col) st.textContent = show ? Tf("已显示“{col}”列", "Column “{col}” shown", { col: col.label }) : Tf("已隐藏“{col}”列", "Column “{col}” hidden", { col: col.label });
-  });
-  // A sort button: its first direction, then the other, then the table's own order
-  $("main").addEventListener("click", function (ev) {
-    var b = ev.target.closest("button[data-sort]");
-    if (!b) return;
-    var ref = b.getAttribute("data-sort"), at = ref.indexOf(":"), spec = TABLES[ref.slice(0, at)];
-    var col = spec && colOf(spec, ref.slice(at + 1));
-    var cap = spec && document.getElementById(spec.cap), table = cap && cap.parentNode;
-    if (!col || !col.value || !table || !table.contains(b)) return;
-    var cur = sortOf(spec), first = col.first || "desc", next;
-    if (!cur || cur.key !== col.key) next = first;
-    else if (cur.dir === first) next = first === "asc" ? "desc" : "asc";
-    else next = null;
-    var patch = {}; patch[spec.sortKey] = next ? col.key + "." + next : null;
-    quietly(patch);
-    var sort = sortOf(spec);
-    table.tHead.rows[0].innerHTML = headHTML(spec, sort);
-    table.tBodies[0].innerHTML = bodyHTML(spec, sort);
-    var again = table.querySelector('[data-sort="' + CSS.escape(ref) + '"]');
-    if (again) again.focus();
-    var panel = table.closest(".panel"), st = panel && panel.querySelector(".sortst");
-    if (st) {
-      st.textContent = next ? Tf("已按{key}排序，{dir}", "Sorted by {key}, {dir}", { key: col.label, dir: next === "asc" ? T("升序", "ascending") : T("降序", "descending") })
-        : T("默认顺序", "Default order");
-    }
-  });
   // the columns most tables share: the row's name (with the "few runs" badge) and its run count
   function nameCell(r) {
     return '<th scope="row"><span class="lbl">' + brk(r.label || r.key) + "</span>" +

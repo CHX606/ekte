@@ -1548,7 +1548,8 @@
       return;
     }
     if (t.classList.contains("rmain")) return toggle(t.id.slice(2));
-    if (t.hasAttribute("data-sort")) return setSort(t.getAttribute("data-sort"));
+    // the list's own sort header; a report's tables sort themselves (EkteTable)
+    if (t.hasAttribute("data-sort") && t.closest(".colhead")) return setSort(t.getAttribute("data-sort"));
     if (t.hasAttribute("data-gkey")) return toggleGroup(t);
     if (t.id === "gall") return setAllGroups(t.getAttribute("data-all") === "expand");
     if (t.hasAttribute("data-more")) return showMore(t);

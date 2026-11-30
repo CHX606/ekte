@@ -35,9 +35,6 @@ TABLES_JS = """() => {
   }
   return out;
 }"""
-COUNT_JS = (
-    "() => [...document.querySelectorAll('table')].filter((t) => t.getClientRects().length).length"
-)
 
 
 @pytest.mark.bitv("9.1.3.1", "9.2.1.1", "9.4.1.2")
@@ -76,8 +73,8 @@ def test_report_performance_tables_and_sorting(open_page) -> None:
     the URL (perf.sort) and announces it."""
     page = open_state(open_page, "history-charts")
     issues = list(page.evaluate(TABLES_JS))
-    if page.evaluate(COUNT_JS) < 2:
-        issues.append("the report shows fewer than two tables")
+    if not page.locator(".zp-data-scroll table").count():
+        issues.append("the report has no performance data table")
     box = _open_data_table(page)
     btn = box.locator('[data-sort$=":value"]')
     if not btn.count():

@@ -181,6 +181,8 @@
   "{done} of {total} checks done: {pass} hold, {fail} fail, {na} do not apply.": "{done} de {total} verificações feitas: {pass} cumpridas, {fail} não cumpridas, {na} não aplicáveis.",
   "Follow-up issues:": "Issues de seguimento:",
   "Does not apply:": "Não aplicável:",
-  "Sessions:": "Sessões:"
+  "Sessions:": "Sessões:",
+  "Show 1 test": "Mostrar 1 teste",
+  "Show {n} tests": "Mostrar {n} testes"
  }
 }

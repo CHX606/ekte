@@ -181,6 +181,8 @@
   "{done} of {total} checks done: {pass} hold, {fail} fail, {na} do not apply.": "{done} av {total} kontroller utført: {pass} oppfylt, {fail} ikke oppfylt, {na} ikke aktuelle.",
   "Follow-up issues:": "Oppfølgingssaker:",
   "Does not apply:": "Ikke aktuelt:",
-  "Sessions:": "Økter:"
+  "Sessions:": "Økter:",
+  "Show 1 test": "Vis 1 test",
+  "Show {n} tests": "Vis {n} tester"
  }
 }

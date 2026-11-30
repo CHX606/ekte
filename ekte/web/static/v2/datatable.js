@@ -1,4 +1,4 @@
-/* ekte web UI v2 — the shared Table component (window.EkteTable, #320).
+/* ekte web UI v2 — the shared Table component (window.EkteTable, issue 320).
  * Styles: .tbl, .tscroll and .sortb in ekte.css; a page adds only its own cells.
  *
  * A table is drawn from a spec; every table gets the base layer, each other
@@ -14,13 +14,29 @@
  *             table's own order (the rows as given); stable, no value last
  *   columns   spec.base (the keys always shown) + spec.colsKey: the viewer's
  *             other columns
+ *   filter    spec.filters: a row of fields above the table (.tfilters, the
+ *             shared .grp / .lab / .in) and "Showing n of N" (role="status");
+ *             they narrow the rows the page loaded, with no request. A table
+ *             filter never repeats a filter of the page's filter panel.
+ *   details   a column with details(row): its cell is a Disclosure (lead
+ *             chevron) labelled summary(row) whose body is details(row);
+ *             spec.rowId(row) names it. Every Disclosure in a table (nested
+ *             ones too) keeps its open state across redraws:
+ *             EkteTable.isOpen(id, regionId) tells a page's markup.
  *
  * spec: id, cap (caption id, default "<id>-cap"), caption, captionHidden
  *   (sr-only), cls (extra table classes, default "dense dt"), wrap (the
  *   scroll box's extra class), cols, rows, rowClass(row), pin(row) (rows kept
  *   after the others whatever the sort), empty (text when there is no row),
  *   sortKey (the state key of the sort, "<col>.<asc|desc>"; none: no sort),
- *   base / colsKey (columns), state, status(text), onDraw(host).
+ *   base / colsKey (columns), filters, filtersCls, count(n, total) (the
+ *   "Showing" text), emptyFiltered (text when the filters leave no row),
+ *   rowId(row), state, status(text), onDraw(host).
+ * A filter: key (its state key, "<id>.q"), type ("search" | "select"), id
+ *   (the field's id), label, cls (the .grp's extra class), placeholder;
+ *   search: text(row) (what it searches, case-insensitive); select: options
+ *   [{ value, label }] after "All", get(row) (the row's value); or
+ *   match(row, value) for both.
  * A column: key, label, num (numbers: .n), cls, cell(row) (its <td>/<th>
  *   markup; default the escaped text(row) or value(row)), value(row) (what it
  *   sorts by: a number, a string, a list compared item by item, or null for
@@ -94,6 +110,8 @@
       },
     };
   }
+  var OPEN = {}; // table id -> { region id: open } of every Disclosure in it
+  function isOpen(id, region) { return !!(OPEN[id] && OPEN[id][region]); }
   function get(spec, k) { return k && spec.state ? spec.state.get(k) : undefined; }
   function list(spec, k) { return [].concat(get(spec, k) || []).filter(Boolean); }
 
@@ -106,6 +124,38 @@
   function colOf(spec, k) { return shownCols(spec).filter(function (c) { return c.key === k; })[0] || null; }
   function sortable(c) { return !!c.value && c.sortable !== false; }
   function firstDir(c) { return c.first || "desc"; }
+
+  // ---- filter ------------------------------------------------------------- //
+  function filterVal(spec, f) { return String([].concat(get(spec, f.key))[0] || ""); }
+  function matches(f, r, v) {
+    if (f.match) return f.match(r, v);
+    if (f.type === "search") return String(f.text(r)).toLowerCase().indexOf(v.trim().toLowerCase()) >= 0;
+    return String(f.get(r)) === v;
+  }
+  function filteredRows(spec) {
+    var on = (spec.filters || []).map(function (f) { return { f: f, v: filterVal(spec, f) }; })
+      .filter(function (x) { return x.f.type === "search" ? x.v.trim() : x.v; });
+    return on.length ? spec.rows.filter(function (r) { return on.every(function (x) { return matches(x.f, r, x.v); }); }) : spec.rows;
+  }
+  function countText(spec, n) {
+    var total = spec.rows.length;
+    return spec.count ? spec.count(n, total) : Tf("显示 {n} / {total} 行", "Showing {n} of {total} rows", { n: n, total: total });
+  }
+  function filtersHTML(spec) {
+    if (!spec.filters || !spec.filters.length) return "";
+    return '<div class="tfilters' + (spec.filtersCls ? " " + spec.filtersCls : "") + '">' + spec.filters.map(function (f, i) {
+      var id = f.id || spec.id + "-f" + i, v = filterVal(spec, f), ref = esc(spec.id + ":" + i);
+      var field = f.type === "search"
+        ? '<input class="in" id="' + id + '" type="search" autocomplete="off" spellcheck="false" data-tfilter="' + ref + '" value="' + esc(v) + '"' +
+          (f.placeholder ? ' placeholder="' + esc(f.placeholder) + '"' : "") + ">"
+        : '<select class="in" id="' + id + '" data-tfilter="' + ref + '"><option value="">' + esc(T("全部", "All")) + "</option>" +
+          f.options.map(function (o) {
+            return '<option value="' + esc(o.value) + '"' + (String(o.value) === v ? " selected" : "") + ">" + esc(o.label) + "</option>";
+          }).join("") + "</select>";
+      return '<div class="grp' + (f.cls ? " " + f.cls : "") + '"><label class="lab" for="' + id + '">' + esc(f.label) + "</label>" + field + "</div>";
+    }).join("") + "</div>" +
+      '<p class="shown" id="' + esc(spec.id) + '-shown" role="status">' + esc(countText(spec, filteredRows(spec).length)) + "</p>";
+  }
 
   // ---- sort ---------------------------------------------------------------- //
   function sortOf(spec) {
@@ -127,9 +177,10 @@
   // stable: ties keep the table's own order
   function sortedRows(spec, sort) {
     if (sort === undefined) sort = sortOf(spec);
-    if (!sort) return spec.rows;
+    var rows = filteredRows(spec);
+    if (!sort) return rows;
     var dir = sort.dir === "asc" ? 1 : -1, pin = spec.pin || function () { return false; };
-    return spec.rows.map(function (r, i) { return { r: r, i: i, v: sort.col.value(r), p: pin(r) ? 1 : 0 }; }).sort(function (a, b) {
+    return rows.map(function (r, i) { return { r: r, i: i, v: sort.col.value(r), p: pin(r) ? 1 : 0 }; }).sort(function (a, b) {
       if (a.p !== b.p) return a.p - b.p;
       var na = noValue(a.v), nb = noValue(b.v);
       if (na || nb) return na === nb ? a.i - b.i : na ? 1 : -1;
@@ -150,7 +201,12 @@
         ico("chevronDown") + "</button></th>";
     }).join("");
   }
-  function cellHTML(c, r) {
+  function cellHTML(spec, c, r) {
+    if (c.details) {
+      var rid = spec.id + "-" + String(spec.rowId(r)).replace(/[^\w-]/g, "_") + "-" + c.key;
+      return '<td' + (c.cls ? ' class="' + c.cls + '"' : "") + ">" + EkteDisclosure.html({ id: rid, lead: true, open: isOpen(spec.id, rid),
+        label: c.summary(r), body: c.details(r) }) + "</td>";
+    }
     if (c.cell) return c.cell(r);
     var v = c.text ? c.text(r) : c.value ? c.value(r) : "";
     return "<td" + (c.num ? ' class="n"' : "") + ">" + esc(v) + "</td>";
@@ -158,12 +214,16 @@
   function bodyHTML(spec, sort) {
     var cols = shownCols(spec), rows = sortedRows(spec, sort);
     if (!rows.length) {
-      var text = spec.empty || T("暂无数据。", "No data.");
-      return '<tr><td colspan="' + cols.length + '">' + (window.EkteNotice ? EkteNotice.empty(text, spec.emptyOpts) : esc(text)) + "</td></tr>";
+      var narrowed = spec.rows.length > 0;
+      if (!narrowed && !spec.empty) return "";
+      var text = narrowed ? spec.emptyFiltered || T("没有符合筛选条件的行。", "No row matches the filters.")
+        : spec.empty;
+      var opts = narrowed ? { icon: "search" } : spec.emptyOpts;
+      return '<tr><td colspan="' + cols.length + '">' + (window.EkteNotice ? EkteNotice.empty(text, opts) : esc(text)) + "</td></tr>";
     }
     return rows.map(function (r) {
       var cls = spec.rowClass ? spec.rowClass(r) : "";
-      return "<tr" + (cls ? ' class="' + cls + '"' : "") + ">" + cols.map(function (c) { return cellHTML(c, r); }).join("") + "</tr>";
+      return "<tr" + (cls ? ' class="' + cls + '"' : "") + ">" + cols.map(function (c) { return cellHTML(spec, c, r); }).join("") + "</tr>";
     }).join("");
   }
   // the "More columns" chips: one per column outside base, pressed when shown
@@ -178,7 +238,7 @@
   }
   function inner(spec) {
     var sort = sortOf(spec), cap = spec.cap;
-    return pickHTML(spec) + '<div class="tscroll' + (spec.wrap ? " " + spec.wrap : "") + '" tabindex="0" role="region" aria-labelledby="' + cap + '">' +
+    return filtersHTML(spec) + pickHTML(spec) + '<div class="tscroll' + (spec.wrap ? " " + spec.wrap : "") + '" tabindex="0" role="region" aria-labelledby="' + cap + '">' +
       '<table class="tbl ' + (spec.cls == null ? "dense dt" : spec.cls) + '"><caption id="' + cap + '"' + (spec.captionHidden ? ' class="sr-only"' : "") + ">" +
       esc(spec.caption) + "</caption><thead><tr>" + headHTML(spec, sort) + "</tr></thead><tbody>" + bodyHTML(spec, sort) + "</tbody></table></div>";
   }
@@ -241,6 +301,32 @@
     var col = spec.cols.filter(function (c) { return c.key === key; })[0];
     if (col) announce(spec, show ? Tf("已显示“{col}”列", "Column “{col}” shown", { col: col.label }) : Tf("已隐藏“{col}”列", "Column “{col}” hidden", { col: col.label }));
   }
+  // a filter field: only the body and the count are redrawn (the field keeps
+  // the focus and the caret); the count is a status, so it is announced
+  function onFilter(el) {
+    var t = specOf(el, "data-tfilter"), f = t && t.spec.filters && t.spec.filters[+t.key];
+    if (!f) return;
+    var spec = t.spec, patch = {}; patch[f.key] = el.value || null;
+    spec.state.set(patch);
+    var table = t.host.querySelector("table");
+    table.tBodies[0].innerHTML = bodyHTML(spec, sortOf(spec));
+    var shown = document.getElementById(spec.id + "-shown");
+    if (shown) shown.textContent = countText(spec, filteredRows(spec).length);
+    if (spec.onDraw) spec.onDraw(t.host);
+  }
+  ["input", "change"].forEach(function (type) {
+    document.addEventListener(type, function (ev) {
+      var el = ev.target;
+      if (el && el.hasAttribute && el.hasAttribute("data-tfilter") && (type === "input") === (el.tagName === "INPUT")) onFilter(el);
+    });
+  });
+  // every Disclosure in a table: remember it across redraws
+  document.addEventListener("ekte:disclosure", function (ev) {
+    var host = ev.target.closest && ev.target.closest(".dtw"), region = ev.target.getAttribute("aria-controls");
+    if (!host || !region) return;
+    var id = host.id.slice(4);
+    (OPEN[id] = OPEN[id] || {})[region] = !!(ev.detail && ev.detail.open);
+  });
   document.addEventListener("click", function (ev) {
     var b = ev.target.closest && ev.target.closest("button[data-sort], button[data-cols]");
     if (!b) return;
@@ -249,7 +335,7 @@
 
   window.EkteTable = {
     html: html, redraw: redraw, spec: function (id) { return TABLES[id] || null; },
-    sorted: function (spec) { return sortedRows(spec); }, cmp: cmp,
+    sorted: function (spec) { return sortedRows(spec); }, cmp: cmp, isOpen: isOpen,
     filtersState: filtersState, urlState: urlState,
   };
 })();

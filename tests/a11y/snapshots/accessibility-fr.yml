@@ -118,11 +118,16 @@
         - caption: Étapes de test BITV / EN 301549 avec niveau d'automatisation et résultat
         - rowgroup:
           - row "Étape Titre Niveau Automatisation Statut":
-            - columnheader "Étape"
-            - columnheader "Titre"
-            - columnheader "Niveau"
-            - columnheader "Automatisation"
-            - columnheader "Statut"
+            - columnheader "Étape":
+              - button "Étape"
+            - columnheader "Titre":
+              - button "Titre"
+            - columnheader "Niveau":
+              - button "Niveau"
+            - columnheader "Automatisation":
+              - button "Automatisation"
+            - columnheader "Statut":
+              - button "Statut"
         - rowgroup:
           - row "9.1.1.1 A Partiellement automatique Réussi":
             - rowheader "9.1.1.1"
@@ -131,16 +136,23 @@
                 - button "Contenu non textuel" [expanded]
                 - paragraph: "Comment c'est testé : Les images, icônes, SVG et contrôles ont une alternative textuelle. La pertinence de chaque alternative est jugée par une personne."
                 - paragraph: "Tests automatisés : 34 exécutés, 34 réussis, 0 échoués, 176 ignorés"
-                - paragraph:
-                  - code: test_audit_surface_states
-                  - code: test_wcag_rules_as_loaded
-                  - code: test_wcag_rules_every_tab_panel
-                  - code: test_wcag_rules_expanded
+                - group:
+                  - button "Afficher 4 tests" [expanded]
+                  - list:
+                    - listitem:
+                      - code: test_audit_surface_states
+                    - listitem:
+                      - code: test_wcag_rules_as_loaded
+                    - listitem:
+                      - code: test_wcag_rules_every_tab_panel
+                    - listitem:
+                      - code: test_wcag_rules_expanded
                 - paragraph: "Revue par claude-opus-5-5 (en anglais) : ok"
             - cell "A"
             - cell "Partiellement automatique"
             - cell "Réussi"
           # … more rows of the same shape
+    - status
   - region "Déclaration d'accessibilité":
     - heading "Déclaration d'accessibilité" [level=2]
     - heading "État de conformité" [level=3]

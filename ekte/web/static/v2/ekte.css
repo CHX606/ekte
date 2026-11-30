@@ -565,7 +565,7 @@ main#main > .znote { padding-left: var(--pad); padding-right: var(--pad); }
 .tbl tbody th { font-weight: 600; }
 .tbl .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tbl .sub { display: block; font-size: var(--t-2xs); color: var(--ink-muted); font-weight: 400; }
-/* The Table component (datatable.js, EkteTable, #320): the scroll box every
+/* The Table component (datatable.js, EkteTable, issue 320): the scroll box every
    table sits in, its sort buttons and the "More columns" chips. History's run
    list (a list, not a table) shares only .sortb, its sorted state on
    [data-dir] in place of th[aria-sort]. */
@@ -594,6 +594,11 @@ th[aria-sort="ascending"] .sortb .zicon, .sortb[data-dir="asc"] .zicon { transfo
 .colpick { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 0 0 10px; }
 .colpick .chips { gap: 6px; }
 .colpick .chips button { padding: 5px 10px; font-size: var(--t-xs); }
+/* a table's own filters (spec.filters): a row of the shared fields, then
+   "Showing n of N"; a page may set the columns (spec.filtersCls) */
+.tfilters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.tfilters .grp { margin: 0; }
+.dtw .shown { font-size: var(--t-sm); color: var(--ink-muted); margin: 12px 0; }
 .foot { text-align: center; color: var(--ink-muted); font-size: var(--t-xs); padding: 16px 0 32px; line-height: 1.6; }
 .foot code { font-size: var(--t-xs); }
 /* the shared disclaimer footer (nav.js): all local, black box */

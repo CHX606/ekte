@@ -118,11 +118,16 @@
         - caption: BITV / EN 301549 检查步骤及其自动化程度与结果
         - rowgroup:
           - row "步骤 标题 级别 自动化程度 状态":
-            - columnheader "步骤"
-            - columnheader "标题"
-            - columnheader "级别"
-            - columnheader "自动化程度"
-            - columnheader "状态"
+            - columnheader "步骤":
+              - button "步骤"
+            - columnheader "标题":
+              - button "标题"
+            - columnheader "级别":
+              - button "级别"
+            - columnheader "自动化程度":
+              - button "自动化程度"
+            - columnheader "状态":
+              - button "状态"
         - rowgroup:
           - row "9.1.1.1 A 部分自动 通过":
             - rowheader "9.1.1.1"
@@ -131,16 +136,23 @@
                 - button "非文本内容" [expanded]
                 - paragraph: 测试方式： 图像、图标、SVG 和控件都有文本替代。每个替代文本是否有意义由人工判断。
                 - paragraph: 自动化测试： 34 个已运行，34 个通过，0 个失败，176 个跳过
-                - paragraph:
-                  - code: test_audit_surface_states
-                  - code: test_wcag_rules_as_loaded
-                  - code: test_wcag_rules_every_tab_panel
-                  - code: test_wcag_rules_expanded
+                - group:
+                  - button "显示 4 个测试" [expanded]
+                  - list:
+                    - listitem:
+                      - code: test_audit_surface_states
+                    - listitem:
+                      - code: test_wcag_rules_as_loaded
+                    - listitem:
+                      - code: test_wcag_rules_every_tab_panel
+                    - listitem:
+                      - code: test_wcag_rules_expanded
                 - paragraph: claude-opus-5-5 审核（英文）： ok
             - cell "A"
             - cell "部分自动"
             - cell "通过"
           # … more rows of the same shape
+    - status
   - region "无障碍声明":
     - heading "无障碍声明" [level=2]
     - heading "符合状态" [level=3]

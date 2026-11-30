@@ -1,5 +1,6 @@
 {
  "strings": {
-  "No data.": "Ingen data."
+  "No row matches the filters.": "Ingen rad passer med filtrene.",
+  "Showing {n} of {total} rows": "Viser {n} av {total} rader"
  }
 }

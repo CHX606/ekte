@@ -1,5 +1,6 @@
 {
  "strings": {
-  "No data.": "Aucune donnée."
+  "No row matches the filters.": "Aucune ligne ne correspond aux filtres.",
+  "Showing {n} of {total} rows": "{n} lignes sur {total} affichées"
  }
 }

@@ -2,7 +2,8 @@
 ekte.css): a <table class="tbl"> with a caption, inside a scroll box that is
 a focusable region named by that caption, so a keyboard can scroll a wide
 table and a screen reader lists it by name; number cells are right-aligned
-(.n). Checked on every page with its disclosures open, on the audit page's
+(.n). Every table is framed and spaced from the spacing scale (issue 331).
+Checked on every page with its disclosures open, on the audit page's
 live performance panel and on a History report (performance tables and a
 check's attributes), where the report's data table also sorts and the live
 one does not.
@@ -14,7 +15,7 @@ from typing import Any
 
 import pytest
 
-from tests.a11y.harness import PAGES, assert_no_issues, expand_all, settle
+from tests.a11y.harness import PAGES, assert_no_issues, expand_all, settle, show_tab, tab_states
 from tests.a11y.test_time_media import open_state
 
 TABLES_JS = """() => {
@@ -36,6 +37,69 @@ TABLES_JS = """() => {
   return out;
 }"""
 
+# The spacing in and around every table (issue 331), from the spacing scale
+# (--s-3 12 px, --s-4 16 px): a 1 px frame; 12 px cells and a visible
+# caption's top and side; 16 px from the content before the table block (its
+# filters, Columns row or frame) and to the content after it; 12 px between
+# the block's parts and between a toggle and the table it shows.
+SPACING_JS = """() => {
+  const out = [];
+  const px = (v) => Math.round(parseFloat(v));
+  const shown = (e) => {
+    if (!e.getClientRects().length || e.classList.contains('sr-only')) return false;
+    const p = getComputedStyle(e).position;
+    return p !== 'absolute' && p !== 'fixed';
+  };
+  const box = (e) => e.getBoundingClientRect();
+  // the element before / after `el` in the flow, climbing while `el` is the first / last one
+  const near = (el, dir) => {
+    for (let e = el; e && !e.matches('body, [role=tabpanel], .panel, .card, .disclosure-body, .tbody'); e = e.parentElement) {
+      let s = e[dir];
+      while (s && !shown(s)) s = s[dir];
+      if (s) return s;
+    }
+    return null;
+  };
+  const toggle = (e) => e.matches('.disclosure, .linkbtn');
+  for (const sc of document.querySelectorAll('.tscroll')) {
+    if (!shown(sc)) continue;
+    const t = sc.querySelector('table');
+    if (!t) continue;
+    const name = (t.querySelector('caption') || {}).textContent || t.className;
+    const cs = getComputedStyle(sc);
+    if (cs.borderTopWidth !== '1px' || cs.borderLeftWidth !== '1px') out.push(`${name}: no 1px frame`);
+    const cell = t.querySelector('tbody td');
+    if (cell) {
+      const c = getComputedStyle(cell);
+      const pad = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(px);
+      if (pad.some((v) => v !== 12)) out.push(`${name}: cell padding ${pad.join('/')}, not 12`);
+    }
+    const cap = t.querySelector(':scope > caption');
+    if (cap && shown(cap)) {
+      const c = getComputedStyle(cap);
+      if (px(c.paddingTop) !== 12 || px(c.paddingLeft) !== 12) out.push(`${name}: caption padding ${c.padding}`);
+    }
+    const dtw = sc.closest('.dtw');
+    const block = dtw && !sc.closest('.dtw .tscroll .dtw') && dtw.contains(sc) && !dtw.closest('.tscroll') ? dtw : sc;
+    const parts = block === dtw ? [...dtw.children].filter(shown) : [sc];
+    for (let i = 1; i < parts.length; i++) {
+      const g = Math.round(box(parts[i]).top - box(parts[i - 1]).bottom);
+      if (g !== 12) out.push(`${name}: ${g}px between ${parts[i - 1].className} and ${parts[i].className}, not 12`);
+    }
+    const prev = near(block, 'previousElementSibling');
+    if (prev) {
+      const g = Math.round(box(parts[0]).top - box(prev).bottom), want = toggle(prev) ? 12 : 16;
+      if (g !== want) out.push(`${name}: ${g}px after ${prev.tagName.toLowerCase()}.${prev.className}, not ${want}`);
+    }
+    const next = near(block, 'nextElementSibling');
+    if (next) {
+      const g = Math.round(box(next).top - box(parts[parts.length - 1]).bottom);
+      if (g !== 16) out.push(`${name}: ${g}px before ${next.tagName.toLowerCase()}.${next.className}, not 16`);
+    }
+  }
+  return out;
+}"""
+
 
 @pytest.mark.bitv("9.1.3.1", "9.2.1.1", "9.4.1.2")
 @pytest.mark.parametrize("page_id", list(PAGES))
@@ -43,6 +107,21 @@ def test_every_table_is_the_table_component(open_page, page_id: str) -> None:
     page = open_page(PAGES[page_id])
     expand_all(page)
     assert_no_issues(page.evaluate(TABLES_JS), f"{page_id} [en]", "table-component")
+
+
+@pytest.mark.parametrize("page_id", list(PAGES))
+def test_table_spacing(open_page, page_id: str) -> None:
+    """Every table in every tab (issue 331): frame, padding and the gaps
+    around it, see SPACING_JS."""
+    page = open_page(PAGES[page_id])
+    issues: list[str] = []
+    for state in tab_states(page) or [""]:
+        if state:
+            show_tab(page, state)
+            settle(page)
+        expand_all(page)
+        issues += [f"{state or 'page'}: {i}" for i in page.evaluate(SPACING_JS)]
+    assert_no_issues(issues, f"{page_id} [en]", "table-spacing")
 
 
 def _open_data_table(page: Any) -> Any:
@@ -63,6 +142,7 @@ def test_live_performance_table_is_the_base_layer_without_sorting(open_page) -> 
         issues.append("the live data table did not open")
     if box.locator("[data-sort]").count():
         issues.append("the live data table has sort buttons")
+    issues += page.evaluate(SPACING_JS)
     assert_no_issues(issues, "audit-running [en]", "live-table")
 
 
@@ -97,5 +177,12 @@ def test_report_performance_tables_and_sorting(open_page) -> None:
             is False
         ):
             issues.append("the focus left the sort button")
-    issues += page.evaluate(TABLES_JS)
+    issues += page.evaluate(TABLES_JS) + page.evaluate(SPACING_JS)
+    # a check's "Show all" attributes table, when the seeded report has one:
+    # the same frame, under its toggle
+    more = page.locator(".linkbtn.more[aria-controls]").first
+    if more.count():
+        more.click()
+        settle(page)
+        issues += page.evaluate(TABLES_JS) + page.evaluate(SPACING_JS)
     assert_no_issues(issues, "history report [en]", "report-tables")

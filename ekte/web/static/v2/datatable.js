@@ -27,7 +27,7 @@
  *             EkteTable.isOpen(id, regionId) tells a page's markup.
  *
  * spec: id, cap (caption id, default "<id>-cap"), caption, captionHidden
- *   (sr-only), cls (extra table classes, default "dense dt"), wrap (the
+ *   (sr-only), cls (extra table classes, default "dt"), wrap (the
  *   scroll box's extra class), cols, rows, rowClass(row), pin(row) (rows kept
  *   after the others whatever the sort), empty (text when there is no row),
  *   sortKey (the state key of the sort, "<col>.<asc|desc>"; none: no sort),
@@ -289,7 +289,7 @@
   }
   function inner(spec) {
     var sort = sortOf(spec), cap = spec.cap;
-    var table = '<table class="tbl ' + (spec.cls == null ? "dense dt" : spec.cls) + '"><caption id="' + cap + '"' + (spec.captionHidden ? ' class="sr-only"' : "") + ">" +
+    var table = '<table class="tbl ' + (spec.cls == null ? "dt" : spec.cls) + '"><caption id="' + cap + '"' + (spec.captionHidden ? ' class="sr-only"' : "") + ">" +
       esc(spec.caption) + "</caption><thead><tr>" + headHTML(spec, sort) + "</tr></thead><tbody>" + bodyHTML(spec, sort) + "</tbody></table>";
     return filtersHTML(spec) + colsHTML(spec) + (spec.bare ? table
       : '<div class="tscroll' + (spec.wrap ? " " + spec.wrap : "") + '" tabindex="0" role="region" aria-labelledby="' + cap + '">' + table + "</div>");

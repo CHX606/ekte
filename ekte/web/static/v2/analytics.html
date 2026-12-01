@@ -98,11 +98,12 @@
   .tdisc { margin-top: 12px; }
   .tdisc .disclosure { padding: 10px 14px; }
   .tdisc .disclosure .zicon { width: 15px; height: 15px; }
-  .tdisc .tbody { padding: 0 2px 6px; }
+  .tdisc .tbody { padding: 0 var(--s-3) var(--s-3); }
+  .tdisc .tbody > .dtw:first-child { margin-top: var(--s-3); } /* a toggle and the table it shows */
   .tdisc .tbody[hidden] { display: none; }
   /* the row names stay in view while a wide table scrolls (issue 220) */
   .dt tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--line); }
-  /* the tables are ekte.css's Table (<table class="tbl dense dt">, issue 227);
+  /* the tables are ekte.css's Table (<table class="tbl dt">, issue 227);
      what follows is only this page's cells */
   .dt tbody th { min-width: 12em; max-width: 24em; }
   .dt td.when { white-space: nowrap; }
@@ -125,13 +126,11 @@
   .lbctl .seg { flex: 1 1 260px; }
   .lbctl .seg button { padding: 8px 10px; font-size: var(--t-sm); }
   .lbctl label { flex: 1 1 200px; }
-  .lbtab { margin-top: 14px; border: 1px solid var(--line); }
 
   .cov { margin: 12px 0 10px; font-size: var(--t-sm); color: var(--ink-muted); line-height: 1.5; }
 
   /* errors: category legend, breakdown table */
   .legend .sw { margin-top: 0; }
-  .etab, .itab, .btab, .otab { margin-top: 14px; border: 1px solid var(--line); }
   .dt h3 { margin: 0; font: inherit; }
   .subh { margin: 18px 0 0; font-size: var(--t-base); font-weight: 700; color: var(--ink); }
 

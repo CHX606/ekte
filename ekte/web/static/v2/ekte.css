@@ -549,14 +549,14 @@ main#main > .znote { padding-left: var(--pad); padding-right: var(--pad); }
 .empty a { font-weight: 700; }
 .empty[hidden] { display: none; }
 
-/* the Table (issue 227): every data table is <table class="tbl"> (add
-   .dense for wide analysis tables): a label-style header, 10/12 px cells
-   (7/8 dense), hairlines between rows, numbers right-aligned in tabular
-   figures (.n), a sub-value muted under its number (.sub). A wide table
-   scrolls inside its own wrapper, never the page. */
-.tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); color: var(--ink); --tbl-y: 10px; --tbl-x: 12px; }
-.tbl.dense { --tbl-y: 7px; --tbl-x: 8px; font-size: var(--t-xs); }
-.tbl caption { text-align: left; caption-side: top; font-size: var(--t-xs); color: var(--ink-muted); padding: 6px var(--tbl-x); }
+/* the Table (issue 227): every data table is <table class="tbl">: a
+   label-style header, one cell padding everywhere (--s-3, issue 331),
+   hairlines between rows, numbers right-aligned in tabular figures (.n), a
+   sub-value muted under its number (.sub). A visible caption is the frame's
+   first line, its text in line with the first column. A wide table scrolls
+   inside its own framed box, never the page. */
+.tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); color: var(--ink); --tbl-y: var(--s-3); --tbl-x: var(--s-3); }
+.tbl caption { text-align: left; caption-side: top; font-size: var(--t-xs); color: var(--ink-muted); padding: var(--tbl-y) var(--tbl-x) 0; }
 .tbl th, .tbl td { padding: var(--tbl-y) var(--tbl-x); text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
 .tbl thead th {
   border-top: 0; vertical-align: bottom; color: var(--ink-muted);
@@ -566,13 +566,13 @@ main#main > .znote { padding-left: var(--pad); padding-right: var(--pad); }
 .tbl .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tbl .sub { display: block; font-size: var(--t-2xs); color: var(--ink-muted); font-weight: 400; }
 /* The Table component (datatable.js, EkteTable, issue 320): the scroll box every
-   table sits in and its sort buttons. History's run
+   table sits in, the spacing around it and its sort buttons. History's run
    list (a list, not a table) shares only .sortb, its sorted state on
    [data-dir] in place of th[aria-sort]. */
 /* wide tables scroll inside this focusable region (never the page); edge
-   shadows show there is more to the side */
+   shadows show there is more to the side. Every table is framed (issue 331). */
 .tscroll {
-  overflow-x: auto; max-width: 100%; border-radius: var(--r-sm);
+  overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-sm);
   background:
     linear-gradient(to right, var(--surface) 30%, transparent) left / 24px 100% no-repeat local,
     linear-gradient(to left, var(--surface) 30%, transparent) right / 24px 100% no-repeat local,
@@ -580,6 +580,15 @@ main#main > .znote { padding-left: var(--pad); padding-right: var(--pad); }
     radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--shadow) 55%, transparent), transparent) right / 12px 100% no-repeat scroll;
 }
 .tscroll:focus-visible { outline-offset: -2px; }
+/* spacing (issue 331): --s-4 between the content before (a heading, a note,
+   a control row, a chart) and the table block (its filters, its Columns row
+   or its frame), and after it unless it ends its container; --s-3 between
+   the block's parts, and between a toggle and the table it shows */
+.dtw, .tscroll { margin: var(--s-4) 0; }
+.dtw:last-child, .tscroll:last-child { margin-bottom: 0; }
+.dtw > *, .tscroll .dtw { margin: 0; }
+.dtw > * + * { margin-top: var(--s-3); }
+:is(.disclosure, .linkbtn) + .tscroll { margin-top: var(--s-3); }
 .sortb {
   display: inline-flex; align-items: center; gap: 3px; padding: 3px 4px; margin: -3px -4px; cursor: pointer; white-space: nowrap;
   font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; border-radius: var(--r-xs);
@@ -630,14 +639,14 @@ th[aria-sort="ascending"] .sortb .zicon, .sortb[data-dir="asc"] .zicon { transfo
 .ekf-ms .ekf-n { color: var(--ink-muted); }
 /* a table's "Columns" choice (datatable.js): label and button in one row,
    above the table */
-.tcols { display: flex; margin: 0 0 10px; }
-.tcols .ekf-ms { flex-direction: row; align-items: center; gap: 8px; }
+.tcols { display: flex; }
+.tcols .ekf-ms { flex-direction: row; align-items: center; gap: var(--s-2); }
 .tcols .ekf-ms > .ekf-ms-btn.in { width: auto; min-width: 8.5em; --field-h: var(--h-sm); font-size: var(--t-sm); padding-top: 4px; padding-bottom: 4px; padding-left: 10px; }
 /* a table's own filters (spec.filters): a row of the shared fields, then
    "Showing n of N"; a page may set the columns (spec.filtersCls) */
-.tfilters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.tfilters { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: var(--s-3); }
 .tfilters .grp { margin: 0; }
-.dtw .shown { font-size: var(--t-sm); color: var(--ink-muted); margin: 12px 0; }
+.dtw .shown { font-size: var(--t-sm); color: var(--ink-muted); }
 .foot { text-align: center; color: var(--ink-muted); font-size: var(--t-xs); padding: 16px 0 32px; line-height: 1.6; }
 .foot code { font-size: var(--t-xs); }
 /* the shared disclaimer footer (nav.js): all local, black box */

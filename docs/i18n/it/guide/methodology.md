@@ -200,6 +200,7 @@ un riferimento dello stesso modello sullo stesso protocollo) e `capability`
 | Finestra di contesto reale e troncamento | `context_window` | Finestra di contesto | `deep` |
 | Identità del modello e impronta di declassamento | `model_identity` | Identità del modello | `standard` |
 | Valutazione di qualità / declassamento da parte di un LLM giudice | `quality_judge` | Identità del modello | `deep` (solo con `--judge`) |
+| Supporto dello sforzo di ragionamento | `reasoning_support` | Identità del modello | `standard` |
 | Verifica delle capacità dichiarate | `capability` | Capacità dichiarate | `standard` |
 | Verifica della capacità multimodale (visione) | `vision` | Capacità dichiarate | `deep` |
 | Autenticità dello streaming | `streaming` | Autenticità dello streaming | `standard` |
@@ -671,6 +672,48 @@ confronto con lo snapshot esatto dichiarato.
 **Non implementato.** L'impronta tramite distanza di embedding (stile LLMmap), i
 test statistici a due campioni e il campionamento su larga scala contro
 l'instradamento probabilistico sono filoni di ricerca, non controlli attuali.
+
+### `reasoning_support` — Supporto dello sforzo di ragionamento
+
+**Come funziona.** Da standard in su, e solo quando il profilo dichiara un
+modello di ragionamento con un blocco `reasoning_control` nella base di
+conoscenza; altrimenti non si invia nulla e non si assegna un punteggio. I
+livelli di sforzo che un modello accetta cambiano tra modelli dello stesso
+fornitore, quindi è una prova di identità a livello di modello. Prima parte un
+valore di controllo non valido: un 4xx mostra che il parametro di sforzo
+raggiunge un endpoint che lo valida. Poi ogni livello noto (da `none` a `max`,
+più ogni altro livello del profilo) viene inviato una volta sul percorso di
+sforzo del protocollo, senza adattare i parametri e con spazio per 1024 token
+di output. Un livello elencato nella base di conoscenza deve essere accettato,
+uno non elencato respinto. Un livello da respingere che viene accettato è
+inviato una seconda volta, ed è HIGH solo quando entrambe le chiamate sono
+accettate e il valore di controllo è stato rifiutato. In modalità di
+confronto, i livelli né accettati né respinti come previsto vanno anche al
+riferimento, che distingue un relay che scarta un livello da un limite del
+modello.
+
+| Controllo | Esito | Stato | Effetto |
+|---|---|---|---|
+| `reasoning_support.control` | Il valore di sforzo non valido è stato rifiutato con un 4xx: il parametro raggiunge un endpoint che lo valida; non conteggiato. | Info | Non conteggiato |
+|  | Il valore di sforzo non valido è stato accettato: il relay rimuove il parametro o non lo valida. | Avviso · Bassa | 60 pt |
+|  | Errore del server o nessuna risposta; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
+| `reasoning_support.level` (Livelli di sforzo di ragionamento) | Un livello elencato nella base di conoscenza è stato accettato. | Superato | 100 pt |
+|  | Un livello non elencato nella base di conoscenza è stato respinto con un 4xx. | Superato | 100 pt |
+|  | Un livello elencato nella base di conoscenza è stato rifiutato con un 4xx, senza un riferimento con cui confrontare. | Avviso · Media | 30 pt |
+|  | Un livello elencato nella base di conoscenza è stato rifiutato con un 4xx, mentre il riferimento lo accetta. | Fallito · Media | 15 pt |
+|  | Un livello elencato nella base di conoscenza è stato rifiutato anche dal riferimento: un limite del modello; non conteggiato. | Info | Non conteggiato |
+|  | Un livello che il modello dichiarato respinge è stato accettato in due chiamate, mentre il valore non valido è stato rifiutato: viene servito un altro modello. | Fallito · Alta | 0 pt |
+|  | Un livello non elencato nella base di conoscenza è stato accettato, ma anche il valore non valido, quindi ciò non prova nulla; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
+|  | Un livello che il modello dichiarato respinge è stato accettato una volta, ma non alla ripetizione; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
+|  | Errore del server o nessuna risposta; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
+| `reasoning_support.applicable` | Il profilo non dichiara un modello di ragionamento, quindi non è stato inviato alcun livello di sforzo. | Info | Non conteggiato |
+|  | La base di conoscenza non ha un riferimento di controllo del ragionamento per questo modello, quindi non è stato inviato alcun livello di sforzo. | Info | Non conteggiato |
+
+**Avvertenze.** Il verdetto vale quanto l'elenco dei livelli della base di
+conoscenza; se un fornitore aggiunge un livello a un modello, questo sembra
+accettato senza supporto finché il profilo non viene aggiornato. Un relay che
+rimuove il parametro rende ogni livello da respingere non verificabile invece
+che sospetto.
 
 ---
 

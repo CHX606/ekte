@@ -196,6 +196,7 @@ también registran `baseline_compared`, pero no cuenta para la confianza.
 | Ventana de contexto real y truncado | `context_window` | Ventana de contexto | `deep` |
 | Identidad del modelo y huella de degradación | `model_identity` | Identidad del modelo | `standard` |
 | Evaluación de calidad / degradación por un LLM juez | `quality_judge` | Identidad del modelo | `deep` (solo con `--judge`) |
+| Compatibilidad con el esfuerzo de razonamiento | `reasoning_support` | Identidad del modelo | `standard` |
 | Verificación de capacidades declaradas | `capability` | Capacidades declaradas | `standard` |
 | Verificación de la capacidad multimodal (visión) | `vision` | Capacidades declaradas | `deep` |
 | Autenticidad del streaming | `streaming` | Autenticidad del streaming | `standard` |
@@ -668,6 +669,46 @@ snapshot exacto declarado.
 pruebas estadísticas de dos muestras y el muestreo masivo contra el
 enrutamiento probabilístico son líneas de investigación, no comprobaciones
 actuales.
+
+### `reasoning_support` — Compatibilidad con el esfuerzo de razonamiento
+
+**Cómo funciona.** Desde standard, y solo cuando el perfil declara un modelo
+de razonamiento con un bloque `reasoning_control` en la base de conocimiento;
+si no, no se envía nada y no se puntúa. Los niveles de esfuerzo que acepta un
+modelo difieren entre modelos del mismo proveedor, así que es una prueba de
+identidad a nivel de modelo. Primero va un valor de control no válido: un 4xx
+muestra que el parámetro de esfuerzo llega a un endpoint que lo valida.
+Después se envía una vez cada nivel conocido (de `none` a `max`, más cualquier
+otro nivel del perfil) en la ruta de esfuerzo del protocolo, sin adaptar
+parámetros y con espacio para 1024 tokens de salida. Un nivel que la base de
+conocimiento incluye debe aceptarse, uno que no incluye debe rechazarse. Un
+nivel que debería rechazarse y se acepta se envía una segunda vez, y solo es
+HIGH cuando ambas llamadas se aceptan y el valor de control se rechazó. En
+modo comparación, los niveles que no se aceptan ni se rechazan como se espera
+van también a la referencia, que distingue un relay que descarta un nivel de
+un límite del modelo.
+
+| Comprobación | Resultado | Estado | Efecto |
+|---|---|---|---|
+| `reasoning_support.control` | El valor de esfuerzo no válido se rechazó con un 4xx: el parámetro llega a un endpoint que lo valida; no se cuenta. | Info | No computa |
+|  | El valor de esfuerzo no válido se aceptó: el relay elimina el parámetro o no lo valida. | Advertencia · Baja | 60 pts |
+|  | Error del servidor o sin respuesta; no se cuenta. | No concluyente · Baja | No computa |
+| `reasoning_support.level` (Niveles de esfuerzo de razonamiento) | Se aceptó un nivel que la base de conocimiento incluye. | Correcto | 100 pts |
+|  | Se rechazó con un 4xx un nivel que la base de conocimiento no incluye. | Correcto | 100 pts |
+|  | Se rechazó con un 4xx un nivel que la base de conocimiento incluye, sin referencia con la que comparar. | Advertencia · Media | 30 pts |
+|  | Se rechazó con un 4xx un nivel que la base de conocimiento incluye, mientras que la referencia lo acepta. | Fallo · Media | 15 pts |
+|  | La referencia también rechazó un nivel que la base de conocimiento incluye: un límite del modelo; no se cuenta. | Info | No computa |
+|  | Se aceptó en dos llamadas un nivel que el modelo declarado rechaza, mientras que el valor no válido se rechazó: se sirve otro modelo. | Fallo · Alta | 0 pts |
+|  | Se aceptó un nivel que la base de conocimiento no incluye, pero también el valor no válido, así que no prueba nada; no se cuenta. | No concluyente · Baja | No computa |
+|  | Se aceptó una vez un nivel que el modelo declarado rechaza, pero no en la repetición; no se cuenta. | No concluyente · Baja | No computa |
+|  | Error del servidor o sin respuesta; no se cuenta. | No concluyente · Baja | No computa |
+| `reasoning_support.applicable` | El perfil no declara un modelo de razonamiento, así que no se envió ningún nivel de esfuerzo. | Info | No computa |
+|  | La base de conocimiento no tiene una referencia de control del razonamiento para este modelo, así que no se envió ningún nivel de esfuerzo. | Info | No computa |
+
+**Advertencias.** El veredicto depende de la lista de niveles de la base de
+conocimiento; si un proveedor añade un nivel a un modelo, parecerá aceptado sin
+soporte hasta que se actualice el perfil. Un relay que elimina el parámetro
+vuelve inverificable, y no sospechoso, cada nivel que debería rechazarse.
 
 ---
 

@@ -191,6 +191,7 @@ det teller ikke for sikkerheten.
 | Reelt kontekstvindu og avkorting | `context_window` | Kontekstvindu | `deep` |
 | Modellidentitet og fingeravtrykk for nedgradering | `model_identity` | Modellidentitet | `standard` |
 | Kvalitets-/nedgraderingsvurdering ved LLM-dommer | `quality_judge` | Modellidentitet | `deep` (bare med `--judge`) |
+| Støtte for resonneringsinnsats | `reasoning_support` | Modellidentitet | `standard` |
 | Verifisering av påståtte egenskaper | `capability` | Påståtte egenskaper | `standard` |
 | Verifisering av multimodale (syn-)egenskaper | `vision` | Påståtte egenskaper | `deep` |
 | Ekte strømming | `streaming` | Ekte strømming | `standard` |
@@ -637,6 +638,45 @@ sammenligningsmodus mot det nøyaktige oppgitte snapshotet.
 **Ikke implementert.** Fingeravtrykk via embedding-avstand (i LLMmap-stil),
 fordelingsbaserte tester med to utvalg og sampling i stort volum for
 sannsynlighetsbasert ruting er forskningsretninger, ikke nåværende kontroller.
+
+### `reasoning_support` — Støtte for resonneringsinnsats
+
+**Slik virker den.** Fra standard og opp, og bare når profilen oppgir en
+resonnerende modell med en `reasoning_control`-blokk i kunnskapsbasen; ellers
+sendes ingenting og ingenting telles. Hvilke innsatsnivåer en modell godtar,
+varierer mellom modeller fra samme leverandør, så dette er identitetsbevis på
+modellnivå. Først sendes en ugyldig kontrollverdi: en 4xx viser at
+innsatsparameteren når et endepunkt som validerer den. Deretter sendes hvert
+kjente nivå (`none` til `max`, pluss ethvert annet nivå i profilen) én gang på
+protokollens innsatssti, uten parametertilpasning og med plass til 1024
+utdatatokens. Et nivå som kunnskapsbasen oppgir, må godtas, et den ikke
+oppgir, må avslås. Et nivå som skal avslås, men godtas, sendes en gang til og
+er bare HIGH når begge kallene godtas og kontrollverdien ble avvist. I
+sammenligningsmodus går nivåene som verken godtas eller avslås som ventet,
+også til referansen, som skiller et relé som forkaster et nivå fra en grense i
+modellen.
+
+| Kontroll | Utfall | Status | Effekt |
+|---|---|---|---|
+| `reasoning_support.control` | Den ugyldige innsatsverdien ble avvist med en 4xx: parameteren når et endepunkt som validerer den; telles ikke. | Info | Telles ikke |
+|  | Den ugyldige innsatsverdien ble godtatt: reléet fjerner parameteren eller validerer den ikke. | Advarsel · Lav | 60 poeng |
+|  | Serverfeil eller ikke noe svar; telles ikke. | Uavklart · Lav | Telles ikke |
+| `reasoning_support.level` (Nivåer for resonneringsinnsats) | Et nivå som kunnskapsbasen oppgir, ble godtatt. | Bestått | 100 poeng |
+|  | Et nivå som kunnskapsbasen ikke oppgir, ble avslått med en 4xx. | Bestått | 100 poeng |
+|  | Et nivå som kunnskapsbasen oppgir, ble avvist med en 4xx, uten referanse å sammenligne med. | Advarsel · Middels | 30 poeng |
+|  | Et nivå som kunnskapsbasen oppgir, ble avvist med en 4xx, mens referansen godtar det. | Ikke bestått · Middels | 15 poeng |
+|  | Et nivå som kunnskapsbasen oppgir, ble også avvist av referansen: en grense i modellen; telles ikke. | Info | Telles ikke |
+|  | Et nivå som den oppgitte modellen avslår, ble godtatt i to kall, mens den ugyldige verdien ble avvist: en annen modell leveres. | Ikke bestått · Høy | 0 poeng |
+|  | Et nivå som kunnskapsbasen ikke oppgir, ble godtatt, men det ble den ugyldige verdien også, så dette beviser ingenting; telles ikke. | Uavklart · Lav | Telles ikke |
+|  | Et nivå som den oppgitte modellen avslår, ble godtatt én gang, men ikke ved gjentakelsen; telles ikke. | Uavklart · Lav | Telles ikke |
+|  | Serverfeil eller ikke noe svar; telles ikke. | Uavklart · Lav | Telles ikke |
+| `reasoning_support.applicable` | Profilen oppgir ikke en resonnerende modell, så ingen innsatsnivå ble sendt. | Info | Telles ikke |
+|  | Kunnskapsbasen har ingen referanse for resonneringskontroll for denne modellen, så ingen innsatsnivå ble sendt. | Info | Telles ikke |
+
+**Forbehold.** Resultatet er bare så godt som kunnskapsbasens nivåliste; en
+leverandør som legger et nivå til en modell, får det til å se godtatt uten
+støtte ut til profilen oppdateres. Et relé som fjerner parameteren, gjør hvert
+nivå som skal avslås, uverifiserbart i stedet for mistenkelig.
 
 ---
 

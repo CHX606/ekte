@@ -189,6 +189,7 @@ rejected). `context_window` never asks the baseline. Outside the core,
 | Real context window & truncation | `context_window` | Context window | `deep` |
 | Model identity & downgrade fingerprinting | `model_identity` | Model identity | `standard` |
 | LLM-judged quality / downgrade assessment | `quality_judge` | Model identity | `deep` (only with `--judge`) |
+| Reasoning effort support | `reasoning_support` | Model identity | `standard` |
 | Capability-claim verification | `capability` | Capability claims | `standard` |
 | Multimodal (vision) capability verification | `vision` | Capability claims | `deep` |
 | Streaming authenticity | `streaming` | Streaming authenticity | `standard` |
@@ -628,6 +629,45 @@ mode against the exact claimed snapshot.
 **Not implemented.** Embedding-distance fingerprinting (LLMmap-style),
 distributional two-sample tests, and high-volume sampling for probabilistic
 routing are research directions, not current checks.
+
+### `reasoning_support` — Reasoning effort support
+
+**How it works.** Standard and up, and only when the profile claims a reasoning
+model with a `reasoning_control` block in the knowledge base; otherwise nothing
+is sent and nothing is scored. Which effort levels a model accepts differs
+between models of the same vendor, so this is model-level identity evidence.
+An invalid control value goes first: a 4xx shows that the effort parameter
+reaches an endpoint that validates it. Then every known level (`none` to
+`max`, plus any other level of the profile) is sent once on the protocol's
+effort path, with no parameter adaptation and room for 1024 output tokens.
+A level the knowledge base lists must be accepted, one it does not list must
+be refused. A refused level that is accepted is sent a second time and is HIGH
+only when both calls are accepted and the control value was rejected. In
+compare mode, the levels that are neither accepted nor refused as expected go
+to the baseline too, which tells a relay that drops a level from a limit of
+the model.
+
+| Check | Outcome | Status | Effect |
+|---|---|---|---|
+| `reasoning_support.control` | The invalid effort value was rejected with a 4xx: the parameter reaches a validating endpoint; not counted. | Info | Not counted |
+|  | The invalid effort value was accepted: the relay strips the parameter or does not validate it. | Warning · Low | 60 pts |
+|  | Server error or no response; not counted. | Inconclusive · Low | Not counted |
+| `reasoning_support.level` (Reasoning effort levels) | A level the knowledge base lists was accepted. | Pass | 100 pts |
+|  | A level the knowledge base does not list was refused with a 4xx. | Pass | 100 pts |
+|  | A level the knowledge base lists was rejected with a 4xx, with no baseline to compare. | Warning · Medium | 30 pts |
+|  | A level the knowledge base lists was rejected with a 4xx, while the baseline accepts it. | Fail · Medium | 15 pts |
+|  | A level the knowledge base lists was rejected by the baseline too: a limit of the model; not counted. | Info | Not counted |
+|  | A level the claimed model refuses was accepted on two calls, while the invalid value was rejected: another model is served. | Fail · High | 0 pts |
+|  | A level the knowledge base does not list was accepted, but so was the invalid value, so this proves nothing; not counted. | Inconclusive · Low | Not counted |
+|  | A level the claimed model refuses was accepted once, but not on the repeat; not counted. | Inconclusive · Low | Not counted |
+|  | Server error or no response; not counted. | Inconclusive · Low | Not counted |
+| `reasoning_support.applicable` | The profile does not claim a reasoning model, so no effort level was sent. | Info | Not counted |
+|  | The knowledge base has no reasoning control reference for this model, so no effort level was sent. | Info | Not counted |
+
+**Caveats.** The verdict is only as good as the knowledge base's effort list;
+a vendor that adds a level to a model makes it look accepted-unsupported until
+the profile is updated. A relay that strips the parameter makes every refused
+level unverifiable rather than suspicious.
 
 ---
 

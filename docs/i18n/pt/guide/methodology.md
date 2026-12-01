@@ -196,6 +196,7 @@ do núcleo, `integrity`, `protocol_request` e `performance` também registam
 | Janela de contexto real e truncagem | `context_window` | Janela de contexto | `deep` |
 | Identidade do modelo e impressão digital de degradação | `model_identity` | Identidade do modelo | `standard` |
 | Avaliação de qualidade / degradação por um LLM juiz | `quality_judge` | Identidade do modelo | `deep` (só com `--judge`) |
+| Suporte ao esforço de raciocínio | `reasoning_support` | Identidade do modelo | `standard` |
 | Verificação das capacidades declaradas | `capability` | Capacidades declaradas | `standard` |
 | Verificação da capacidade multimodal (visão) | `vision` | Capacidades declaradas | `deep` |
 | Autenticidade do streaming | `streaming` | Autenticidade do streaming | `standard` |
@@ -660,6 +661,46 @@ declarado.
 LLMmap), os testes estatísticos de duas amostras e a amostragem em grande volume
 contra o encaminhamento probabilístico são linhas de investigação, não
 verificações atuais.
+
+### `reasoning_support` — Suporte ao esforço de raciocínio
+
+**Como funciona.** A partir de standard, e só quando o perfil declara um
+modelo de raciocínio com um bloco `reasoning_control` na base de conhecimento;
+caso contrário nada é enviado nem pontuado. Os níveis de esforço que um modelo
+aceita diferem entre modelos do mesmo fornecedor, por isso é uma prova de
+identidade ao nível do modelo. Primeiro vai um valor de controlo inválido: um
+4xx mostra que o parâmetro de esforço chega a um endpoint que o valida. Depois
+cada nível conhecido (de `none` a `max`, mais qualquer outro nível do perfil) é
+enviado uma vez no caminho de esforço do protocolo, sem adaptação de
+parâmetros e com espaço para 1024 tokens de saída. Um nível que a base de
+conhecimento lista tem de ser aceite, um que não lista tem de ser recusado. Um
+nível a recusar que é aceite é enviado uma segunda vez, e só é HIGH quando
+ambas as chamadas são aceites e o valor de controlo foi rejeitado. No modo de
+comparação, os níveis nem aceites nem recusados como esperado vão também para
+a referência, que distingue um relay que descarta um nível de um limite do
+modelo.
+
+| Verificação | Resultado | Estado | Efeito |
+|---|---|---|---|
+| `reasoning_support.control` | O valor de esforço inválido foi rejeitado com um 4xx: o parâmetro chega a um endpoint que o valida; não contado. | Info | Não contabilizado |
+|  | O valor de esforço inválido foi aceite: o relay remove o parâmetro ou não o valida. | Aviso · Baixa | 60 pts |
+|  | Erro do servidor ou sem resposta; não contado. | Inconclusivo · Baixa | Não contabilizado |
+| `reasoning_support.level` (Níveis de esforço de raciocínio) | Um nível que a base de conhecimento lista foi aceite. | Aprovado | 100 pts |
+|  | Um nível que a base de conhecimento não lista foi recusado com um 4xx. | Aprovado | 100 pts |
+|  | Um nível que a base de conhecimento lista foi rejeitado com um 4xx, sem referência para comparar. | Aviso · Média | 30 pts |
+|  | Um nível que a base de conhecimento lista foi rejeitado com um 4xx, enquanto a referência o aceita. | Falha · Média | 15 pts |
+|  | Um nível que a base de conhecimento lista também foi rejeitado pela referência: um limite do modelo; não contado. | Info | Não contabilizado |
+|  | Um nível que o modelo declarado recusa foi aceite em duas chamadas, enquanto o valor inválido foi rejeitado: é servido outro modelo. | Falha · Alta | 0 pts |
+|  | Um nível que a base de conhecimento não lista foi aceite, mas o valor inválido também, por isso isto não prova nada; não contado. | Inconclusivo · Baixa | Não contabilizado |
+|  | Um nível que o modelo declarado recusa foi aceite uma vez, mas não na repetição; não contado. | Inconclusivo · Baixa | Não contabilizado |
+|  | Erro do servidor ou sem resposta; não contado. | Inconclusivo · Baixa | Não contabilizado |
+| `reasoning_support.applicable` | O perfil não declara um modelo de raciocínio, por isso nenhum nível de esforço foi enviado. | Info | Não contabilizado |
+|  | A base de conhecimento não tem referência de controlo do raciocínio para este modelo, por isso nenhum nível de esforço foi enviado. | Info | Não contabilizado |
+
+**Ressalvas.** O veredicto vale o que vale a lista de níveis da base de
+conhecimento; um fornecedor que acrescenta um nível a um modelo fá-lo parecer
+aceite sem suporte até o perfil ser atualizado. Um relay que remove o
+parâmetro torna cada nível a recusar inverificável em vez de suspeito.
 
 ---
 

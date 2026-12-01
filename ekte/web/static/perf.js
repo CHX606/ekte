@@ -490,7 +490,7 @@
   var tseq = 0;
   function tbox(caption, head, body, cls) {
     var cap = "zp-tc-" + ++tseq;
-    return '<div class="tscroll zp-tbox" tabindex="0" role="region" aria-labelledby="' + cap + '"><table class="tbl dense zp-table' +
+    return '<div class="tscroll" tabindex="0" role="region" aria-labelledby="' + cap + '"><table class="tbl zp-table' +
       (cls ? " " + cls : "") + '"><caption class="sr-only" id="' + cap + '">' + esc(caption) + "</caption>" + head + "<tbody>" + body + "</tbody></table></div>";
   }
   function unitHTML(u) { return ' <span class="zp-unit">' + esc(u) + "</span>"; }
@@ -595,7 +595,7 @@
       var labels = dataLabels(m);
       return window.EkteTable.html({
         id: cap.replace(/-cap$/, "") + "-t", cap: cap, caption: dataCaption(m), captionHidden: true, bare: true,
-        cls: "dense zp-table zp-small", rows: rows, state: sortState(), sortKey: "perf.sort",
+        cls: "zp-table zp-small", rows: rows, state: sortState(), sortKey: "perf.sort",
         status: function (text) { var st = document.getElementById(cap.replace(/-cap$/, "") + "-st"); if (st) st.textContent = text; },
         cols: DATA_COLS.map(function (c, i) {
           return { key: c.key, num: c.num, first: c.first, label: labels[i][0],
@@ -604,7 +604,7 @@
         }),
       }) + '<p class="sr-only" id="' + cap.replace(/-cap$/, "") + '-st" role="status"></p>';
     }
-    return '<table class="tbl dense zp-table zp-small"><caption class="sr-only" id="' + cap + '">' + esc(dataCaption(m)) + "</caption>" + dataHead(m) + "<tbody>" +
+    return '<table class="tbl zp-table zp-small"><caption class="sr-only" id="' + cap + '">' + esc(dataCaption(m)) + "</caption>" + dataHead(m) + "<tbody>" +
       rows.map(function (r) { return dataRow(r, m); }).join("") + "</tbody></table>";
   }
   function tip(r, m) {
@@ -1507,9 +1507,8 @@
     ".zp-empty{font-size:var(--t-sm);color:var(--zp-faint);padding:18px 0;text-align:center}" +
     ".zp-muted{font-size:var(--t-sm);color:var(--zp-ink2);margin:6px 0;line-height:1.5}" +
     ".zp-h{font-size:var(--t-base);margin:16px 0 6px;color:var(--zp-ink)}" +
-    // the tables are ekte.css's Table (<table class="tbl dense zp-table">,
+    // the tables are ekte.css's Table (<table class="tbl zp-table">,
     // issue 227) in its scroll box (.tscroll, issue 320; numbers: .n)
-    ".zp-tbox{margin:6px 0 10px}" +
     ".zp-table td{white-space:nowrap}" +
     ".zp-table.zp-small{width:auto}" +
     ".zp-unit{color:var(--zp-faint);font-size:var(--t-2xs)}" +
@@ -1518,7 +1517,7 @@
     // (:where keeps this overridable: a page may always show the toggle).
     ".zp-plot{position:relative}" +
     ".zp-data:where(:not(:focus-within):not(:has(>.disclosure[aria-expanded=true]))){position:absolute;left:0;bottom:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}" +
-    ".zp-data>.disclosure{width:auto;padding:0;font-size:var(--t-xs);color:var(--zp-ink2);margin:2px 0 4px}" +
+    ".zp-data>.disclosure{width:auto;padding:0;font-size:var(--t-xs);color:var(--zp-ink2);margin:2px 0 0}" +
     ".zp-data-scroll{max-height:260px;overflow:auto}" +
     ".zp-tip{position:fixed;z-index:50;display:none;pointer-events:none;white-space:pre;background:var(--zp-tip-bg);color:var(--zp-tip-ink);" +
     "font:500 var(--t-xs)/1.45 var(--mono,monospace);padding:7px 9px;border-radius:var(--r-sm);box-shadow:0 8px 24px -10px var(--zp-tip-shadow)}";

@@ -74,6 +74,19 @@ ekte has three eras:
   no longer shows Configure and Scan as done. Screen readers still get one
   named region and a focused heading per view.
 
+### Fixed
+
+- **Tables have the same frame and spacing everywhere** ([#331](https://github.com/mn567250/ekte/issues/331)).
+  Every table in the web UI is now framed, with the same cell padding and the
+  same space around it, taken from the spacing scale: cells 12 px top and
+  bottom and 8 px left and right, with a visible caption lined up with the
+  first column; 16 px between a table and
+  the heading, note, buttons or chart before it; 12 px between a table's
+  filters, its **Columns** choice and the table, and under the toggle that
+  shows it. The **Columns** choice no longer touches the heading or buttons
+  above it, and the compact padding of the Analytics and performance tables
+  is gone.
+
 ## [0.36.0] - 2026-11-24
 
 ekte's verdicts are stricter and harder to fool. An audit review of the

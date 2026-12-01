@@ -98,25 +98,29 @@
   .tdisc { margin-top: 12px; }
   .tdisc .disclosure { padding: 10px 14px; }
   .tdisc .disclosure .zicon { width: 15px; height: 15px; }
-  .tdisc .tbody { padding: 0 2px 6px; }
+  /* the table's frame sits --s-2 inside the box's (issue 331) */
+  .tdisc .tbody { padding: 0 var(--s-2) var(--s-2); }
+  .tdisc .tbody > .dtw:first-child { margin-top: var(--s-3); } /* a toggle and the table it shows */
   .tdisc .tbody[hidden] { display: none; }
   /* the row names stay in view while a wide table scrolls (issue 220) */
   .dt tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--surface); box-shadow: 1px 0 0 var(--line); }
-  /* the tables are ekte.css's Table (<table class="tbl dense dt">, issue 227);
+  /* the tables are ekte.css's Table (<table class="tbl dt">, issue 227);
      what follows is only this page's cells */
-  .dt tbody th { min-width: 12em; max-width: 24em; }
+  /* min-widths in em: the cells' text is --t-sm since issue 331, so these
+     keep the widths the wide tables had and they still fit at 1280 px */
+  .dt tbody th { min-width: 11em; max-width: 24em; }
   .dt td.when { white-space: nowrap; }
   /* column headers wrap between words, so a long label ("Success rate")
      does not make its column wider than its values (issue 220) */
   .dt thead th { white-space: normal; }
   .dt thead .sortb { white-space: normal; text-align: inherit; }
-  .dt td.ser { min-width: 10em; max-width: 18em; color: var(--ink); }
+  .dt td.ser { min-width: 9em; max-width: 18em; color: var(--ink); }
   .dt tr.low > * { color: var(--ink-muted); }
   .dt tr.low td.nt { color: var(--warning); }
   /* forecast rows: an estimate, not a measurement */
   .dt tr.fcrow > * { color: var(--ink-muted); font-style: italic; }
   .note .fcv.good { color: var(--success); font-weight: 600; } .note .fcv.bad { color: var(--danger); font-weight: 600; }
-  .dt td.nt { min-width: 8em; }
+  .dt td.nt { min-width: 7em; }
   .dt .badge { margin-top: 3px; }
   .dt .u { display: block; font-family: var(--mono); font-weight: 400; font-size: var(--t-2xs); color: var(--ink-muted); overflow-wrap: anywhere; }
 
@@ -125,13 +129,11 @@
   .lbctl .seg { flex: 1 1 260px; }
   .lbctl .seg button { padding: 8px 10px; font-size: var(--t-sm); }
   .lbctl label { flex: 1 1 200px; }
-  .lbtab { margin-top: 14px; border: 1px solid var(--line); }
 
   .cov { margin: 12px 0 10px; font-size: var(--t-sm); color: var(--ink-muted); line-height: 1.5; }
 
   /* errors: category legend, breakdown table */
   .legend .sw { margin-top: 0; }
-  .etab, .itab, .btab, .otab { margin-top: 14px; border: 1px solid var(--line); }
   .dt h3 { margin: 0; font: inherit; }
   .subh { margin: 18px 0 0; font-size: var(--t-base); font-weight: 700; color: var(--ink); }
 

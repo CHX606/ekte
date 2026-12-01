@@ -39,6 +39,12 @@ ekte has three eras:
   refuses it; every call now records how many characters of reasoning text came
   back and on which channels. Requests that name no level are sent exactly as
   before.
+- **Test relay: reasoning knobs** ([#342](https://github.com/mn567250/ekte/issues/342),
+  part of [#339](https://github.com/mn567250/ekte/issues/339)). The mock relay
+  used by the test suite can serve a reasoning model (accepted effort levels,
+  reasoning tokens and text per level, simulated thinking time on a virtual
+  clock) and misbehave like a relay that strips, pins or fakes the effort, or
+  that serves a non-reasoning substitute. Developers only; no user-visible change.
 - **A Jobs page for everything that is running** ([#327](https://github.com/mn567250/ekte/issues/327)).
   `/jobs` lists every running and queued audit and monitor run in one list,
   running ones first, each with an Audit or Monitor badge, its progress,

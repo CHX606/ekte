@@ -209,6 +209,23 @@ pytest -n auto               # in parallel, one worker per CPU (pytest-xdist)
   `httpx.MockTransport` with knobs for every divergence ekte hunts for (served
   model, self-identity, context truncation, fake streaming, missing or inflated
   usage, tool calls, JSON mode, …). Every knob defaults to an honest relay.
+- Reasoning (Chat Completions only): by default the mock serves a
+  non-reasoning model and ignores the effort parameter. The knobs
+  `reasoning_efforts` (accepted levels, others get a 400 naming the parameter),
+  `reasoning_default`, `reasoning_effort_param`, `reasoning_tokens_by_effort`
+  (reported in `usage.completion_tokens_details.reasoning_tokens`),
+  `reasoning_visible` (`raw` / `summary` / `none` text in `reasoning_content`),
+  `reasoning_ms_per_token` (simulated thinking time) and the relay tricks
+  `strip_effort`, `pin_effort`, `phantom_reasoning_tokens` and
+  `reasoning_collapse` are listed with an example each in the `MockServer`
+  docstring. `MockServer.for_reasoning(reasoning_control())` builds a model
+  that behaves as a `reasoning_control` block says; `reasoning_profile()`
+  (in `tests/_helpers.py`) is the matching knowledge-base profile. The
+  fixtures `reasoning_server` and `reasoning_audit_context` wire both up.
+- Thinking time is never slept for real: the `virtual_clock` fixture (also
+  used by `reasoning_server`) adds it to the clock the clients measure
+  latency with, per asyncio task, so a "3 s" probe takes milliseconds. Without
+  it the mock sleeps a thousandth of the simulated time.
 - Anthropic and Responses clients have their own tests (`test_anthropic.py`,
   `test_responses.py`); the web server is tested through FastAPI's test client
   (`test_web*.py`), including the local-only protections

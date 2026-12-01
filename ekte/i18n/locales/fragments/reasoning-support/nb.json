@@ -1,0 +1,27 @@
+{
+ "strings": {
+  "Reasoning effort support": "Støtte for resonneringsinnsats",
+  "The invalid effort value was rejected with a 4xx: the parameter reaches a validating endpoint; not counted.": "Den ugyldige innsatsverdien ble avvist med en 4xx: parameteren når et endepunkt som validerer den; telles ikke.",
+  "The invalid effort value was accepted: the relay strips the parameter or does not validate it.": "Den ugyldige innsatsverdien ble godtatt: reléet fjerner parameteren eller validerer den ikke.",
+  "A level the knowledge base lists was accepted.": "Et nivå som kunnskapsbasen oppgir, ble godtatt.",
+  "A level the knowledge base does not list was refused with a 4xx.": "Et nivå som kunnskapsbasen ikke oppgir, ble avslått med en 4xx.",
+  "A level the knowledge base lists was rejected with a 4xx, with no baseline to compare.": "Et nivå som kunnskapsbasen oppgir, ble avvist med en 4xx, uten referanse å sammenligne med.",
+  "A level the knowledge base lists was rejected with a 4xx, while the baseline accepts it.": "Et nivå som kunnskapsbasen oppgir, ble avvist med en 4xx, mens referansen godtar det.",
+  "A level the knowledge base lists was rejected by the baseline too: a limit of the model; not counted.": "Et nivå som kunnskapsbasen oppgir, ble også avvist av referansen: en grense i modellen; telles ikke.",
+  "A level the claimed model refuses was accepted on two calls, while the invalid value was rejected: another model is served.": "Et nivå som den oppgitte modellen avslår, ble godtatt i to kall, mens den ugyldige verdien ble avvist: en annen modell leveres.",
+  "A level the knowledge base does not list was accepted, but so was the invalid value, so this proves nothing; not counted.": "Et nivå som kunnskapsbasen ikke oppgir, ble godtatt, men det ble den ugyldige verdien også, så dette beviser ingenting; telles ikke.",
+  "A level the claimed model refuses was accepted once, but not on the repeat; not counted.": "Et nivå som den oppgitte modellen avslår, ble godtatt én gang, men ikke ved gjentakelsen; telles ikke.",
+  "The profile does not claim a reasoning model, so no effort level was sent.": "Profilen oppgir ikke en resonnerende modell, så ingen innsatsnivå ble sendt.",
+  "The knowledge base has no reasoning control reference for this model, so no effort level was sent.": "Kunnskapsbasen har ingen referanse for resonneringskontroll for denne modellen, så ingen innsatsnivå ble sendt.",
+  "Reasoning effort levels": "Nivåer for resonneringsinnsats",
+  "Effort parameter validated": "Innsatsparameteren validert",
+  "Effort parameter not validated": "Innsatsparameteren ikke validert",
+  "Effort parameter check got no response": "Kontroll av innsatsparameteren fikk ikke svar",
+  "Reasoning not claimed — skipped": "Resonnering ikke oppgitt — hoppet over",
+  "No reasoning reference — skipped": "Ingen resonneringsreferanse — hoppet over",
+  "Effort level {1}": "Innsatsnivå {1}",
+  "A relay that forwards the effort parameter unchanged lets the model validate it; one that strips it hides which model answers.": "Et relé som videresender innsatsparameteren uendret, lar modellen validere den; et som fjerner den, skjuler hvilken modell som svarer.",
+  "The served model accepts an effort level the claimed model refuses: ask the relay which model it serves.": "Den leverte modellen godtar et innsatsnivå som den oppgitte modellen avslår: spør reléet hvilken modell det leverer.",
+  "A conformant relay forwards every effort level the claimed model supports.": "Et konformt relé videresender hvert innsatsnivå den oppgitte modellen støtter."
+ }
+}

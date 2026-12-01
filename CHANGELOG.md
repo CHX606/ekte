@@ -45,6 +45,18 @@ ekte has three eras:
   reasoning tokens and text per level, simulated thinking time on a virtual
   clock) and misbehave like a relay that strips, pins or fakes the effort, or
   that serves a non-reasoning substitute. Developers only; no user-visible change.
+- **Detector `reasoning_support`: which effort levels does the endpoint accept?**
+  ([#343](https://github.com/mn567250/ekte/issues/343), part of
+  [#339](https://github.com/mn567250/ekte/issues/339)). In the `standard` suite
+  and up (Model identity), for a reasoning model whose knowledge-base profile
+  has a `reasoning_control` block: an invalid control value shows whether the
+  effort parameter reaches a validating endpoint, then every effort level is
+  sent and compared with the levels the claimed model accepts. A level the
+  claimed model refuses that is accepted on two calls, behind an endpoint that
+  rejected the invalid value, is HIGH; a relay that strips the parameter is a
+  low warning. Without a reasoning claim or reference nothing is sent and
+  nothing is scored, so existing scores are unchanged. Documented in the
+  methodology in every language.
 - **A Jobs page for everything that is running** ([#327](https://github.com/mn567250/ekte/issues/327)).
   `/jobs` lists every running and queued audit and monitor run in one list,
   running ones first, each with an Audit or Monitor badge, its progress,

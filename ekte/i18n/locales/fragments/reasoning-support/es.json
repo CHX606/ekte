@@ -1,0 +1,27 @@
+{
+ "strings": {
+  "Reasoning effort support": "Compatibilidad con el esfuerzo de razonamiento",
+  "The invalid effort value was rejected with a 4xx: the parameter reaches a validating endpoint; not counted.": "El valor de esfuerzo no válido se rechazó con un 4xx: el parámetro llega a un endpoint que lo valida; no se cuenta.",
+  "The invalid effort value was accepted: the relay strips the parameter or does not validate it.": "El valor de esfuerzo no válido se aceptó: el relay elimina el parámetro o no lo valida.",
+  "A level the knowledge base lists was accepted.": "Se aceptó un nivel que la base de conocimiento incluye.",
+  "A level the knowledge base does not list was refused with a 4xx.": "Se rechazó con un 4xx un nivel que la base de conocimiento no incluye.",
+  "A level the knowledge base lists was rejected with a 4xx, with no baseline to compare.": "Se rechazó con un 4xx un nivel que la base de conocimiento incluye, sin referencia con la que comparar.",
+  "A level the knowledge base lists was rejected with a 4xx, while the baseline accepts it.": "Se rechazó con un 4xx un nivel que la base de conocimiento incluye, mientras que la referencia lo acepta.",
+  "A level the knowledge base lists was rejected by the baseline too: a limit of the model; not counted.": "La referencia también rechazó un nivel que la base de conocimiento incluye: un límite del modelo; no se cuenta.",
+  "A level the claimed model refuses was accepted on two calls, while the invalid value was rejected: another model is served.": "Se aceptó en dos llamadas un nivel que el modelo declarado rechaza, mientras que el valor no válido se rechazó: se sirve otro modelo.",
+  "A level the knowledge base does not list was accepted, but so was the invalid value, so this proves nothing; not counted.": "Se aceptó un nivel que la base de conocimiento no incluye, pero también el valor no válido, así que no prueba nada; no se cuenta.",
+  "A level the claimed model refuses was accepted once, but not on the repeat; not counted.": "Se aceptó una vez un nivel que el modelo declarado rechaza, pero no en la repetición; no se cuenta.",
+  "The profile does not claim a reasoning model, so no effort level was sent.": "El perfil no declara un modelo de razonamiento, así que no se envió ningún nivel de esfuerzo.",
+  "The knowledge base has no reasoning control reference for this model, so no effort level was sent.": "La base de conocimiento no tiene una referencia de control del razonamiento para este modelo, así que no se envió ningún nivel de esfuerzo.",
+  "Reasoning effort levels": "Niveles de esfuerzo de razonamiento",
+  "Effort parameter validated": "Parámetro de esfuerzo validado",
+  "Effort parameter not validated": "Parámetro de esfuerzo no validado",
+  "Effort parameter check got no response": "Comprobación del parámetro de esfuerzo sin respuesta",
+  "Reasoning not claimed — skipped": "Razonamiento no declarado — omitido",
+  "No reasoning reference — skipped": "Sin referencia de razonamiento — omitido",
+  "Effort level {1}": "Nivel de esfuerzo {1}",
+  "A relay that forwards the effort parameter unchanged lets the model validate it; one that strips it hides which model answers.": "Un relay que reenvía el parámetro de esfuerzo sin cambios deja que el modelo lo valide; uno que lo elimina oculta qué modelo responde.",
+  "The served model accepts an effort level the claimed model refuses: ask the relay which model it serves.": "El modelo servido acepta un nivel de esfuerzo que el modelo declarado rechaza: pregunte al relay qué modelo sirve.",
+  "A conformant relay forwards every effort level the claimed model supports.": "Un relay conforme reenvía cada nivel de esfuerzo que el modelo declarado admite."
+ }
+}

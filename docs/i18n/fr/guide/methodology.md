@@ -198,6 +198,7 @@ confiance.
 | Fenêtre de contexte réelle et troncature | `context_window` | Fenêtre de contexte | `deep` |
 | Identité du modèle et empreinte de déclassement | `model_identity` | Identité du modèle | `standard` |
 | Évaluation de qualité / déclassement par un LLM juge | `quality_judge` | Identité du modèle | `deep` (uniquement avec `--judge`) |
+| Prise en charge de l'effort de raisonnement | `reasoning_support` | Identité du modèle | `standard` |
 | Vérification des capacités annoncées | `capability` | Capacités annoncées | `standard` |
 | Vérification de la capacité multimodale (vision) | `vision` | Capacités annoncées | `deep` |
 | Authenticité du streaming | `streaming` | Authenticité du streaming | `standard` |
@@ -676,6 +677,47 @@ exige le mode comparaison contre l'instantané exact annoncé.
 tests statistiques à deux échantillons et l'échantillonnage massif contre le
 routage probabiliste sont des pistes de recherche, pas des vérifications
 actuelles.
+
+### `reasoning_support` — Prise en charge de l'effort de raisonnement
+
+**Fonctionnement.** À partir de standard, et seulement quand le profil
+annonce un modèle de raisonnement avec un bloc `reasoning_control` dans la base
+de connaissances ; sinon rien n'est envoyé ni noté. Les niveaux d'effort
+qu'accepte un modèle diffèrent entre modèles d'un même fournisseur : c'est donc
+une preuve d'identité au niveau du modèle. Une valeur de contrôle invalide part
+d'abord : un 4xx montre que le paramètre d'effort atteint un point d'accès qui
+le valide. Puis chaque niveau connu (de `none` à `max`, plus tout autre niveau
+du profil) est envoyé une fois sur le chemin d'effort du protocole, sans
+adaptation des paramètres et avec de la place pour 1024 tokens de sortie. Un
+niveau que la base de connaissances liste doit être accepté, un niveau qu'elle
+ne liste pas doit être refusé. Un niveau à refuser qui est accepté est envoyé
+une seconde fois, et n'est HIGH que si les deux appels sont acceptés et que la
+valeur de contrôle a été rejetée. En mode comparaison, les niveaux ni acceptés
+ni refusés comme prévu partent aussi vers la référence, ce qui distingue un
+relais qui écarte un niveau d'une limite du modèle.
+
+| Contrôle | Résultat | Statut | Effet |
+|---|---|---|---|
+| `reasoning_support.control` | La valeur d'effort invalide a été rejetée avec un 4xx : le paramètre atteint un point d'accès qui le valide ; non compté. | Info | Non compté |
+|  | La valeur d'effort invalide a été acceptée : le relais supprime le paramètre ou ne le valide pas. | Avertissement · Faible | 60 pts |
+|  | Erreur serveur ou pas de réponse ; non compté. | Non concluant · Faible | Non compté |
+| `reasoning_support.level` (Niveaux d'effort de raisonnement) | Un niveau que la base de connaissances liste a été accepté. | Réussi | 100 pts |
+|  | Un niveau que la base de connaissances ne liste pas a été refusé avec un 4xx. | Réussi | 100 pts |
+|  | Un niveau que la base de connaissances liste a été rejeté avec un 4xx, sans référence pour comparer. | Avertissement · Moyenne | 30 pts |
+|  | Un niveau que la base de connaissances liste a été rejeté avec un 4xx, alors que la référence l'accepte. | Échec · Moyenne | 15 pts |
+|  | Un niveau que la base de connaissances liste a aussi été rejeté par la référence : une limite du modèle ; non compté. | Info | Non compté |
+|  | Un niveau que le modèle annoncé refuse a été accepté sur deux appels, alors que la valeur invalide a été rejetée : un autre modèle est servi. | Échec · Élevée | 0 pts |
+|  | Un niveau que la base de connaissances ne liste pas a été accepté, mais la valeur invalide aussi, donc cela ne prouve rien ; non compté. | Non concluant · Faible | Non compté |
+|  | Un niveau que le modèle annoncé refuse a été accepté une fois, mais pas à la répétition ; non compté. | Non concluant · Faible | Non compté |
+|  | Erreur serveur ou pas de réponse ; non compté. | Non concluant · Faible | Non compté |
+| `reasoning_support.applicable` | Le profil n'annonce pas de modèle de raisonnement, aucun niveau d'effort n'a donc été envoyé. | Info | Non compté |
+|  | La base de connaissances n'a pas de référence de contrôle du raisonnement pour ce modèle, aucun niveau d'effort n'a donc été envoyé. | Info | Non compté |
+
+**Mises en garde.** Le verdict vaut ce que vaut la liste de niveaux de la
+base de connaissances ; un fournisseur qui ajoute un niveau à un modèle le fait
+paraître accepté sans prise en charge jusqu'à la mise à jour du profil. Un
+relais qui supprime le paramètre rend chaque niveau à refuser invérifiable
+plutôt que suspect.
 
 ---
 

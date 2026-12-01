@@ -924,6 +924,18 @@
   "model_identity.model_specific": [
    "Modelo concreto não verificado",
    "As respostas são coerentes com o fornecedor ({vendor}), mas nenhuma verificação distingue {model} dos seus outros modelos; o modelo concreto não foi verificado."
+  ],
+  "reasoning_support.control": [
+   "Validação do parâmetro de esforço",
+   "Valor de esforço inválido {value}: HTTP {status_code}."
+  ],
+  "reasoning_support.level.*": [
+   "Nível de esforço {level}",
+   "{level}: {outcome}"
+  ],
+  "reasoning_support.applicable": [
+   "Suporte ao esforço de raciocínio não aplicável",
+   "Nenhum nível de esforço enviado; a verificação não é pontuada."
   ]
  }
 }

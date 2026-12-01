@@ -202,6 +202,7 @@ für die Konfidenz.
 | Echtes Kontextfenster & Kürzung | `context_window` | Kontextfenster | `deep` |
 | Modellidentität & Herabstufungs-Fingerprinting | `model_identity` | Modellidentität | `standard` |
 | Qualitäts-/Herabstufungsbewertung durch ein LLM | `quality_judge` | Modellidentität | `deep` (nur mit `--judge`) |
+| Unterstützung des Reasoning-Aufwands | `reasoning_support` | Modellidentität | `standard` |
 | Prüfung der angegebenen Fähigkeiten | `capability` | Angegebene Fähigkeiten | `standard` |
 | Prüfung der multimodalen Fähigkeit (Vision) | `vision` | Angegebene Fähigkeiten | `deep` |
 | Echtheit des Streamings | `streaming` | Echtheit des Streamings | `standard` |
@@ -677,6 +678,47 @@ Vergleichsmodus gegen genau den angegebenen Snapshot.
 **Nicht implementiert.** Fingerprinting über Embedding-Abstände (LLMmap-Stil),
 verteilungsbasierte Zwei-Stichproben-Tests und Stichproben in großer Zahl gegen
 probabilistisches Routing sind Forschungsrichtungen, keine aktuellen Prüfungen.
+
+### `reasoning_support` — Unterstützung des Reasoning-Aufwands
+
+**Vorgehen.** Ab standard und nur, wenn das Profil ein Reasoning-Modell mit
+einem `reasoning_control`-Block in der Wissensbasis angibt; sonst wird nichts
+gesendet und nichts gewertet. Welche Aufwandsstufen ein Modell akzeptiert,
+unterscheidet sich zwischen Modellen desselben Anbieters, daher ist dies ein
+Identitätsbeleg auf Modellebene. Zuerst geht ein ungültiger Kontrollwert raus:
+Ein 4xx zeigt, dass der Aufwandsparameter einen validierenden Endpunkt
+erreicht. Dann wird jede bekannte Stufe (`none` bis `max`, dazu jede weitere
+Stufe des Profils) einmal auf dem Aufwandspfad des Protokolls gesendet, ohne
+Parameteranpassung und mit Platz für 1024 Ausgabe-Token. Eine Stufe, die die
+Wissensbasis nennt, muss akzeptiert werden, eine nicht genannte abgewiesen.
+Wird eine abzuweisende Stufe akzeptiert, wird sie ein zweites Mal gesendet und
+ist nur HIGH, wenn beide Anfragen akzeptiert wurden und der Kontrollwert
+abgelehnt wurde. Im Vergleichsmodus gehen die Stufen, die weder wie erwartet
+akzeptiert noch abgewiesen wurden, auch an die Baseline; so lässt sich ein
+Relay, das eine Stufe verwirft, von einer Grenze des Modells unterscheiden.
+
+| Prüfung | Ergebnis | Status | Wirkung |
+|---|---|---|---|
+| `reasoning_support.control` | Der ungültige Aufwandswert wurde mit 4xx abgelehnt: Der Parameter erreicht einen validierenden Endpunkt; nicht gewertet. | Info | Nicht gewertet |
+|  | Der ungültige Aufwandswert wurde akzeptiert: Das Relay entfernt den Parameter oder validiert ihn nicht. | Warnung · Niedrig | 60 Pkt. |
+|  | Serverfehler oder keine Antwort; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+| `reasoning_support.level` (Reasoning-Aufwandsstufen) | Eine Stufe, die die Wissensbasis nennt, wurde akzeptiert. | Bestanden | 100 Pkt. |
+|  | Eine Stufe, die die Wissensbasis nicht nennt, wurde mit 4xx abgewiesen. | Bestanden | 100 Pkt. |
+|  | Eine Stufe, die die Wissensbasis nennt, wurde mit 4xx abgelehnt, ohne Baseline zum Vergleich. | Warnung · Mittel | 30 Pkt. |
+|  | Eine Stufe, die die Wissensbasis nennt, wurde mit 4xx abgelehnt, während die Baseline sie akzeptiert. | Fehlgeschlagen · Mittel | 15 Pkt. |
+|  | Eine Stufe, die die Wissensbasis nennt, wurde auch von der Baseline abgelehnt: eine Grenze des Modells; nicht gewertet. | Info | Nicht gewertet |
+|  | Eine Stufe, die das angegebene Modell abweist, wurde bei zwei Anfragen akzeptiert, während der ungültige Wert abgelehnt wurde: Ein anderes Modell wird ausgeliefert. | Fehlgeschlagen · Hoch | 0 Pkt. |
+|  | Eine Stufe, die die Wissensbasis nicht nennt, wurde akzeptiert, der ungültige Wert aber auch, daher beweist das nichts; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+|  | Eine Stufe, die das angegebene Modell abweist, wurde einmal akzeptiert, bei der Wiederholung aber nicht; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+|  | Serverfehler oder keine Antwort; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+| `reasoning_support.applicable` | Das Profil gibt kein Reasoning-Modell an, daher wurde keine Aufwandsstufe gesendet. | Info | Nicht gewertet |
+|  | Die Wissensbasis hat für dieses Modell keine Referenz zur Reasoning-Steuerung, daher wurde keine Aufwandsstufe gesendet. | Info | Nicht gewertet |
+
+**Einschränkungen.** Das Ergebnis ist nur so gut wie die Stufenliste der
+Wissensbasis; fügt ein Anbieter einem Modell eine Stufe hinzu, sieht sie bis
+zur Aktualisierung des Profils wie eine akzeptierte, nicht unterstützte Stufe
+aus. Ein Relay, das den Parameter entfernt, macht jede abzuweisende Stufe
+unüberprüfbar statt verdächtig.
 
 ---
 

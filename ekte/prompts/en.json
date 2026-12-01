@@ -144,6 +144,7 @@
   "protocol.stop": "Print exactly: alpha STOP beta",
   "protocol_response.probe": "Reply with exactly: The quick brown fox",
   "protocol_request.probe": "Reply with the single word: ok",
+  "reasoning_support.probe": "Request {{nonce}}. Reply with the single word: OK",
   "protocol_request.system": [
    {
     "role": "system",

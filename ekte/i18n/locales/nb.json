@@ -924,6 +924,18 @@
   "model_identity.model_specific": [
    "Konkret modell ikke verifisert",
    "Svarene stemmer med leverandøren ({vendor}), men ingen kontroll skiller {model} fra leverandørens andre modeller; den konkrete modellen ble ikke verifisert."
+  ],
+  "reasoning_support.control": [
+   "Validering av innsatsparameteren",
+   "Ugyldig innsatsverdi {value}: HTTP {status_code}."
+  ],
+  "reasoning_support.level.*": [
+   "Innsatsnivå {level}",
+   "{level}: {outcome}"
+  ],
+  "reasoning_support.applicable": [
+   "Støtte for resonneringsinnsats gjelder ikke",
+   "Ingen innsatsnivå ble sendt; kontrollen telles ikke."
   ]
  }
 }

@@ -322,5 +322,9 @@ def test_an_evidence_file_recorded_before_the_reasoning_fields_replays(tmp_path)
     r = after["rescored_from"]
     assert r["missing"] == {} and r["unused"] == 0
     assert r["replayed"] == before["evidence"]["exchanges"]
-    assert _scores(after) == _scores(before)
+    scores, old = _scores(after), _scores(before)
+    # Detectors added since the recording send nothing for this non-reasoning
+    # model and are not scored (reasoning_support, #343).
+    assert {k: v for k, v in scores.items() if k not in old} == {"reasoning_support": ("info", None)}
+    assert {k: v for k, v in scores.items() if k in old} == old
     assert after["verdict"]["overall_score"] == before["verdict"]["overall_score"]

@@ -20,6 +20,7 @@
   "Reasoning token billing not assessed": "Fakturering av resonneringstokener ikke vurdert",
   "Ask the relay to pass the reasoning effort through unchanged: higher effort is sold but not delivered.": "Be reléet sende resonneringsinnsatsen uendret videre: høyere innsats selges, men leveres ikke.",
   "The same model scales on the baseline: the relay drops or pins the reasoning effort.": "Samme modell skalerer på referansen: reléet fjerner eller låser resonneringsinnsatsen.",
-  "Compare the billed reasoning tokens with the provider's own usage: the relay may pad them.": "Sammenlign de fakturerte resonneringstokenene med bruken hos leverandøren selv: reléet kan blåse dem opp."
+  "Compare the billed reasoning tokens with the provider's own usage: the relay may pad them.": "Sammenlign de fakturerte resonneringstokenene med bruken hos leverandøren selv: reléet kan blåse dem opp.",
+  "The knowledge base lists one effort level for this model, so there is nothing to compare: add its other levels if it has them.": "Kunnskapsbasen oppgir bare ett innsatsnivå for denne modellen, så det er ingenting å sammenligne: legg til de andre nivåene hvis den har dem."
  }
 }

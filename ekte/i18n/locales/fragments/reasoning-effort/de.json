@@ -20,6 +20,7 @@
   "Reasoning token billing not assessed": "Abrechnung der Reasoning-Tokens nicht beurteilt",
   "Ask the relay to pass the reasoning effort through unchanged: higher effort is sold but not delivered.": "Bitten Sie das Relay, den Reasoning-Aufwand unverändert durchzureichen: Höherer Aufwand wird verkauft, aber nicht geliefert.",
   "The same model scales on the baseline: the relay drops or pins the reasoning effort.": "Dasselbe Modell skaliert auf der Baseline: Das Relay entfernt den Reasoning-Aufwand oder setzt ihn fest.",
-  "Compare the billed reasoning tokens with the provider's own usage: the relay may pad them.": "Vergleichen Sie die abgerechneten Reasoning-Tokens mit der Nutzung beim Anbieter selbst: Das Relay bläht sie möglicherweise auf."
+  "Compare the billed reasoning tokens with the provider's own usage: the relay may pad them.": "Vergleichen Sie die abgerechneten Reasoning-Tokens mit der Nutzung beim Anbieter selbst: Das Relay bläht sie möglicherweise auf.",
+  "The knowledge base lists one effort level for this model, so there is nothing to compare: add its other levels if it has them.": "Die Wissensbasis nennt für dieses Modell nur eine Aufwandsstufe, daher gibt es nichts zu vergleichen: Ergänzen Sie seine weiteren Stufen, falls es welche hat."
  }
 }

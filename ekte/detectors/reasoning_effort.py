@@ -23,6 +23,7 @@ from typing import Any
 
 from ekte.clients import detect_api
 from ekte.context import AuditContext
+from ekte.detectors import advice
 from ekte.detectors.base import Detector, register
 from ekte.detectors.reasoning_probe import (
     BILLING_MIN_DELTA,
@@ -105,8 +106,17 @@ _RECOMMENDATIONS = {
                "relay may pad them.",
 }
 
+_SINGLE_LEVEL = ("The knowledge base lists one effort level for this model, so there is "
+                 "nothing to compare: add its other levels if it has them.")
+
 SAMPLES = 2  # per level
 _OUTPUT_LIMIT = 8192  # room to think: no level is cut off before it answers
+
+
+def _advise(key: str, failed: CompletionOutcome | None) -> str | None:
+    if key == "not_assessed" and failed is not None:
+        return advice.failure_advice(failed)
+    return _RECOMMENDATIONS.get(key)
 
 
 def _round(o: float | None, digits: int = 1) -> float | None:
@@ -219,13 +229,13 @@ class ReasoningEffortDetector(Detector):
             single = {**common, "outcome": "not_assessed", "reason": "single_level"}
             result.findings.append(SCALE.finding(
                 EFFECT, "not_assessed", calls=[], title=_EFFECT_TITLES["not_assessed"],
-                subject=top, evidence=single,
+                subject=top, evidence=single, recommendation=_SINGLE_LEVEL,
                 summary=f"Only one effort level ({top}): "
                         f"{SCALE.get(EFFECT, 'not_assessed').label}",
             ))
             result.findings.append(SCALE.finding(
                 BILLING, "not_assessed", calls=[], title=_BILLING_TITLES["not_assessed"],
-                evidence=single,
+                evidence=single, recommendation=_SINGLE_LEVEL,
                 summary=f"Only one effort level ({top}): "
                         f"{SCALE.get(BILLING, 'not_assessed').label}",
             ))
@@ -269,6 +279,7 @@ class ReasoningEffortDetector(Detector):
             reported=deltas["reported"], ceiling=ceiling,
         )
         per_level = [stats[lv] for lv in levels]
+        failed = next((o for o in all_calls if not o.ok), None)
         effect_ev: dict[str, Any] = {**common, "outcome": effect, **metrics,
                                      "per_level": per_level}
         if base_ev is not None:
@@ -276,14 +287,14 @@ class ReasoningEffortDetector(Detector):
         result.findings.append(SCALE.finding(
             EFFECT, effect, calls=all_calls, title=_EFFECT_TITLES[effect], subject=top,
             summary=f"{top} vs {lowest}: {SCALE.get(EFFECT, effect).label}",
-            evidence=effect_ev, recommendation=_RECOMMENDATIONS.get(effect),
+            evidence=effect_ev, recommendation=_advise(effect, failed),
         ))
         result.findings.append(SCALE.finding(
             BILLING, billing, calls=all_calls, title=_BILLING_TITLES[billing],
             summary=f"{top} vs {lowest}: {SCALE.get(BILLING, billing).label}",
             evidence={**common, "outcome": billing, **deltas,
                       "ceiling_tps": round(ceiling, 1), "ceiling_source": source},
-            recommendation=_RECOMMENDATIONS.get(billing),
+            recommendation=_advise(billing, failed),
         ))
         result.evidence.update({
             **common,

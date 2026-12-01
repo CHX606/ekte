@@ -20,6 +20,7 @@
   "Reasoning token billing not assessed": "Facturación de tokens de razonamiento no evaluada",
   "Ask the relay to pass the reasoning effort through unchanged: higher effort is sold but not delivered.": "Pida al relay que transmita el esfuerzo de razonamiento sin cambios: se vende un esfuerzo mayor pero no se entrega.",
   "The same model scales on the baseline: the relay drops or pins the reasoning effort.": "El mismo modelo escala en la referencia: el relay elimina o fija el esfuerzo de razonamiento.",
-  "Compare the billed reasoning tokens with the provider's own usage: the relay may pad them.": "Compare los tokens de razonamiento facturados con el uso en el propio proveedor: el relay puede inflarlos."
+  "Compare the billed reasoning tokens with the provider's own usage: the relay may pad them.": "Compare los tokens de razonamiento facturados con el uso en el propio proveedor: el relay puede inflarlos.",
+  "The knowledge base lists one effort level for this model, so there is nothing to compare: add its other levels if it has them.": "La base de conocimiento solo lista un nivel de esfuerzo para este modelo, así que no hay nada que comparar: añada sus otros niveles si los tiene."
  }
 }

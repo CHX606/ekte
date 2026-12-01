@@ -20,6 +20,7 @@
   "Reasoning token billing not assessed": "Reasoning token billing not assessed",
   "Ask the relay to pass the reasoning effort through unchanged: higher effort is sold but not delivered.": "Ask the relay to pass the reasoning effort through unchanged: higher effort is sold but not delivered.",
   "The same model scales on the baseline: the relay drops or pins the reasoning effort.": "The same model scales on the baseline: the relay drops or pins the reasoning effort.",
-  "Compare the billed reasoning tokens with the provider's own usage: the relay may pad them.": "Compare the billed reasoning tokens with the provider's own usage: the relay may pad them."
+  "Compare the billed reasoning tokens with the provider's own usage: the relay may pad them.": "Compare the billed reasoning tokens with the provider's own usage: the relay may pad them.",
+  "The knowledge base lists one effort level for this model, so there is nothing to compare: add its other levels if it has them.": "The knowledge base lists one effort level for this model, so there is nothing to compare: add its other levels if it has them."
  }
 }

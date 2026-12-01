@@ -399,6 +399,7 @@ async def test_failed_samples_leave_it_not_assessed(reasoning_audit_context, rea
     result = await _run(reasoning_audit_context)
     assert _keys(result) == ("not_assessed", "not_assessed")
     assert result.status == Status.INCONCLUSIVE and result.score is None
+    assert all(f.recommendation for f in result.findings)  # what to change
 
 
 async def test_a_single_level_sends_nothing(reasoning_audit_context, reasoning_server):
@@ -409,6 +410,7 @@ async def test_a_single_level_sends_nothing(reasoning_audit_context, reasoning_s
         result = await _run(ctx)
         assert _keys(result) == ("not_assessed", "not_assessed")
         assert _finding(result, EFFECT).evidence["reason"] == "single_level"
+        assert all(f.recommendation for f in result.findings)
         assert reasoning_server.requests == []
         assert result.evidence["calls"] == 0
 

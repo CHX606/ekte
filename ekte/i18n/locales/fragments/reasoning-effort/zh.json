@@ -20,6 +20,7 @@
   "Reasoning token billing not assessed": "推理 token 计费未评估",
   "Ask the relay to pass the reasoning effort through unchanged: higher effort is sold but not delivered.": "请要求中转站原样传递推理强度：更高的推理强度被出售却未交付。",
   "The same model scales on the baseline: the relay drops or pins the reasoning effort.": "同一模型在基线上随推理强度增加：中转站丢弃或固定了推理强度。",
-  "Compare the billed reasoning tokens with the provider's own usage: the relay may pad them.": "请将计费的推理 token 与服务商自身的用量对比：中转站可能虚增了它们。"
+  "Compare the billed reasoning tokens with the provider's own usage: the relay may pad them.": "请将计费的推理 token 与服务商自身的用量对比：中转站可能虚增了它们。",
+  "The knowledge base lists one effort level for this model, so there is nothing to compare: add its other levels if it has them.": "知识库只列出了该模型的一个推理强度档位，因此无从比较：如果它还有其他档位，请补充。"
  }
 }

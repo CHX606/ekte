@@ -1,0 +1,24 @@
+{
+ "strings": {
+  "Reasoning channel": "Canal de raciocínio",
+  "The claimed reasoning model shows a reasoning signal at high effort.": "O modelo de raciocínio declarado mostra um sinal de raciocínio com esforço alto.",
+  "No reasoning signal in either sample at high effort: a non-reasoning model is served.": "Nenhum sinal de raciocínio em nenhuma das duas amostras com esforço alto: um modelo sem raciocínio é servido.",
+  "A sample failed, or the baseline shows no reasoning either; not counted.": "Uma amostra falhou, ou a referência também não mostra raciocínio; não contabilizado.",
+  "Reasoning text is returned or withheld as the claimed model's native API does.": "O texto de raciocínio é devolvido ou omitido como faz a API nativa do modelo declarado.",
+  "Reasoning text was returned where the claimed model's native API returns none: another model is served.": "Foi devolvido texto de raciocínio onde a API nativa do modelo declarado não devolve nenhum: outro modelo é servido.",
+  "Reasoning text was expected but missing: a relay or protocol translation may drop it.": "Era esperado texto de raciocínio, mas falta: um relay ou uma tradução de protocolo pode removê-lo.",
+  "No reasoning was confirmed, so its shape was not judged; not counted.": "Nenhum raciocínio foi confirmado, por isso a sua forma não foi avaliada; não contabilizado.",
+  "The profile does not claim a reasoning model, so no reasoning probe was sent.": "O perfil não declara um modelo de raciocínio, por isso nenhuma sonda de raciocínio foi enviada.",
+  "The knowledge base has no reasoning control reference for this model, so no reasoning probe was sent.": "A base de conhecimento não tem referência de controlo do raciocínio para este modelo, por isso nenhuma sonda de raciocínio foi enviada.",
+  "Reasoning present": "Raciocínio presente",
+  "No reasoning at high effort": "Sem raciocínio com esforço alto",
+  "Reasoning presence not assessed": "Presença de raciocínio não avaliada",
+  "Reasoning output as expected": "Saída de raciocínio como esperado",
+  "Unexpected reasoning text": "Texto de raciocínio inesperado",
+  "Reasoning text missing": "Texto de raciocínio em falta",
+  "Reasoning output not assessed": "Saída de raciocínio não avaliada",
+  "A claimed reasoning model that never reasons at high effort is a substitute: ask the relay which model it serves.": "Um modelo de raciocínio declarado que nunca raciocina com esforço alto é um substituto: pergunte ao relay que modelo serve.",
+  "The claimed model's native API returns no reasoning text: ask the relay which model it serves.": "A API nativa do modelo declarado não devolve texto de raciocínio: pergunte ao relay que modelo serve.",
+  "A relay that passes the reasoning output through lets you see what the model thought.": "Um relay que deixa passar a saída de raciocínio permite ver o que o modelo pensou."
+ }
+}

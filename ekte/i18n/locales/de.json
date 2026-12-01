@@ -936,6 +936,18 @@
   "reasoning_support.applicable": [
    "Unterstützung des Reasoning-Aufwands nicht anwendbar",
    "Keine Aufwandsstufe gesendet; die Prüfung wird nicht gewertet."
+  ],
+  "reasoning_channel.presence": [
+   "Reasoning-Präsenz",
+   "Aufwand {level}: {outcome}."
+  ],
+  "reasoning_channel.shape": [
+   "Form der Reasoning-Ausgabe",
+   "Erwarteter Reasoning-Text: {visible}; Ergebnis {outcome}."
+  ],
+  "reasoning_channel.applicable": [
+   "Reasoning-Kanal nicht anwendbar",
+   "Keine Reasoning-Probe gesendet; die Prüfung wird nicht gewertet."
   ]
  }
 }

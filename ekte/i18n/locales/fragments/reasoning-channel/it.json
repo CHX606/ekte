@@ -1,0 +1,24 @@
+{
+ "strings": {
+  "Reasoning channel": "Canale di ragionamento",
+  "The claimed reasoning model shows a reasoning signal at high effort.": "Il modello di ragionamento dichiarato mostra un segnale di ragionamento con sforzo alto.",
+  "No reasoning signal in either sample at high effort: a non-reasoning model is served.": "Nessun segnale di ragionamento in nessuno dei due campioni con sforzo alto: viene servito un modello senza ragionamento.",
+  "A sample failed, or the baseline shows no reasoning either; not counted.": "Un campione è fallito, oppure anche il riferimento non mostra ragionamento; non conteggiato.",
+  "Reasoning text is returned or withheld as the claimed model's native API does.": "Il testo di ragionamento viene restituito o trattenuto come fa l'API nativa del modello dichiarato.",
+  "Reasoning text was returned where the claimed model's native API returns none: another model is served.": "È stato restituito testo di ragionamento dove l'API nativa del modello dichiarato non ne restituisce: viene servito un altro modello.",
+  "Reasoning text was expected but missing: a relay or protocol translation may drop it.": "Era atteso testo di ragionamento, ma manca: un relay o una traduzione di protocollo potrebbe rimuoverlo.",
+  "No reasoning was confirmed, so its shape was not judged; not counted.": "Nessun ragionamento confermato, quindi la sua forma non è stata valutata; non conteggiato.",
+  "The profile does not claim a reasoning model, so no reasoning probe was sent.": "Il profilo non dichiara un modello di ragionamento, quindi non è stata inviata alcuna sonda di ragionamento.",
+  "The knowledge base has no reasoning control reference for this model, so no reasoning probe was sent.": "La base di conoscenza non ha un riferimento di controllo del ragionamento per questo modello, quindi non è stata inviata alcuna sonda di ragionamento.",
+  "Reasoning present": "Ragionamento presente",
+  "No reasoning at high effort": "Nessun ragionamento con sforzo alto",
+  "Reasoning presence not assessed": "Presenza del ragionamento non valutata",
+  "Reasoning output as expected": "Output di ragionamento come previsto",
+  "Unexpected reasoning text": "Testo di ragionamento inatteso",
+  "Reasoning text missing": "Testo di ragionamento mancante",
+  "Reasoning output not assessed": "Output di ragionamento non valutato",
+  "A claimed reasoning model that never reasons at high effort is a substitute: ask the relay which model it serves.": "Un modello di ragionamento dichiarato che non ragiona mai con sforzo alto è un sostituto: chiedete al relay quale modello serve.",
+  "The claimed model's native API returns no reasoning text: ask the relay which model it serves.": "L'API nativa del modello dichiarato non restituisce testo di ragionamento: chiedete al relay quale modello serve.",
+  "A relay that passes the reasoning output through lets you see what the model thought.": "Un relay che lascia passare l'output di ragionamento vi permette di vedere cosa ha pensato il modello."
+ }
+}

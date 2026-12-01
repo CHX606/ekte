@@ -19,25 +19,9 @@
   /* ---------- page: audit (tokens only; light + dark) ---------- */
   [tabindex="-1"]:focus { outline: none; }
 
-  /* the audit card: steps, form, scan and report in one card (running and
-     queued audits are listed on the Jobs page, issue 327) */
-
-  /* stepper: a progress line, not a tab bar (issue 225): numbered steps
-     joined by a hairline, the current one in ink with a primary number */
-  .steps { display: flex; align-items: center; gap: 10px; list-style: none; padding: 0; margin: 0; flex-wrap: wrap; }
-  .steps li {
-    display: inline-flex; align-items: center; gap: 7px; font-size: var(--t-sm); font-weight: 600; color: var(--ink-muted);
-  }
-  .steps li + li::before { content: ""; width: 22px; height: 1px; background: var(--line); margin-right: 3px; }
-  .steps .n {
-    width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: var(--t-2xs); font-weight: 700;
-    background: var(--sunken); color: var(--ink-muted); border: 1px solid var(--line);
-  }
-  .steps li[aria-current="step"] { color: var(--ink); }
-  .steps li[aria-current="step"] .n { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
-  .steps li.done { color: var(--ink-muted); }
-  .steps li.done .n { background: var(--success-tint); color: var(--success); border-color: transparent; }
-  .steps .n .zicon { width: 11px; height: 11px; }
+  /* the audit card: form, scan and report in one card, no stepper (each view
+     says where you are, issue 329; running and queued audits are listed on
+     the Jobs page, issue 327) */
 
   /* form (inside the tab card: no second frame) */
   /* the audit form is the page's one task: its fields are the large size */
@@ -191,12 +175,6 @@
     <div class="znote" id="note" hidden></div>
 
     <div class="card card-pad audit-card">
-    <ol class="steps" aria-label="Audit progress" data-en-aria-label="Audit progress">
-      <li id="st-1" aria-current="step"><span class="n" aria-hidden="true">1</span><span data-en="Configure">Configure</span></li>
-      <li id="st-2"><span class="n" aria-hidden="true">2</span><span data-en="Scan">Scan</span></li>
-      <li id="st-3"><span class="n" aria-hidden="true">3</span><span data-en="Report">Report</span></li>
-    </ol>
-
     <!-- STEP 1: form -->
     <section class="view show" id="v1" aria-labelledby="h-config">
       <h2 class="sr-only" id="h-config" tabindex="-1" data-en="Configure">Configure</h2>
@@ -541,17 +519,10 @@
     paintNote();
   });
 
-  // ---------- views + stepper ----------
+  // ---------- views ----------
   function go(n) {
     $$(".view").forEach(function (v) { v.classList.remove("show"); });
     $("#v" + n).classList.add("show");
-    for (var i = 1; i <= 3; i++) {
-      var li = $("#st-" + i);
-      if (i === n) li.setAttribute("aria-current", "step");
-      else li.removeAttribute("aria-current");
-      li.classList.toggle("done", i < n);
-      li.querySelector(".n").innerHTML = i < n ? ico("check") : String(i);
-    }
     window.scrollTo({ top: 0, behavior: reduceMotion() ? "auto" : "smooth" });
     // move focus into the new view (the old one is now display:none)
     (n === 1 ? $("#h-config") : n === 2 ? $("#h-scan") : $("#report")).focus({ preventScroll: true });

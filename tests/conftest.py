@@ -18,7 +18,15 @@ from ekte.config import AuditOptions
 from ekte.context import AuditContext
 from ekte.knowledge import load_knowledge_base
 from ekte.models import TargetConfig
-from tests._helpers import BASE_URL, DEFAULT_MODEL, MockServer  # noqa: F401
+from tests._helpers import (  # noqa: F401
+    BASE_URL,
+    DEFAULT_MODEL,
+    REASONING_MODEL,
+    MockServer,
+    install_virtual_clock,
+    reasoning_control,
+    reasoning_profile,
+)
 
 # per-step results of the a11y suite (EKTE_A11Y_RESULTS); registered here so
 # the pytest-xdist controller loads it too
@@ -32,6 +40,49 @@ pytest_plugins = ["tests.a11y.results"]
 def mock_server() -> MockServer:
     """An honest mock relay; mutate its knobs in the test to inject a scenario."""
     return MockServer()
+
+
+@pytest.fixture
+def virtual_clock(monkeypatch) -> None:
+    """MockServer thinking time moves the clients' clock instead of sleeping
+    (see ``tests._helpers.install_virtual_clock``)."""
+    install_virtual_clock(monkeypatch)
+
+
+@pytest.fixture
+def reasoning_server(virtual_clock) -> MockServer:
+    """An honest relay serving a reasoning model as ``reasoning_control()``
+    describes it (low/medium/high, default medium, no visible text), on the
+    virtual clock; mutate its reasoning knobs in the test."""
+    return MockServer.for_reasoning(reasoning_control())
+
+
+@pytest.fixture
+async def reasoning_audit_context(
+    reasoning_server: MockServer, knowledge_base
+) -> Iterator[AuditContext]:
+    """An AuditContext against ``reasoning_server`` whose profile is
+    ``reasoning_profile()``, with the client fitted as the runner fits it.
+    Replace ``ctx.profile`` (and the server's knobs) for another profile."""
+    from ekte.runner import _fit_client
+
+    target = TargetConfig(
+        name="target",
+        kind="target",
+        base_url=BASE_URL,
+        api_key="sk-test-secret-key-do-not-leak",
+        model=REASONING_MODEL,
+    )
+    profile = reasoning_profile()
+    async with OpenAICompatibleClient(target, transport=reasoning_server.transport) as c:
+        _fit_client(c, profile)
+        yield AuditContext(
+            target=target,
+            client=c,
+            options=AuditOptions(suite="deep"),
+            kb=knowledge_base,
+            profile=profile,
+        )
 
 
 @pytest.fixture(autouse=True)

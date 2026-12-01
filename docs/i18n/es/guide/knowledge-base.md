@@ -48,6 +48,17 @@ advertencia para que las revises, ya que sin ellas la comprobación de identidad
 podría tomar a su propio fabricante por una marca rival. El prompt de
 investigación se las pide expresamente al asistente de IA.
 
+Un modelo de razonamiento puede llevar un bloque opcional `reasoning_control`:
+los niveles de esfuerzo que acepta su API nativa (`efforts`, de menor a mayor),
+el nivel que se usa cuando una solicitud no indica ninguno (`default`), el texto
+de razonamiento que devuelve la API nativa (`visible`: `raw`, `summary` o
+`none`), la documentación con la que se comprobó (`source`, y `verified` como
+`YYYY-MM`) y, solo cuando el parámetro de esfuerzo habitual del protocolo no
+sirve, `params` y `extra`. El bloque solo se admite con `reasoning: true`; un
+nombre de esfuerzo que ekte no conoce se acepta con una advertencia. Las
+comprobaciones de razonamiento lo usan como referencia, así que tómelo de la
+documentación oficial del proveedor.
+
 Cada informe registra el perfil contra el que auditó (`knowledge`: proveedor,
 modelo, cómo se resolvió el id, su origen y una instantánea completa con su hash
 de contenido), de modo que un informe sigue siendo verificable después de que

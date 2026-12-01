@@ -48,6 +48,16 @@ aviso para as verificar, pois sem elas a verificação de identidade poderia
 tomar o próprio fabricante do modelo por uma marca rival. O prompt de pesquisa
 pede-as explicitamente ao assistente de IA.
 
+Um modelo de raciocínio pode ter um bloco opcional `reasoning_control`: os
+níveis de esforço que a sua API nativa aceita (`efforts`, do mais baixo ao mais
+alto), o nível usado quando um pedido não indica nenhum (`default`), o texto de
+raciocínio que a API nativa devolve (`visible`: `raw`, `summary` ou `none`), a
+documentação com que foi verificado (`source`, e `verified` como `YYYY-MM`) e,
+apenas quando o parâmetro de esforço habitual do protocolo não serve, `params` e
+`extra`. O bloco só é permitido com `reasoning: true`; um nome de esforço que o
+ekte não conhece é aceite com um aviso. As verificações de raciocínio usam-no
+como referência, por isso retire-o da documentação oficial do fornecedor.
+
 Cada relatório regista o perfil contra o qual auditou (`knowledge`: fornecedor,
 modelo, como o id foi resolvido, a sua origem e um instantâneo completo com o seu
 hash de conteúdo), pelo que um relatório continua verificável depois de a base de

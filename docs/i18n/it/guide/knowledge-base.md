@@ -48,6 +48,17 @@ per controllarle, perché senza di esse il controllo d'identità potrebbe
 scambiare il produttore del modello per un marchio rivale. Il prompt di ricerca
 le chiede esplicitamente all'assistente IA.
 
+Un modello di ragionamento può avere un blocco facoltativo `reasoning_control`:
+i livelli di effort accettati dalla sua API nativa (`efforts`, dal più basso al
+più alto), il livello usato quando una richiesta non ne indica nessuno
+(`default`), il testo di ragionamento restituito dall'API nativa (`visible`:
+`raw`, `summary` o `none`), la documentazione con cui è stato verificato
+(`source`, e `verified` nel formato `YYYY-MM`) e, solo quando il parametro di
+effort abituale del protocollo non va bene, `params` ed `extra`. Il blocco è
+ammesso solo con `reasoning: true`; un nome di effort che ekte non conosce viene
+accettato con un avviso. I controlli sul ragionamento lo usano come riferimento,
+quindi va preso dalla documentazione ufficiale del fornitore.
+
 Ogni rapporto registra il profilo rispetto a cui ha verificato (`knowledge`:
 fornitore, modello, come è stato risolto l'id, la sua origine e un'istantanea
 completa con il suo hash del contenuto), così un rapporto resta verificabile anche

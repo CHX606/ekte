@@ -87,6 +87,49 @@ In compare mode every fingerprint also goes to the trusted baseline. A probe
 that the baseline misses too is reported as `baseline_also_diverged` (Info, no
 deduction): that is a knowledge-base bug, so fix or remove the probe.
 
+## Reasoning control
+
+A reasoning model (`reasoning: true`) can carry one optional block that says how
+its effort is controlled on the native API and what reasoning it returns. The
+reasoning detectors use it as their reference; a model without it gets no
+reasoning probes (an INFO "no reference" finding), so fill it only from the
+provider's official documentation.
+
+```yaml
+- id: example-reasoner
+  reasoning: true
+  reasoning_control:
+    efforts: [low, medium, high, xhigh, max]   # accepted values, lowest to highest
+    default: medium                            # level used when none is sent; null = unknown
+    visible: summary                           # raw | summary | none (reasoning text returned by default)
+    params:                                    # optional, only where the protocol default does not fit
+      openai: reasoning_effort
+    extra: {}                                  # optional body fields sent with every effort probe
+    source: https://docs.example.test/reasoning
+    verified: 2026-11                          # YYYY-MM the block was checked against source
+```
+
+`ReasoningControl` in `ekte/knowledge/schema.py` enforces the rules: `efforts`
+non-empty, unique and lower-case; `default` one of `efforts`; `params` keys
+`openai`, `responses` or `anthropic` with dotted paths of plain identifiers;
+`extra` must not contain the effort path itself; `source` an http(s) URL or
+empty; `verified` `YYYY-MM`; the whole block only with `reasoning: true`.
+Unknown fields are errors.
+
+The wire parameter per protocol is defined once, in `DEFAULT_EFFORT_PARAMS`
+next to the schema: Chat Completions `reasoning_effort`, Responses
+`reasoning.effort`, Anthropic Messages `output_config.effort`. A profile
+overrides it in `params` only where the model differs. `KNOWN_EFFORTS`
+(`none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, lowest to highest)
+is the vocabulary `reasoning_support` probes refused levels from; an `efforts`
+entry outside it is accepted, but the import warns about it. Import errors name
+the path, e.g. `models[3].reasoning_control.default`.
+
+`snapshot()` (`ekte/knowledge/snapshot.py`) leaves `reasoning_control` out while
+it is `None`, so the `profile_hash` of every profile without the block stays
+what it was: Monitors and Analytics group runs by that hash. Add any later
+optional model field to `_OMIT_WHEN_NONE` there for the same reason.
+
 ## Tokenizer factors
 
 The context-window probe sizes its haystacks in real tokens, but ekte only

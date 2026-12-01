@@ -21,11 +21,20 @@ from typing import Any
 from ekte.knowledge.schema import KnowledgeBase, ModelProfile, ProviderProfile, ResolvedProfile
 from ekte.models import KnowledgeEntryRef, KnowledgeUsage
 
+# Optional model fields added after snapshots were first stored. They are left
+# out while unset, so ``content_hash`` (the ``profile_hash`` that Monitors and
+# Analytics group runs by) stays the same for every profile without them.
+_OMIT_WHEN_NONE = ("reasoning_control",)
+
 
 def snapshot(resolved: ResolvedProfile) -> dict[str, Any]:
+    model = resolved.model.model_dump(mode="json")
+    for name in _OMIT_WHEN_NONE:
+        if model.get(name) is None:
+            model.pop(name, None)
     return {
         "provider": resolved.provider.model_dump(mode="json", exclude={"models"}),
-        "model": resolved.model.model_dump(mode="json"),
+        "model": model,
     }
 
 

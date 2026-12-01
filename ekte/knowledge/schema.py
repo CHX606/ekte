@@ -10,9 +10,9 @@ audit against it.
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationInfo, field_validator, model_validator
 
 
 class FingerprintProbe(BaseModel):
@@ -97,6 +97,124 @@ class PerformanceReference(BaseModel):
         return self
 
 
+# Reasoning-effort control ------------------------------------------------- #
+
+# The ordered vocabulary of effort names ekte knows, lowest to highest. A
+# profile's ``reasoning_control.efforts`` may name others (a vendor can add a
+# level); the importer warns about them. ``reasoning_support`` probes the names
+# here that a model's ``efforts`` lack, to see that it refuses them.
+KNOWN_EFFORTS: tuple[str, ...] = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
+
+# Native protocols a ``reasoning_control.params`` entry can override.
+EffortProtocol = Literal["openai", "responses", "anthropic"]
+
+# Where each native protocol takes the effort level, as a dotted path into the
+# request body. Used when a profile's ``reasoning_control.params`` has no entry
+# for the protocol.
+DEFAULT_EFFORT_PARAMS: dict[str, str] = {
+    # Chat Completions: top-level ``reasoning_effort``.
+    "openai": "reasoning_effort",
+    # Responses API: ``reasoning: {effort: ...}``.
+    "responses": "reasoning.effort",
+    # Anthropic Messages: ``output_config: {effort: ...}`` (GA, values low |
+    # medium | high | xhigh | max), per
+    # https://platform.claude.com/docs/en/build-with-claude/effort .
+    # NOTE: confirm against Anthropic's current API docs when touching this;
+    # it was taken from a cached reference, not a live fetch.
+    "anthropic": "output_config.effort",
+}
+
+_EFFORT_NAME = re.compile(r"^[a-z][a-z0-9_-]*$")
+_DOTTED_PATH = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*$")
+_YEAR_MONTH = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+
+def _has_path(body: Any, path: str) -> bool:
+    node = body
+    for part in path.split("."):
+        if not isinstance(node, dict) or part not in node:
+            return False
+        node = node[part]
+    return True
+
+
+class ReasoningControl(BaseModel):
+    """How a reasoning model's effort is controlled on its native API, and what
+    reasoning it returns. Read by the reasoning detectors; absent = no
+    reference (they report that and send no probes)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Accepted effort values, lowest to highest.
+    efforts: list[str]
+    # Level used when the request names none; None = unknown.
+    default: str | None = None
+    # Reasoning text the native API returns by default.
+    visible: Literal["raw", "summary", "none"]
+    # Dotted body path per protocol, only where DEFAULT_EFFORT_PARAMS does not fit.
+    params: dict[EffortProtocol, str] = Field(default_factory=dict)
+    # Body fields sent with every effort probe, e.g. {"thinking": {"type": "enabled"}}.
+    extra: dict[str, Any] = Field(default_factory=dict)
+    source: str = ""
+    verified: str | None = None  # YYYY-MM the entry was checked against ``source``
+
+    @field_validator("efforts")
+    @classmethod
+    def _efforts(cls, v: list[str]) -> list[str]:
+        if not v:
+            raise ValueError("must list at least one effort level")
+        for name in v:
+            if not _EFFORT_NAME.match(name):
+                raise ValueError(f"{name!r} is not a lower-case effort name")
+        dupes = sorted({n for n in v if v.count(n) > 1})
+        if dupes:
+            raise ValueError(f"duplicate effort levels: {', '.join(dupes)}")
+        return v
+
+    @field_validator("default")
+    @classmethod
+    def _default(cls, v: str | None, info: ValidationInfo) -> str | None:
+        efforts = info.data.get("efforts")
+        if v is not None and efforts is not None and v not in efforts:
+            raise ValueError(f"{v!r} is not one of efforts {efforts}")
+        return v
+
+    @field_validator("params")
+    @classmethod
+    def _params(cls, v: dict[str, str]) -> dict[str, str]:
+        for proto, path in v.items():
+            if not _DOTTED_PATH.match(path):
+                raise ValueError(f"{proto}: {path!r} is not a dotted path of plain identifiers")
+        return v
+
+    @field_validator("extra")
+    @classmethod
+    def _extra(cls, v: dict[str, Any], info: ValidationInfo) -> dict[str, Any]:
+        params = info.data.get("params") or {}
+        for proto, path in {**DEFAULT_EFFORT_PARAMS, **params}.items():
+            if _has_path(v, path):
+                raise ValueError(f"must not contain the effort path {path!r} ({proto}); it is set per probe")
+        return v
+
+    @field_validator("source")
+    @classmethod
+    def _source(cls, v: str) -> str:
+        if v and not v.startswith(("http://", "https://")):
+            raise ValueError("must be an http(s) URL or empty")
+        return v
+
+    @field_validator("verified")
+    @classmethod
+    def _verified(cls, v: str | None) -> str | None:
+        if v is not None and not _YEAR_MONTH.match(v):
+            raise ValueError("must be YYYY-MM")
+        return v
+
+    def effort_param(self, protocol: EffortProtocol) -> str:
+        """The dotted body path the level is written to for ``protocol``."""
+        return self.params.get(protocol) or DEFAULT_EFFORT_PARAMS[protocol]
+
+
 class ModelProfile(BaseModel):
     """Native specifications for one model id."""
 
@@ -140,7 +258,16 @@ class ModelProfile(BaseModel):
     fingerprints: list[FingerprintProbe] = Field(default_factory=list)
     # Published native-API speed, for the performance detector's reference check.
     performance: PerformanceReference | None = None
+    # How the reasoning effort is controlled (reasoning models only).
+    reasoning_control: ReasoningControl | None = None
     notes: str = ""
+
+    @field_validator("reasoning_control")
+    @classmethod
+    def _reasoning_control(cls, v: ReasoningControl | None, info: ValidationInfo) -> ReasoningControl | None:
+        if v is not None and not info.data.get("reasoning", False):
+            raise ValueError("only allowed when reasoning is true")
+        return v
 
     def cutoff_month(self) -> tuple[int, int] | None:
         """``knowledge_cutoff`` as (year, month) when it names a month

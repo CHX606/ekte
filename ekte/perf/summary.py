@@ -36,9 +36,10 @@ _INPUT_BUCKETS: tuple[tuple[str, int, int | None], ...] = (
     ("≥128K", 128_000, None),
 )
 
-# Reported output far above the visible text: hidden reasoning tokens.
-_HIDDEN_REASONING_RATIO = 1.5
-_HIDDEN_REASONING_MIN_EXTRA = 20
+# Reported output far above the visible text: hidden reasoning tokens. Shared
+# with ekte.detectors.reasoning_probe.shows_reasoning (one definition).
+HIDDEN_REASONING_RATIO = 1.5
+HIDDEN_REASONING_MIN_EXTRA = 20
 
 NOTE_PASSIVE = (
     "Headline numbers come from the audit's own requests, which mix prompt and "
@@ -94,7 +95,7 @@ def hidden_reasoning(records: Sequence[RequestRecord]) -> bool:
         if r.ok
         and r.output_tokens_reported is not None
         and r.output_tokens_local
-        and r.output_tokens_reported - r.output_tokens_local >= _HIDDEN_REASONING_MIN_EXTRA
+        and r.output_tokens_reported - r.output_tokens_local >= HIDDEN_REASONING_MIN_EXTRA
     ]
     good = [
         r for r in records if r.ok and r.output_tokens_reported is not None and r.output_tokens_local
@@ -102,7 +103,7 @@ def hidden_reasoning(records: Sequence[RequestRecord]) -> bool:
     if not good or len(ratios) * 2 < len(good):
         return False
     median = percentile(ratios, 50)
-    return median is not None and median >= _HIDDEN_REASONING_RATIO
+    return median is not None and median >= HIDDEN_REASONING_RATIO
 
 
 def _concurrency(records: Sequence[RequestRecord], level: int) -> ConcurrencyPerformance | None:

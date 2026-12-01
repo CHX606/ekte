@@ -1,0 +1,295 @@
+"""Reasoning effort — is the advertised effort control delivered, and are the
+reported reasoning tokens real?
+
+Two questions from one ladder of effort levels (the lowest supported level and
+``high`` in deep/custom, every supported level in full), each level sent twice
+with the shared nonce-derived puzzle, interleaved (all levels once, then all
+again) so drift in relay load does not look like an effect:
+
+- **Effect:** higher effort must make the model reason more and take longer. A
+  relay that drops the parameter or pins every request to a cheap level serves
+  less than it sells (``flat``; ``ignored_by_relay`` when the baseline scales).
+- **Billing:** many more reported reasoning tokens with no matching extra time
+  is padding (``phantom``). Time cannot be faked downwards.
+
+Every rule lives in :mod:`ekte.detectors.reasoning_probe`. No outcome is HIGH:
+neighbouring levels may legitimately be close, and a model may decide a puzzle
+needs little thought.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+from ekte.clients import detect_api
+from ekte.context import AuditContext
+from ekte.detectors.base import Detector, register
+from ekte.detectors.reasoning_probe import (
+    BILLING_MIN_DELTA,
+    billing_ceiling,
+    implied_rate,
+    judge_billing,
+    judge_effect,
+    ladder,
+    make_puzzle,
+    median,
+    puzzle_correct,
+    reasoning_amount,
+    spearman,
+)
+from ekte.detectors.scale import Scale, outcome
+from ekte.models import (
+    CompletionOutcome,
+    DetectorResult,
+    Dimension,
+    RequestSpec,
+    Severity,
+    Status,
+)
+
+EFFECT = "reasoning_effort.effect"
+BILLING = "reasoning_effort.billing"
+APPLICABLE = "reasoning_effort.applicable"
+
+SCALE = Scale(
+    outcome(EFFECT, "scales", 100.0, Status.PASS,
+            label="Higher effort makes the model reason more and take longer."),
+    outcome(EFFECT, "flat", 30.0, Status.FAIL, Severity.MEDIUM,
+            label="Higher effort does not add reasoning: the effort parameter is dropped "
+            "or pinned."),
+    outcome(EFFECT, "ignored_by_relay", 15.0, Status.FAIL, Severity.MEDIUM,
+            label="Higher effort adds no reasoning on the relay while the baseline scales: "
+            "the relay ignores the effort parameter."),
+    outcome(EFFECT, "not_assessed", None, Status.INCONCLUSIVE, Severity.LOW,
+            label="Only one effort level, a failed sample, a puzzle that needed little "
+            "reasoning, or a baseline that does not scale either; not counted."),
+    outcome(BILLING, "consistent", 100.0, Status.PASS,
+            label="The reported reasoning tokens grow no faster than the time to "
+            "produce them."),
+    outcome(BILLING, "phantom", 30.0, Status.FAIL, Severity.MEDIUM,
+            label="Reasoning tokens grow without the time to produce them: the reported "
+            "usage is padded."),
+    outcome(BILLING, "not_assessed", None, Status.INCONCLUSIVE, Severity.LOW,
+            label="No reported reasoning tokens or no contrast between effort levels; "
+            "not counted."),
+    outcome(APPLICABLE, "not_claimed", None, Status.INFO,
+            label="The profile does not claim a reasoning model, so no effort ladder "
+            "was sent."),
+    outcome(APPLICABLE, "no_reference", None, Status.INFO,
+            label="The knowledge base has no reasoning control reference for this model, "
+            "so no effort ladder was sent."),
+    titles={EFFECT: "Reasoning effort effect"},
+)
+
+_EFFECT_TITLES = {
+    "scales": "Effort control works",
+    "flat": "Effort makes no difference",
+    "ignored_by_relay": "Relay ignores the effort",
+    "not_assessed": "Effort effect not assessed",
+}
+_BILLING_TITLES = {
+    "consistent": "Reasoning tokens consistent",
+    "phantom": "Phantom reasoning tokens",
+    "not_assessed": "Reasoning token billing not assessed",
+}
+_APPLICABLE_TITLES = {
+    "not_claimed": "Reasoning not claimed — skipped",
+    "no_reference": "No reasoning reference — skipped",
+}
+_RECOMMENDATIONS = {
+    "flat": "Ask the relay to pass the reasoning effort through unchanged: higher effort "
+            "is sold but not delivered.",
+    "ignored_by_relay": "The same model scales on the baseline: the relay drops or pins "
+                        "the reasoning effort.",
+    "phantom": "Compare the billed reasoning tokens with the provider's own usage: the "
+               "relay may pad them.",
+}
+
+SAMPLES = 2  # per level
+_OUTPUT_LIMIT = 8192  # room to think: no level is cut off before it answers
+
+
+def _round(o: float | None, digits: int = 1) -> float | None:
+    return None if o is None else round(o, digits)
+
+
+def level_stats(level: str, samples: list[CompletionOutcome]) -> dict[str, Any]:
+    """Per-level evidence: each sample's R, T and R source, and the medians
+    over the samples that answered (2xx)."""
+    rows: list[dict[str, Any]] = []
+    rs: list[float] = []
+    ts: list[float] = []
+    reported = True
+    for o in samples:
+        amount: float | None = None
+        source: str | None = None
+        if o.ok:
+            amount, source = reasoning_amount(o)
+        rows.append({"status_code": o.status_code, "reasoning": amount,
+                     "source": source, "latency_ms": _round(o.duration_ms)})
+        if o.ok and amount is not None and o.duration_ms is not None:
+            rs.append(amount)
+            ts.append(o.duration_ms)
+            reported = reported and source == "reported"
+    return {"level": level, "samples": rows, "median_reasoning": median(rs),
+            "median_latency_ms": _round(median(ts)), "reported": reported and bool(rs)}
+
+
+def _judge(levels: list[str], stats: dict[str, dict[str, Any]], full: bool,
+           baseline: str | None = None) -> tuple[str, dict[str, Any]]:
+    low, top = stats[levels[0]], stats[levels[-1]]
+    medians = [stats[lv]["median_reasoning"] for lv in levels]
+    rho = spearman([m for m in medians if m is not None]) if full else None
+    key = judge_effect(low["median_reasoning"], top["median_reasoning"],
+                       low["median_latency_ms"], top["median_latency_ms"],
+                       rho=rho, full=full, baseline=baseline)
+    r_low, r_top = low["median_reasoning"], top["median_reasoning"]
+    ratio = r_top / r_low if r_low and r_top is not None else None
+    return key, {"ratio": _round(ratio, 2), "rho": _round(rho, 3)}
+
+
+def _deltas(levels: list[str], stats: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    low, top = stats[levels[0]], stats[levels[-1]]
+    if None in (low["median_reasoning"], top["median_reasoning"],
+                low["median_latency_ms"], top["median_latency_ms"]):
+        return {"delta_reasoning": None, "delta_latency_ms": None, "implied_rate": None,
+                "reported": False}
+    dr = top["median_reasoning"] - low["median_reasoning"]
+    dt = top["median_latency_ms"] - low["median_latency_ms"]
+    return {"delta_reasoning": dr, "delta_latency_ms": _round(dt),
+            "implied_rate": _round(implied_rate(dr, dt)),
+            "reported": low["reported"] and top["reported"]}
+
+
+@register
+class ReasoningEffortDetector(Detector):
+    id = "reasoning_effort"
+    name = "Reasoning effort"
+    dimension = Dimension.CAPABILITY
+    min_suite = "deep"
+    cost_hint = 14  # 2 × up to 7 levels in full; 4 in deep
+
+    async def run(self, ctx: AuditContext) -> DetectorResult:
+        result = self.new_result(scoring=SCALE.scoring())
+        model = ctx.profile.model if ctx.profile else None
+        control = model.reasoning_control if model else None
+        if model is None or not model.reasoning or control is None:
+            key = "not_claimed" if model is not None and not model.reasoning else "no_reference"
+            result.findings.append(SCALE.finding(
+                APPLICABLE, key, calls=[], title=_APPLICABLE_TITLES[key],
+                summary=SCALE.get(APPLICABLE, key).label,
+                evidence={"has_profile": model is not None,
+                          "reasoning": bool(model and model.reasoning)},
+            ))
+            result.status = Status.INFO
+            result.score = None
+            return result
+
+        full = ctx.options.suite == "full"
+        levels = ladder(control, ctx.options.suite)
+        puzzles = [make_puzzle(ctx.run_nonce, seed=f"reasoning_effort.{i}")
+                   for i in range(SAMPLES)]
+        calls = 0
+
+        async def sweep(client: Any, chat: bool) -> dict[str, list[CompletionOutcome]]:
+            """Every level once per round, rounds in sequence, one request at a
+            time (concurrent requests would distort the latencies)."""
+            nonlocal calls
+            out: dict[str, list[CompletionOutcome]] = {lv: [] for lv in levels}
+            for puzzle in puzzles:
+                for lv in levels:
+                    calls += 1
+                    out[lv].append(await client.complete(RequestSpec(
+                        messages=[{"role": "user", "content": puzzle.prompt}],
+                        temperature=None,
+                        reasoning_retry=False,
+                        reasoning_effort=lv,
+                        stream=False,
+                        # Chat Completions reasoning models refuse max_tokens.
+                        max_tokens=None if chat else _OUTPUT_LIMIT,
+                        extra_body={"max_completion_tokens": _OUTPUT_LIMIT} if chat else {},
+                    )))
+            return out
+
+        lowest, top = levels[0], levels[-1]
+        common: dict[str, Any] = {"levels": levels, "lowest": lowest, "top": top,
+                                  "suite": ctx.options.suite}
+        if len(levels) < 2:
+            # One supported level: no contrast, and billing needs one too.
+            for check, titles in ((EFFECT, _EFFECT_TITLES), (BILLING, _BILLING_TITLES)):
+                result.findings.append(SCALE.finding(
+                    check, "not_assessed", calls=[], title=titles["not_assessed"],
+                    subject=top if check == EFFECT else None,
+                    summary=f"Only one effort level ({top}): "
+                            f"{SCALE.get(check, 'not_assessed').label}",
+                    evidence={**common, "outcome": "not_assessed", "reason": "single_level"},
+                ))
+            result.evidence.update({**common, "calls": 0})
+            result.score = Scale.mean(result.findings)
+            result.status = Scale.roll_up(result.findings)
+            return result
+
+        target = await sweep(ctx.client, detect_api(ctx.target) == "openai")
+        stats = {lv: level_stats(lv, target[lv]) for lv in levels}
+        all_calls = [o for lv in levels for o in target[lv]]
+        for lv in levels:
+            stats[lv]["answers_correct"] = sum(
+                1 for o, p in zip(target[lv], puzzles, strict=True)
+                if o.ok and puzzle_correct(p, o.content))
+
+        base_key: str | None = None
+        base_rate: float | None = None
+        base_ev: dict[str, Any] | None = None
+        if ctx.baseline_client is not None and ctx.baseline is not None:
+            base = await sweep(ctx.baseline_client, detect_api(ctx.baseline) == "openai")
+            if any(o.ok for lv in levels for o in base[lv]):
+                base_stats = {lv: level_stats(lv, base[lv]) for lv in levels}
+                base_key, base_metrics = _judge(levels, base_stats, full)
+                base_deltas = _deltas(levels, base_stats)
+                if (base_deltas["reported"]
+                        and (base_deltas["delta_reasoning"] or 0) >= BILLING_MIN_DELTA):
+                    base_rate = base_deltas["implied_rate"]
+                base_ev = {"effect": base_key, **base_metrics, **base_deltas,
+                           "per_level": [base_stats[lv] for lv in levels]}
+            result.baseline_compared = base_ev is not None
+
+        effect, metrics = _judge(levels, stats, full, base_key)
+        deltas = _deltas(levels, stats)
+        perf = model.performance
+        ceiling, source = billing_ceiling(perf.decode_tps if perf else None, base_rate)
+        low_s, top_s = stats[lowest], stats[top]
+        billing = judge_billing(
+            low_s["median_reasoning"], top_s["median_reasoning"],
+            low_s["median_latency_ms"], top_s["median_latency_ms"],
+            reported=deltas["reported"], ceiling=ceiling,
+        )
+        per_level = [stats[lv] for lv in levels]
+        effect_ev: dict[str, Any] = {**common, "outcome": effect, **metrics,
+                                     "per_level": per_level}
+        if base_ev is not None:
+            effect_ev["baseline"] = base_ev
+        result.findings.append(SCALE.finding(
+            EFFECT, effect, calls=all_calls, title=_EFFECT_TITLES[effect], subject=top,
+            summary=f"{top} vs {lowest}: {SCALE.get(EFFECT, effect).label}",
+            evidence=effect_ev, recommendation=_RECOMMENDATIONS.get(effect),
+        ))
+        result.findings.append(SCALE.finding(
+            BILLING, billing, calls=all_calls, title=_BILLING_TITLES[billing],
+            summary=f"{top} vs {lowest}: {SCALE.get(BILLING, billing).label}",
+            evidence={**common, "outcome": billing, **deltas,
+                      "ceiling_tps": round(ceiling, 1), "ceiling_source": source},
+            recommendation=_RECOMMENDATIONS.get(billing),
+        ))
+        result.evidence.update({
+            **common,
+            "protocol": detect_api(ctx.target),
+            "effect": effect,
+            "billing": billing,
+            "ceiling_tps": round(ceiling, 1),
+            "ceiling_source": source,
+            "puzzle_answers": [p.answer for p in puzzles],
+            "calls": calls,
+        })
+        result.score = Scale.mean(result.findings)
+        result.status = Scale.roll_up(result.findings)
+        return result

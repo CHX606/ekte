@@ -204,7 +204,10 @@ class MockServer:
     - ``pin_effort`` relay rewrites every sent level to this one:
       ``mock.pin_effort = "low"``
     - ``phantom_reasoning_tokens`` added to the reported reasoning tokens, with
-      no thinking time and no text: ``mock.phantom_reasoning_tokens = 4000``
+      no thinking time and no text: ``mock.phantom_reasoning_tokens = 4000``;
+      a dict pads by the requested level (missing levels 0), the padding that
+      makes higher effort *look* like more reasoning:
+      ``mock.phantom_reasoning_tokens = {"high": 6000}``
     - ``reasoning_collapse`` a non-reasoning substitute is served: the level is
       still validated, but no tokens, text or time: ``mock.reasoning_collapse = True``
     - ``real_time_scale`` share of the thinking time really slept when the
@@ -265,7 +268,7 @@ class MockServer:
     reasoning_ms_per_token: float = 2.0
     strip_effort: bool = False
     pin_effort: str | None = None
-    phantom_reasoning_tokens: int = 0
+    phantom_reasoning_tokens: int | dict[str, int] = 0
     reasoning_collapse: bool = False
     real_time_scale: float = 0.001
 
@@ -397,10 +400,13 @@ class MockServer:
         elif tokens and self.reasoning_visible == "summary":
             text = REASONING_SUMMARY
         reasoning_model = self.reasoning_efforts is not None
+        phantom = self.phantom_reasoning_tokens
+        if isinstance(phantom, dict):
+            phantom = phantom.get(sent, 0) if isinstance(sent, str) else 0
         return {
-            "tokens": tokens + self.phantom_reasoning_tokens,
+            "tokens": tokens + phantom,
             # completion_tokens_details only for a reasoning model or phantom tokens
-            "reported": reasoning_model or self.phantom_reasoning_tokens > 0,
+            "reported": reasoning_model or phantom > 0,
             "text": text,
         }
 

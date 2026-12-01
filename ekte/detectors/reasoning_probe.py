@@ -211,3 +211,164 @@ def puzzle_answer(text: str) -> int | None:
 def puzzle_correct(puzzle: Puzzle, text: str) -> bool:
     """Whether ``text`` gives the puzzle's answer."""
     return puzzle_answer(text) == puzzle.answer
+
+
+# --------------------------------------------------------------------------- #
+# Effort ladder and its judges (reasoning_effort)
+# --------------------------------------------------------------------------- #
+# Effect: the top level must reason this many times the lowest level ...
+EFFECT_RATIO = 1.5
+# ... and, on the full suite, the level order must rank the reasoning this well.
+EFFECT_MIN_RHO = 0.6
+# Below this median at the top level the puzzle needed no reasoning: no verdict.
+EFFECT_MIN_TOP_TOKENS = 128
+# Billing: a difference smaller than this is not judged as padding.
+BILLING_MIN_DELTA = 256
+# Ceiling multiplier on a reference decode rate (profile or baseline).
+BILLING_CEILING_FACTOR = 3.0
+# Implied reasoning rate (tokens/s) above which reported tokens are padding,
+# when neither the profile nor a baseline gives a decode rate.
+BILLING_CEILING_TPS = 1500.0
+
+
+def supported_levels(control: ReasoningControl) -> list[str]:
+    """The profile's levels lowest to highest: the known ones in
+    :data:`KNOWN_EFFORTS` order, then its own names in profile order."""
+    known = [lv for lv in KNOWN_EFFORTS if lv in control.efforts]
+    return [*known, *(e for e in control.efforts if e not in KNOWN_EFFORTS)]
+
+
+def ladder(control: ReasoningControl, suite: str) -> list[str]:
+    """Levels to compare, lowest first. ``full``: every supported level;
+    otherwise the lowest and :func:`probe_level`. One level = no contrast."""
+    levels = supported_levels(control)
+    if suite == "full":
+        return levels
+    top = probe_level(control)
+    return [levels[0]] if top == levels[0] else [levels[0], top]
+
+
+def reasoning_amount(o: CompletionOutcome) -> tuple[float, str]:
+    """(reasoning amount R, its source) for one sample: reported reasoning
+    tokens (``reported``); else reported output tokens minus the local
+    estimate of the visible text (``estimated``); else reasoning characters / 4
+    (``chars``)."""
+    reasoning = reported_reasoning_tokens(o)
+    if reasoning is not None:
+        return float(reasoning), "reported"
+    reported, local = output_tokens(o)
+    if reported is not None:
+        return float(max(0, reported - local)), "estimated"
+    return o.reasoning_chars / 4, "chars"
+
+
+def median(values: list[float]) -> float | None:
+    if not values:
+        return None
+    s = sorted(values)
+    mid = len(s) // 2
+    return s[mid] if len(s) % 2 else (s[mid - 1] + s[mid]) / 2
+
+
+def _ranks(values: list[float]) -> list[float]:
+    order = sorted(range(len(values)), key=lambda i: values[i])
+    ranks = [0.0] * len(values)
+    i = 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and values[order[j + 1]] == values[order[i]]:
+            j += 1
+        for k in range(i, j + 1):
+            ranks[order[k]] = (i + j) / 2 + 1  # ties share the mean rank
+        i = j + 1
+    return ranks
+
+
+def spearman(values: list[float]) -> float | None:
+    """Spearman rank correlation between position (level order) and
+    ``values``; ``None`` below two points, 0.0 when ``values`` are all equal."""
+    if len(values) < 2:
+        return None
+    x, y = _ranks([float(i) for i in range(len(values))]), _ranks(values)
+    mx, my = sum(x) / len(x), sum(y) / len(y)
+    cov = sum((a - mx) * (b - my) for a, b in zip(x, y, strict=True))
+    vx = sum((a - mx) ** 2 for a in x)
+    vy = sum((b - my) ** 2 for b in y)
+    if vy == 0:
+        return 0.0
+    return cov / (vx * vy) ** 0.5
+
+
+def judge_effect(
+    r_low: float | None,
+    r_top: float | None,
+    t_low: float | None,
+    t_top: float | None,
+    *,
+    rho: float | None = None,
+    full: bool = False,
+    baseline: str | None = None,
+) -> str:
+    """``scales`` / ``flat`` / ``ignored_by_relay`` / ``not_assessed`` from the
+    median reasoning amount R and time T at the lowest and top level.
+
+    ``full`` also needs ``rho`` (Spearman over all levels) ≥ :data:`EFFECT_MIN_RHO`.
+    ``baseline`` is the baseline's own verdict in compare mode: a flat target
+    against a scaling baseline is ``ignored_by_relay``; both flat says the
+    probe does not discriminate (``not_assessed``)."""
+    if r_low is None or r_top is None or t_low is None or t_top is None:
+        return "not_assessed"
+    if r_top < EFFECT_MIN_TOP_TOKENS:
+        return "not_assessed"
+    scales = r_top >= EFFECT_RATIO * r_low and t_top > t_low
+    if full:
+        scales = scales and rho is not None and rho >= EFFECT_MIN_RHO
+    if scales:
+        return "scales"
+    if baseline == "scales":
+        return "ignored_by_relay"
+    if baseline == "flat":
+        return "not_assessed"
+    return "flat"
+
+
+def implied_rate(delta_r: float, delta_t_ms: float) -> float | None:
+    """Reasoning tokens per second the extra time would have to produce;
+    ``None`` when no extra time was spent."""
+    return None if delta_t_ms <= 0 else delta_r / (delta_t_ms / 1000)
+
+
+def judge_billing(
+    r_low: float | None,
+    r_top: float | None,
+    t_low: float | None,
+    t_top: float | None,
+    *,
+    reported: bool,
+    ceiling: float,
+) -> str:
+    """``consistent`` / ``phantom`` / ``not_assessed``. ``reported``: every
+    sample behind the medians itemized its reasoning tokens (an estimate from
+    the visible text is no billing evidence). Phantom: ΔR ≥
+    :data:`BILLING_MIN_DELTA` with no extra time, or faster than ``ceiling``
+    tokens per second."""
+    if not reported or r_low is None or r_top is None or t_low is None or t_top is None:
+        return "not_assessed"
+    delta_r = r_top - r_low
+    if delta_r < BILLING_MIN_DELTA:
+        return "consistent"
+    rate = implied_rate(delta_r, t_top - t_low)
+    return "phantom" if rate is None or rate > ceiling else "consistent"
+
+
+def billing_ceiling(
+    decode_tps: tuple[float, float] | None, baseline_rate: float | None = None
+) -> tuple[float, str]:
+    """(ceiling in tokens/s, source): 3 × the baseline's own implied rate in
+    compare mode (``baseline``), else 3 × the profile's decode rate high end
+    (``profile``), else :data:`BILLING_CEILING_TPS` (``constant``)."""
+    if baseline_rate is not None and baseline_rate > 0:
+        return BILLING_CEILING_FACTOR * baseline_rate, "baseline"
+    if decode_tps is not None:
+        return BILLING_CEILING_FACTOR * decode_tps[1], "profile"
+    return BILLING_CEILING_TPS, "constant"

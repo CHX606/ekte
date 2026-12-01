@@ -649,6 +649,18 @@
   "reasoning_channel.applicable": [
    "推理通道不适用",
    "未发送推理探测；该检查不计分。"
+  ],
+  "reasoning_effort.effect.*": [
+   "推理强度效果",
+   "{top} 对比 {lowest}：{outcome}。"
+  ],
+  "reasoning_effort.billing": [
+   "推理 token 计费",
+   "{top} 对比 {lowest}：{outcome}；上限 {ceiling_tps} token/秒（{ceiling_source}）。"
+  ],
+  "reasoning_effort.applicable": [
+   "推理强度不适用",
+   "未发送推理强度阶梯；该检查不计分。"
   ]
  }
 }

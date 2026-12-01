@@ -948,6 +948,18 @@
   "reasoning_channel.applicable": [
    "Canal de raciocínio não aplicável",
    "Nenhuma sonda de raciocínio enviada; a verificação não é pontuada."
+  ],
+  "reasoning_effort.effect.*": [
+   "Efeito do esforço de raciocínio",
+   "{top} contra {lowest}: {outcome}."
+  ],
+  "reasoning_effort.billing": [
+   "Cobrança de tokens de raciocínio",
+   "{top} contra {lowest}: {outcome}; teto {ceiling_tps} tokens/s ({ceiling_source})."
+  ],
+  "reasoning_effort.applicable": [
+   "Esforço de raciocínio não aplicável",
+   "Nenhuma escala de esforço enviada; a verificação não é contabilizada."
   ]
  }
 }

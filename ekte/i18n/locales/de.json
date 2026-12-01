@@ -948,6 +948,18 @@
   "reasoning_channel.applicable": [
    "Reasoning-Kanal nicht anwendbar",
    "Keine Reasoning-Probe gesendet; die Prüfung wird nicht gewertet."
+  ],
+  "reasoning_effort.effect.*": [
+   "Wirkung des Reasoning-Aufwands",
+   "{top} gegenüber {lowest}: {outcome}."
+  ],
+  "reasoning_effort.billing": [
+   "Abrechnung der Reasoning-Tokens",
+   "{top} gegenüber {lowest}: {outcome}; Obergrenze {ceiling_tps} Tokens/s ({ceiling_source})."
+  ],
+  "reasoning_effort.applicable": [
+   "Reasoning-Aufwand nicht anwendbar",
+   "Keine Aufwandsleiter gesendet; die Prüfung wird nicht gewertet."
   ]
  }
 }

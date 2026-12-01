@@ -948,6 +948,18 @@
   "reasoning_channel.applicable": [
    "Canal de raisonnement non applicable",
    "Aucune sonde de raisonnement envoyée ; le contrôle n'est pas noté."
+  ],
+  "reasoning_effort.effect.*": [
+   "Effet de l'effort de raisonnement",
+   "{top} contre {lowest} : {outcome}."
+  ],
+  "reasoning_effort.billing": [
+   "Facturation des jetons de raisonnement",
+   "{top} contre {lowest} : {outcome} ; plafond {ceiling_tps} jetons/s ({ceiling_source})."
+  ],
+  "reasoning_effort.applicable": [
+   "Effort de raisonnement non applicable",
+   "Aucune échelle d'effort envoyée ; la vérification n'est pas comptée."
   ]
  }
 }

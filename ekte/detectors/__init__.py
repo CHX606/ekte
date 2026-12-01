@@ -26,6 +26,7 @@ from ekte.detectors import (  # noqa: F401  -- imported for registration side ef
     protocol_attrs,
     quality_judge,  # noqa: F401
     reasoning_channel,
+    reasoning_effort,
     reasoning_support,
     reliability,
     rerank_connectivity,

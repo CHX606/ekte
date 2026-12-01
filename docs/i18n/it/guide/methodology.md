@@ -204,6 +204,7 @@ un riferimento dello stesso modello sullo stesso protocollo) e `capability`
 | Canale di ragionamento | `reasoning_channel` | Identità del modello | `deep` |
 | Verifica delle capacità dichiarate | `capability` | Capacità dichiarate | `standard` |
 | Verifica della capacità multimodale (visione) | `vision` | Capacità dichiarate | `deep` |
+| Sforzo di ragionamento | `reasoning_effort` | Capacità dichiarate | `deep` |
 | Autenticità dello streaming | `streaming` | Autenticità dello streaming | `standard` |
 | Verifica della fatturazione dei token | `billing` | Fatturazione e consumo | `standard` |
 | Affidabilità e latenza in concorrenza | `reliability` | Affidabilità in concorrenza | `standard` |
@@ -866,6 +867,59 @@ emettono JSON non valido; una sonda per capacità è un segnale, non un tasso. L
 traduzione tra dialetti rimodella legittimamente il JSON delle chiamate a
 strumenti. La sonda dell'output massimo non esercita tutto il tetto dichiarato.
 Una sola immagine è un indizio, non una prova.
+
+### `reasoning_effort` — Sforzo di ragionamento
+
+**Come funziona.** Deep, full e custom (Capacità dichiarate), e solo quando il
+profilo dichiara un modello di ragionamento con un blocco `reasoning_control`
+nella base di conoscenza; altrimenti non viene inviato né valutato nulla. La
+scala è, in deep e custom, il livello di sforzo supportato più basso e `high` (o
+il livello supportato più alto sotto di esso), in full ogni livello supportato;
+un modello con un solo livello non offre contrasto e non viene inviato nulla.
+Ogni livello riceve due volte l'enigma dell'esecuzione, senza streaming e con
+spazio per 8192 token di output, in alternanza (ogni livello una volta con un
+enigma, poi ogni livello di nuovo con un secondo) e una richiesta alla volta,
+perché le variazioni di carico del relay non sembrino un effetto. Per campione,
+la quantità di ragionamento R sono i token di ragionamento dichiarati,
+altrimenti i token di output dichiarati meno la stima locale della risposta
+visibile, altrimenti i caratteri di ragionamento divisi per 4; il tempo T è la
+latenza totale della richiesta; entrambi si prendono come mediana per livello.
+Effetto: `scales` quando la mediana di R al livello più alto è almeno 1,5 volte
+quella del livello più basso e la mediana di T è più lunga; in full anche la
+correlazione di rango di Spearman tra l'ordine dei livelli e la mediana di R
+deve essere almeno 0,6 (i livelli intermedi sono indizi, non valutati da soli).
+Una mediana di R sotto i 128 token al livello più alto significa che l'enigma
+non richiedeva ragionamento: non valutato, mai flat. Fatturazione: ΔR e ΔT sono
+le differenze delle mediane tra il livello più alto e il più basso; `phantom`
+quando ogni campione dettaglia i propri token di ragionamento, ΔR è almeno 256 e
+ΔT non è positivo oppure ΔR/ΔT supera il tetto: 3 × l'estremo alto di
+`performance.decode_tps` del profilo, altrimenti 1.500 token/s. In modalità
+confronto il riferimento riceve la stessa scala: un target piatto contro un
+riferimento che scala è `ignored_by_relay`, entrambi piatti è non valutato, e il
+tetto diventa 3 × il tasso implicito del riferimento stesso. Le evidenze
+elencano per livello R, T e la fonte di R di ogni campione, le mediane, il
+rapporto, ρ (full), ΔR, ΔT, il tasso implicito e il tetto con la sua
+provenienza.
+
+| Controllo | Esito | Stato | Effetto |
+|---|---|---|---|
+| `reasoning_effort.effect` (Effetto dello sforzo di ragionamento) | Uno sforzo maggiore fa ragionare il modello di più e più a lungo. | Superato | 100 pt |
+|  | Uno sforzo maggiore non aggiunge ragionamento: il parametro di sforzo viene rimosso o fissato. | Fallito · Media | 30 pt |
+|  | Uno sforzo maggiore non aggiunge ragionamento sul relay mentre il riferimento scala: il relay ignora il parametro di sforzo. | Fallito · Media | 15 pt |
+|  | Un solo livello di sforzo, un campione fallito, un enigma che ha richiesto poco ragionamento o un riferimento che non scala neppure lui; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
+| `reasoning_effort.billing` | I token di ragionamento dichiarati non crescono più in fretta del tempo necessario a produrli. | Superato | 100 pt |
+|  | I token di ragionamento crescono senza il tempo necessario a produrli: l'uso dichiarato è gonfiato. | Fallito · Media | 30 pt |
+|  | Nessun token di ragionamento dichiarato o nessun contrasto tra i livelli di sforzo; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
+| `reasoning_effort.applicable` | Il profilo non dichiara un modello di ragionamento, quindi non è stata inviata alcuna scala di sforzo. | Info | Non conteggiato |
+|  | La base di conoscenza non ha un riferimento di controllo del ragionamento per questo modello, quindi non è stata inviata alcuna scala di sforzo. | Info | Non conteggiato |
+
+**Avvertenze.** La latenza include code e rete, quindi il controllo di
+fatturazione segnala solo tassi molto oltre qualsiasi velocità di decodifica
+plausibile; un relay che gonfia i token e ritarda di conseguenza le risposte non
+viene scoperto. Livelli di sforzo vicini possono legittimamente ragionare in
+modo simile, e un modello può decidere che l'enigma richiede poca riflessione a
+ogni livello; per questo nessun esito è alto. Il ragionamento stimato (senza uso
+dettagliato) conta per l'effetto ma non è mai un'evidenza di fatturazione.
 
 ---
 

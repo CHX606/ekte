@@ -1,0 +1,26 @@
+{
+ "strings": {
+  "Reasoning effort": "Reasoning-Aufwand",
+  "Reasoning effort effect": "Wirkung des Reasoning-Aufwands",
+  "Higher effort makes the model reason more and take longer.": "Höherer Aufwand lässt das Modell mehr reasonen und länger brauchen.",
+  "Higher effort does not add reasoning: the effort parameter is dropped or pinned.": "Höherer Aufwand bringt kein zusätzliches Reasoning: Der Aufwandsparameter wird entfernt oder festgesetzt.",
+  "Higher effort adds no reasoning on the relay while the baseline scales: the relay ignores the effort parameter.": "Höherer Aufwand bringt auf dem Relay kein zusätzliches Reasoning, während die Baseline skaliert: Das Relay ignoriert den Aufwandsparameter.",
+  "Only one effort level, a failed sample, a puzzle that needed little reasoning, or a baseline that does not scale either; not counted.": "Nur eine Aufwandsstufe, eine fehlgeschlagene Stichprobe, ein Rätsel, das wenig Reasoning brauchte, oder eine Baseline, die ebenfalls nicht skaliert; nicht gewertet.",
+  "The reported reasoning tokens grow no faster than the time to produce them.": "Die gemeldeten Reasoning-Tokens wachsen nicht schneller als die Zeit, sie zu erzeugen.",
+  "Reasoning tokens grow without the time to produce them: the reported usage is padded.": "Reasoning-Tokens wachsen ohne die Zeit, sie zu erzeugen: Die gemeldete Nutzung ist aufgebläht.",
+  "No reported reasoning tokens or no contrast between effort levels; not counted.": "Keine gemeldeten Reasoning-Tokens oder kein Unterschied zwischen den Aufwandsstufen; nicht gewertet.",
+  "The profile does not claim a reasoning model, so no effort ladder was sent.": "Das Profil gibt kein Reasoning-Modell an, daher wurde keine Aufwandsleiter gesendet.",
+  "The knowledge base has no reasoning control reference for this model, so no effort ladder was sent.": "Die Wissensbasis hat für dieses Modell keine Referenz zur Reasoning-Steuerung, daher wurde keine Aufwandsleiter gesendet.",
+  "Effort control works": "Aufwandssteuerung wirkt",
+  "Effort makes no difference": "Aufwand macht keinen Unterschied",
+  "Relay ignores the effort": "Relay ignoriert den Aufwand",
+  "Effort effect not assessed": "Wirkung des Aufwands nicht beurteilt",
+  "Reasoning tokens consistent": "Reasoning-Tokens stimmig",
+  "Phantom reasoning tokens": "Phantom-Reasoning-Tokens",
+  "Reasoning token billing not assessed": "Abrechnung der Reasoning-Tokens nicht beurteilt",
+  "Ask the relay to pass the reasoning effort through unchanged: higher effort is sold but not delivered.": "Bitten Sie das Relay, den Reasoning-Aufwand unverändert durchzureichen: Höherer Aufwand wird verkauft, aber nicht geliefert.",
+  "The same model scales on the baseline: the relay drops or pins the reasoning effort.": "Dasselbe Modell skaliert auf der Baseline: Das Relay entfernt den Reasoning-Aufwand oder setzt ihn fest.",
+  "Compare the billed reasoning tokens with the provider's own usage: the relay may pad them.": "Vergleichen Sie die abgerechneten Reasoning-Tokens mit der Nutzung beim Anbieter selbst: Das Relay bläht sie möglicherweise auf.",
+  "The knowledge base lists one effort level for this model, so there is nothing to compare: add its other levels if it has them.": "Die Wissensbasis nennt für dieses Modell nur eine Aufwandsstufe, daher gibt es nichts zu vergleichen: Ergänzen Sie seine weiteren Stufen, falls es welche hat."
+ }
+}

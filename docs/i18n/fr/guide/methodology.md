@@ -202,6 +202,7 @@ confiance.
 | Canal de raisonnement | `reasoning_channel` | Identité du modèle | `deep` |
 | Vérification des capacités annoncées | `capability` | Capacités annoncées | `standard` |
 | Vérification de la capacité multimodale (vision) | `vision` | Capacités annoncées | `deep` |
+| Effort de raisonnement | `reasoning_effort` | Capacités annoncées | `deep` |
 | Authenticité du streaming | `streaming` | Authenticité du streaming | `standard` |
 | Audit de facturation des tokens | `billing` | Facturation et consommation | `standard` |
 | Fiabilité et latence en concurrence | `reliability` | Fiabilité en concurrence | `standard` |
@@ -869,6 +870,61 @@ du JSON invalide ; une sonde par capacité est un signal, pas un taux. La
 traduction entre dialectes remodèle légitimement le JSON des appels d'outils.
 La sonde de sortie maximale n'exerce pas tout le plafond annoncé. Une seule
 image est un indice, pas une preuve.
+
+### `reasoning_effort` — Effort de raisonnement
+
+**Fonctionnement.** Deep, full et custom (Capacités annoncées), et seulement
+quand le profil annonce un modèle de raisonnement avec un bloc
+`reasoning_control` dans la base de connaissances ; sinon rien n'est envoyé ni
+noté. L'échelle comprend, en deep et custom, le niveau d'effort pris en charge
+le plus bas et `high` (ou le plus haut niveau pris en charge en dessous), et en
+full chaque niveau pris en charge ; un modèle à un seul niveau n'offre aucun
+contraste et rien n'est envoyé. Chaque niveau reçoit deux fois l'énigme de
+l'exécution, sans streaming et avec de la place pour 8192 jetons de sortie, en
+alternance (chaque niveau une fois avec une énigme, puis chaque niveau à nouveau
+avec une seconde) et une requête à la fois, pour qu'une variation de charge du
+relais ne passe pas pour un effet. Par échantillon, la quantité de raisonnement
+R est le nombre de jetons de raisonnement déclarés, sinon les jetons de sortie
+déclarés moins l'estimation locale de la réponse visible, sinon les caractères
+de raisonnement divisés par 4 ; le temps T est la latence totale de la requête ;
+les deux sont pris en médiane par niveau. Effet : `scales` quand la médiane de R
+au niveau le plus haut vaut au moins 1,5 fois celle du niveau le plus bas et que
+la médiane de T est plus longue ; en full, la corrélation de rang de Spearman
+entre l'ordre des niveaux et la médiane de R doit aussi valoir au moins 0,6 (les
+niveaux intermédiaires sont des indices, pas notés à part). Une médiane de R
+inférieure à 128 jetons au niveau le plus haut signifie que l'énigme ne
+demandait pas de raisonnement : non évalué, jamais flat. Facturation : ΔR et ΔT
+sont les écarts des médianes entre le niveau le plus haut et le plus bas ;
+`phantom` quand chaque échantillon détaille ses jetons de raisonnement, que ΔR
+vaut au moins 256 et que ΔT n'est pas positif ou que ΔR/ΔT dépasse le plafond :
+3 × le haut de la plage `performance.decode_tps` du profil, sinon 1 500
+jetons/s. En mode comparaison, la référence reçoit la même échelle : une cible
+plate face à une référence qui progresse donne `ignored_by_relay`, les deux
+plates donnent non évalué, et le plafond devient 3 × le débit implicite propre à
+la référence. Les preuves listent par niveau R, T et la source de R de chaque
+échantillon, les médianes, le rapport, ρ (full), ΔR, ΔT, le débit implicite et
+le plafond avec sa provenance.
+
+| Contrôle | Résultat | Statut | Effet |
+|---|---|---|---|
+| `reasoning_effort.effect` (Effet de l'effort de raisonnement) | Un effort plus élevé fait raisonner le modèle davantage et plus longtemps. | Réussi | 100 pts |
+|  | Un effort plus élevé n'ajoute pas de raisonnement : le paramètre d'effort est supprimé ou figé. | Échec · Moyenne | 30 pts |
+|  | Un effort plus élevé n'ajoute pas de raisonnement sur le relais alors que la référence progresse : le relais ignore le paramètre d'effort. | Échec · Moyenne | 15 pts |
+|  | Un seul niveau d'effort, un échantillon en échec, une énigme qui demandait peu de raisonnement, ou une référence qui ne progresse pas non plus ; non compté. | Non concluant · Faible | Non compté |
+| `reasoning_effort.billing` | Les jetons de raisonnement déclarés ne croissent pas plus vite que le temps nécessaire pour les produire. | Réussi | 100 pts |
+|  | Les jetons de raisonnement croissent sans le temps nécessaire pour les produire : l'usage déclaré est gonflé. | Échec · Moyenne | 30 pts |
+|  | Aucun jeton de raisonnement déclaré ou aucun écart entre les niveaux d'effort ; non compté. | Non concluant · Faible | Non compté |
+| `reasoning_effort.applicable` | Le profil ne revendique pas de modèle de raisonnement, aucune échelle d'effort n'a donc été envoyée. | Info | Non compté |
+|  | La base de connaissances n'a pas de référence de contrôle du raisonnement pour ce modèle, aucune échelle d'effort n'a donc été envoyée. | Info | Non compté |
+
+**Mises en garde.** La latence inclut l'attente et le réseau, si bien que le
+contrôle de facturation ne signale que des débits bien au-delà de toute vitesse
+de décodage plausible ; un relais qui gonfle les jetons et retarde ses réponses
+en conséquence n'est pas détecté. Des niveaux d'effort voisins peuvent
+légitimement raisonner autant, et un modèle peut juger que l'énigme demande peu
+de réflexion à tout niveau ; c'est pourquoi aucun résultat n'est élevé. Le
+raisonnement estimé (sans usage détaillé) alimente le contrôle de l'effet mais
+n'est jamais une preuve de facturation.
 
 ---
 

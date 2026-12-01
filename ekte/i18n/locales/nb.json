@@ -948,6 +948,18 @@
   "reasoning_channel.applicable": [
    "Resonneringskanal ikke relevant",
    "Ingen resonneringsprøve sendt; kontrollen telles ikke."
+  ],
+  "reasoning_effort.effect.*": [
+   "Effekt av resonneringsinnsatsen",
+   "{top} mot {lowest}: {outcome}."
+  ],
+  "reasoning_effort.billing": [
+   "Fakturering av resonneringstokener",
+   "{top} mot {lowest}: {outcome}; tak {ceiling_tps} tokener/s ({ceiling_source})."
+  ],
+  "reasoning_effort.applicable": [
+   "Resonneringsinnsats ikke relevant",
+   "Ingen innsatsstige sendt; kontrollen telles ikke."
   ]
  }
 }

@@ -40,7 +40,8 @@ Every other design value is a token too, in the one block of `v2/ekte.css`
 between `tokens:begin` and `tokens:end`: the type scale (`--t-2xs` 11 px …
 `--t-2xl` 26 px, `--t-hero`, `--t-display`), letter-spacing (`--track-*`),
 the uppercase label (`--label-size`, `--label-weight`, `--track-label`),
-spacing (`--s-1` … `--s-7`, 4 px steps), radius by role (`--r-2xs` chart keys,
+spacing (`--s-0` 2 px, then `--s-1` … `--s-7` in 4 px steps: 4, 8, 12, 16,
+24, 32, 48 px), radius by role (`--r-2xs` chart keys,
 `--r-xs` chips and code, `--r-sm` controls, `--r-md` inner panels, `--r-lg`
 page cards, `--r-pill`), control heights (`--h-sm` 32, `--h-md` 40, `--h-lg`
 48 px) and motion (`--dur-*`, `--ease-*`). A field or button takes its height
@@ -50,7 +51,15 @@ timings from the `--dur-*` tokens at run time. `tests/test_web_design_tokens.py`
 fails on a literal font size, letter-spacing, radius, duration or easing
 anywhere under `ekte/web/static` (CSS, `<style>` blocks, style attributes and
 CSS in scripts) outside that block, on an uppercase label without the label
-tokens, on an unknown token and on a timing constant in a script;
+tokens, on an unknown token and on a timing constant in a script. It also
+fails on a px, em or rem value in any `margin`, `padding` or `gap` (issue
+332): use a spacing token, `0`, `auto`, a percentage, a `calc()` of tokens
+(`calc(-1 * var(--s-2))` for a negative offset, `calc(2 * var(--s-7))` for
+room beyond 48 px) or a local custom property that is itself set from the
+scale (`--pad`). A new value between two steps rounds up (6 → 8, 10 → 12,
+14 → 16). Where spacing feeds a geometry (an indent under an icon, a column
+that holds buttons and their gaps), write that geometry from the same tokens
+so the two cannot drift apart;
 `tests/a11y/test_control_sizes.py` fails when a rendered field, select or
 button is not 32, 40 or 48 px tall.
 

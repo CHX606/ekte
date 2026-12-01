@@ -305,3 +305,22 @@ def test_an_unrepeated_recorded_failure_is_not_repeated_in_the_replay(tmp_path, 
     monkeypatch.setenv("EKTE_NON_RELAY_RETRIES", "3")
     after = json.loads(asyncio.run(replay.rescore(before, path)).model_dump_json())
     assert after["rescored_from"]["missing"] == {} and _scores(after) == _scores(before)
+
+
+def test_an_evidence_file_recorded_before_the_reasoning_fields_replays(tmp_path):
+    """A standard audit recorded before ``RequestSpec.reasoning_effort`` and
+    ``CompletionOutcome.reasoning_*`` existed (#341) replays without a miss and
+    with the recorded verdict."""
+    import shutil
+    from pathlib import Path
+
+    src = Path(__file__).parent / "fixtures" / "replay_pre_reasoning"
+    path = tmp_path / "evidence.jsonl.zst"
+    shutil.copy(src / "evidence.jsonl.zst", path)
+    before = json.loads((src / "report.json").read_text(encoding="utf-8"))
+    after = json.loads(asyncio.run(replay.rescore(before, path)).model_dump_json())
+    r = after["rescored_from"]
+    assert r["missing"] == {} and r["unused"] == 0
+    assert r["replayed"] == before["evidence"]["exchanges"]
+    assert _scores(after) == _scores(before)
+    assert after["verdict"]["overall_score"] == before["verdict"]["overall_score"]

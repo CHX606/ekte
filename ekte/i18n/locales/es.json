@@ -948,6 +948,18 @@
   "reasoning_channel.applicable": [
    "Canal de razonamiento no aplicable",
    "No se envió ninguna sonda de razonamiento; la comprobación no puntúa."
+  ],
+  "reasoning_effort.effect.*": [
+   "Efecto del esfuerzo de razonamiento",
+   "{top} frente a {lowest}: {outcome}."
+  ],
+  "reasoning_effort.billing": [
+   "Facturación de tokens de razonamiento",
+   "{top} frente a {lowest}: {outcome}; límite {ceiling_tps} tokens/s ({ceiling_source})."
+  ],
+  "reasoning_effort.applicable": [
+   "Esfuerzo de razonamiento no aplicable",
+   "No se envió ninguna escala de esfuerzo; la comprobación no se cuenta."
   ]
  }
 }

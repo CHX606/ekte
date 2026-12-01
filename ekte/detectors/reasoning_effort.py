@@ -216,14 +216,19 @@ class ReasoningEffortDetector(Detector):
                                   "suite": ctx.options.suite}
         if len(levels) < 2:
             # One supported level: no contrast, and billing needs one too.
-            for check, titles in ((EFFECT, _EFFECT_TITLES), (BILLING, _BILLING_TITLES)):
-                result.findings.append(SCALE.finding(
-                    check, "not_assessed", calls=[], title=titles["not_assessed"],
-                    subject=top if check == EFFECT else None,
-                    summary=f"Only one effort level ({top}): "
-                            f"{SCALE.get(check, 'not_assessed').label}",
-                    evidence={**common, "outcome": "not_assessed", "reason": "single_level"},
-                ))
+            single = {**common, "outcome": "not_assessed", "reason": "single_level"}
+            result.findings.append(SCALE.finding(
+                EFFECT, "not_assessed", calls=[], title=_EFFECT_TITLES["not_assessed"],
+                subject=top, evidence=single,
+                summary=f"Only one effort level ({top}): "
+                        f"{SCALE.get(EFFECT, 'not_assessed').label}",
+            ))
+            result.findings.append(SCALE.finding(
+                BILLING, "not_assessed", calls=[], title=_BILLING_TITLES["not_assessed"],
+                evidence=single,
+                summary=f"Only one effort level ({top}): "
+                        f"{SCALE.get(BILLING, 'not_assessed').label}",
+            ))
             result.evidence.update({**common, "calls": 0})
             result.score = Scale.mean(result.findings)
             result.status = Scale.roll_up(result.findings)

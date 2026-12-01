@@ -948,6 +948,18 @@
   "reasoning_channel.applicable": [
    "Canale di ragionamento non applicabile",
    "Nessuna sonda di ragionamento inviata; il controllo non è valutato."
+  ],
+  "reasoning_effort.effect.*": [
+   "Effetto dello sforzo di ragionamento",
+   "{top} rispetto a {lowest}: {outcome}."
+  ],
+  "reasoning_effort.billing": [
+   "Fatturazione dei token di ragionamento",
+   "{top} rispetto a {lowest}: {outcome}; tetto {ceiling_tps} token/s ({ceiling_source})."
+  ],
+  "reasoning_effort.applicable": [
+   "Sforzo di ragionamento non applicabile",
+   "Nessuna scala di sforzo inviata; il controllo non è conteggiato."
   ]
  }
 }

@@ -29,7 +29,7 @@
 
   var CSS =
     ".secret-wrap{position:relative;display:block}" +
-    ".secret-wrap>input{padding-right:44px}" +
+    ".secret-wrap>input{padding-right:var(--s-7)}" +
     "input[data-secret]::-ms-reveal,input[data-secret]::-ms-clear{display:none}" +
     ".secret-eye{position:absolute;top:0;right:4px;bottom:0;margin:auto 0;width:36px;height:32px;" +
     "display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:var(--r-sm);" +

@@ -7,7 +7,8 @@ keep so every page follows it (tests/a11y/test_page_template.py measures it):
 - ekte.css spaces the blocks (one gap, no block margins) and pads every card
   by one --pad;
 - no stylesheet stretches a button (.btn) to fill its row: actions sit in a
-  .actions row at their labels' width; only .cta is full width;
+  .actions row at their labels' width; only .cta is full width, and on
+  phones ekte.css's one rule makes each .actions button a full-width row;
 - no inline margins on the page.
 """
 
@@ -102,13 +103,17 @@ def test_ekte_css_spaces_and_pads_the_blocks():
 
 def test_no_button_is_stretched():
     stretch = re.compile(r"(?:^|;|\s)(?:flex\s*:\s*1\b|flex-grow\s*:\s*[1-9]|width\s*:\s*100%)")
+    phone_rule = re.compile(r"@media \(max-width: 600px\) \{\s*$")
     hits = []
     for path in sorted(V2.glob("*.*")):
         if path.suffix not in (".css", ".html"):
             continue
-        for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", _css(path)):
+        css = _css(path)
+        for m in re.finditer(r"([^{}]+)\{([^{}]*)\}", css):
             sel, body = m.group(1), m.group(2)
             if re.search(r"\.btn\b", sel) and stretch.search(body):
+                if path.name == "ekte.css" and sel.strip() == ".actions > .btn" and phone_rule.search(css[: m.start()]):
+                    continue  # the one shared phone rule (issue 337)
                 hits.append(f"{path.name}: {sel.strip()[:70]}")
     assert not hits, "buttons are as wide as their labels (.actions):\n" + "\n".join(hits)
 

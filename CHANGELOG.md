@@ -76,6 +76,12 @@ ekte has three eras:
 
 ### Fixed
 
+- **On a phone, the buttons of an action row span the full width** ([#337](https://github.com/mn567250/ekte/issues/337)).
+  Below 600 px, every button in an action row is a full-width row of its own,
+  for example "Activate monitor", "Delete" and "Run now" on a monitor card.
+  They keep their order, so a screen reader and the Tab key meet them in the
+  order they are shown. A desktop keeps the compact row.
+
 - **Tables have the same frame and spacing everywhere** ([#331](https://github.com/mn567250/ekte/issues/331)).
   Every table in the web UI is now framed, with the same cell padding and the
   same space around it, taken from the spacing scale: cells 12 px top and

@@ -174,7 +174,12 @@
   .keystore legend { float: left; padding: 0; display: inline-flex; align-items: center; gap: var(--s-2); }
   .keystore legend .zicon { width: 14px; height: 14px; color: var(--ink-muted); }
   .keystore .hint { flex-basis: 100%; margin: 0; text-align: right; }
-  @media (max-width: 600px) { .keystore fieldset { justify-content: flex-start; } .keystore .hint { text-align: left; } }
+  /* phones: the two choices are stacked full-width rows (issue 335) */
+  @media (max-width: 600px) {
+    .keystore fieldset { justify-content: flex-start; }
+    .keystore .hint { text-align: left; }
+    .keystore .seg.radio { flex: 1 1 100%; grid-auto-flow: row; grid-auto-columns: auto; }
+  }
 </style>
 </head>
 <body>

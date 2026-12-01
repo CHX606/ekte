@@ -76,6 +76,11 @@ ekte has three eras:
 
 ### Fixed
 
+- **On a phone, the Monitors page's API key storage choice spans the width** ([#335](https://github.com/mn567250/ekte/issues/335)).
+  "Don't store keys" and "Store encrypted on this machine" are stacked
+  full-width rows below 600 px, flush with the cards around them; a desktop
+  keeps the compact choice beside its label.
+
 - **The whole web UI uses one spacing scale** ([#332](https://github.com/mn567250/ekte/issues/332)).
   Every margin, padding and gap on every page now comes from the spacing
   scale (2 px, then 4, 8, 12, 16, 24, 32 and 48 px) instead of about 540

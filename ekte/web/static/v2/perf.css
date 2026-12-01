@@ -61,7 +61,7 @@
   overflow: visible;
   clip-path: none;
   white-space: normal;
-  margin: 2px 0 4px;
+  margin: var(--s-0) 0 var(--s-1);
 }
 :root .zp-data > .disclosure { font-weight: 600; color: var(--ink-muted); }
 :root .zp-data > .disclosure:hover { color: var(--ink); }

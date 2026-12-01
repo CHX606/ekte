@@ -82,6 +82,14 @@ ekte has three eras:
   They keep their order, so a screen reader and the Tab key meet them in the
   order they are shown. A desktop keeps the compact row.
 
+- **The whole web UI uses one spacing scale** ([#332](https://github.com/mn567250/ekte/issues/332)).
+  Every margin, padding and gap on every page now comes from the spacing
+  scale (2 px, then 4, 8, 12, 16, 24, 32 and 48 px) instead of about 540
+  hand-picked pixel values, so panels, controls, notices, charts and the
+  report are spaced alike on every page. Values between two steps were
+  rounded up, so some spots are a little airier (button and chip padding,
+  for example). A repository check stops new literal spacing.
+
 - **Tables have the same frame and spacing everywhere** ([#331](https://github.com/mn567250/ekte/issues/331)).
   Every table in the web UI is now framed, with the same cell padding and the
   same space around it, taken from the spacing scale: cells 12 px top and

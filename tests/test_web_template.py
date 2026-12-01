@@ -98,7 +98,7 @@ def test_ekte_css_spaces_and_pads_the_blocks():
     css = _css(V2 / "ekte.css")
     assert "main#main > :not(:empty):not(.sr-only) ~ :not(:empty):not(.sr-only) { margin-top: var(--s-5); }" in css
     assert ".card-pad { padding: var(--pad); }" in css
-    assert "padding: 6px var(--pad) 12px" in _css(V2 / "filterpanel.css")
+    assert "padding: var(--s-2) var(--pad) var(--s-3)" in _css(V2 / "filterpanel.css")
 
 
 def test_no_button_is_stretched():

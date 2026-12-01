@@ -15,16 +15,16 @@
                    value's colour family (the server's) */
 .kpis {
   --kpi-min: 150px; list-style: none; margin: 0; padding: 0; display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(var(--kpi-min), 100%), 1fr)); gap: 10px; align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--kpi-min), 100%), 1fr)); gap: var(--s-3); align-items: start;
 }
-.kpi { position: relative; border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px 13px 11px; background: var(--sunken); min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.kpis:not(.compact) .kpi { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: 3px; align-self: stretch; align-content: start; }
+.kpi { position: relative; border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s-3); background: var(--sunken); min-width: 0; display: flex; flex-direction: column; gap: var(--s-1); }
+.kpis:not(.compact) .kpi { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: var(--s-1); align-self: stretch; align-content: start; }
 .kpis:not(.compact) .kpi > .khead { grid-row: 1; align-self: end; }
 .kpis:not(.compact) .kpi > .kv { grid-row: 2; align-self: start; }
 .kpis:not(.compact) .kpi > .kd { grid-row: 3; align-self: start; }
 .kpis:not(.compact) .kpi > .kc { grid-row: 4; align-self: start; }
 .kpis:not(.compact) .kpi > .kslot { grid-row: 1; }
-.kpi .khead { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.kpi .khead { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-2); }
 /* long words (German compounds) break with a hyphen, by the page's lang;
    a label takes at most two lines (the full text is its title) */
 .kpi .kl {
@@ -34,11 +34,11 @@
 }
 /* what sets a tile apart from the ones before it (another base) */
 .kpi .ktag {
-  display: inline-block; padding: 0 6px; border: 1px solid var(--line); border-radius: var(--r-pill);
+  display: inline-block; padding: 0 var(--s-2); border: 1px solid var(--line); border-radius: var(--r-pill);
   font-size: var(--t-2xs); font-weight: 600; line-height: 1.5; color: var(--ink-muted); background: var(--surface);
 }
 .kpi .kv { font-family: var(--disp); font-weight: 700; font-size: var(--t-xl); letter-spacing: var(--track-heading); font-variant-numeric: tabular-nums; color: var(--kpi-c, var(--ink)); overflow-wrap: anywhere; }
-.kpi .kv small { font-family: var(--sans); font-size: var(--t-2xs); font-weight: 600; color: var(--ink-muted); letter-spacing: 0; margin-left: 2px; }
+.kpi .kv small { font-family: var(--sans); font-size: var(--t-2xs); font-weight: 600; color: var(--ink-muted); letter-spacing: 0; margin-left: var(--s-0); }
 .kpi .kv.none, .kpi.na .kv { color: var(--ink-muted); font-weight: 600; }
 .kpi .kd { font-size: var(--t-xs); font-weight: 600; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 .kpi .kd.good { color: var(--success); } .kpi .kd.bad { color: var(--danger); }
@@ -52,14 +52,14 @@
    dismissed with Escape (WCAG 1.4.13), read as the button's description */
 .kh { position: relative; flex: none; }
 .khint {
-  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -6px -7px -8px 0; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: calc(-1 * var(--s-2)) calc(-1 * var(--s-2)) calc(-1 * var(--s-2)) 0; padding: 0;
   border: 0; border-radius: var(--r-pill); background: none; color: var(--ink-muted); cursor: help;
 }
 .khint:hover { color: var(--ink); background: var(--surface); }
 .khint .zicon { width: 14px; height: 14px; }
 .ktip {
   position: absolute; z-index: 5; top: calc(100% + 2px); right: -6px; width: max-content; max-width: min(260px, 70vw);
-  padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); box-shadow: var(--shadow-pop);
+  padding: var(--s-2) var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); box-shadow: var(--shadow-pop);
   font-size: var(--t-xs); line-height: 1.45; color: var(--ink); text-transform: none; letter-spacing: 0; font-weight: 400;
   visibility: hidden; opacity: 0;
 }
@@ -71,11 +71,11 @@
 
 /* compact: label over value, side by side with a divider; a tile's size
    depends on --kpi-slot-w / --kpi-vw only, so rows of them line up */
-.kpis.compact { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.kpis.compact { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); }
 .kpis.compact.end { justify-content: flex-end; }
 .kpis.compact .kpi {
-  display: grid; grid-template-columns: minmax(var(--kpi-vw, 0px), max-content); grid-template-rows: auto auto; column-gap: 9px; row-gap: 2px; align-items: end;
-  flex: none; font-size: var(--t-lg); padding: 0 0 0 16px; border: 0; border-left: 1px solid var(--line); border-radius: 0; background: none;
+  display: grid; grid-template-columns: minmax(var(--kpi-vw, 0px), max-content); grid-template-rows: auto auto; column-gap: var(--s-2); row-gap: var(--s-0); align-items: end;
+  flex: none; font-size: var(--t-lg); padding: 0 0 0 var(--s-4); border: 0; border-left: 1px solid var(--line); border-radius: 0; background: none;
 }
 .kpis.compact .kpi:first-child { border-left-color: transparent; }
 .kpis.compact:not(.end) .kpi:first-child { padding-left: 0; }

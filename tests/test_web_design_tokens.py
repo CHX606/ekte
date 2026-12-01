@@ -1,6 +1,7 @@
 """The web UI's design tokens besides colour live in one block of ekte.css
 (issue 213): font sizes, letter-spacing, radii, control heights, durations and
-easings. Every other stylesheet, page and script under ekte/web/static (CSS
+easings, and the spacing scale (issue 332): every margin, padding and gap is
+var(--s-…), a sum of them (calc) or 0. Every other stylesheet, page and script under ekte/web/static (CSS
 in <style> blocks, style attributes and CSS strings in scripts included) uses
 var(--…) for them, so the values cannot drift apart again. Colours have their
 own rule (tokens.css, test_web_v2_tokens.py).
@@ -25,6 +26,11 @@ _PROP = re.compile(
     r"transition(?:-duration|-delay|-timing-function)?|animation(?:-duration|-delay|-timing-function)?)"
     r"\s*:\s*([^;}\"'\n]+)"
 )
+_SPACE = re.compile(
+    r"(?<![\w-])((?:margin|padding)(?:-(?:top|bottom|left|right|block|inline)(?:-(?:start|end))?)?|(?:row-|column-)?gap)"
+    r"\s*:\s*([^;}\"'\n]+)"
+)
+_LENGTH = re.compile(r"(?<![\w.#-])-?(\d*\.?\d+)(px|em|rem|ch|ex|pt|vw|vh)(?![\w-])")
 _CUSTOM = re.compile(r"(?<![\w-])(--[\w-]+)\s*:\s*([^;}\"'\n]+)")
 _TIME = re.compile(r"(?<![\w.-])(\d*\.?\d+)(ms|s)(?![\w-])")
 _EASE_WORD = re.compile(r"(?<![\w(-])ease(?:-in|-out|-in-out)?(?![\w-])")
@@ -57,6 +63,9 @@ def _line(text: str, pos: int) -> int:
 
 def _value_issue(prop: str, value: str) -> str | None:
     v = value.strip().removesuffix("!important").strip()
+    if _SPACE.fullmatch(f"{prop}: {v}"):
+        bad = [m.group(0) for m in _LENGTH.finditer(v) if float(m.group(1)) != 0]
+        return f"literal spacing {bad[0]}: use var(--s-…) or a calc() of them" if bad else None
     if prop == "font-size":
         ok = re.fullmatch(r"var\(--(t-[\w-]+|label-size)\)|inherit|1em|100%", v)
         return None if ok else "font-size must be var(--t-…) or var(--label-size)"
@@ -87,7 +96,7 @@ def test_no_literal_design_values_outside_the_token_block():
     hits = []
     for path, text in _sources():
         rel = path.relative_to(STATIC).as_posix()
-        for m in _PROP.finditer(text):
+        for m in [*_PROP.finditer(text), *_SPACE.finditer(text)]:
             issue = _value_issue(m.group(1), m.group(2))
             if issue:
                 hits.append(f"{rel}:{_line(text, m.start())}: {issue}  [{m.group(0).strip()[:70]}]")
@@ -97,6 +106,26 @@ def test_no_literal_design_values_outside_the_token_block():
             if "cubic-bezier(" in v or any(float(t.group(1)) != 0 for t in _TIME.finditer(v)):
                 hits.append(f"{rel}:{_line(text, m.start())}: literal motion value in {m.group(1)}: put it in the token block")
     assert not hits, "literal design values outside the token block (ekte.css):\n" + "\n".join(hits)
+
+
+def test_spacing_custom_properties_come_from_the_scale():
+    # a local custom property used only for spacing (--pad, --rpad, …) must
+    # not smuggle in a literal; one that is also a size (a width, a row
+    # height) may, as it is not spacing
+    spacing, other = set(), set()
+    for _, text in _sources():
+        for m in re.finditer(r"(?<![\w-])([\w-]+)\s*:\s*([^;}\"'\n]+)", text):
+            names = set(_VAR.findall(m.group(2)))
+            (spacing if _SPACE.fullmatch(f"{m.group(1)}: {m.group(2)}") else other).update(names)
+    only = {n for n in spacing - other if not n.startswith(FAMILIES)}
+    hits = []
+    for path, text in _sources():
+        for m in _CUSTOM.finditer(text):
+            name = m.group(1)[2:]
+            if name in only and any(float(x.group(1)) != 0 for x in _LENGTH.finditer(m.group(2))):
+                hits.append(f"{path.relative_to(STATIC).as_posix()}:{_line(text, m.start())}: --{name}: {m.group(2).strip()}")
+    assert only, "no spacing custom property found: the scan is broken"
+    assert not hits, "spacing custom properties use var(--s-…):\n" + "\n".join(hits)
 
 
 def test_every_uppercase_label_uses_the_label_tokens():
@@ -157,6 +186,10 @@ def test_scripts_take_their_timings_from_the_tokens():
         ("transition", "color 0.15s", True), ("transition", "color var(--dur-fast) var(--ease-out)", False),
         ("transition", "width var(--dur-slow) ease", True), ("animation", "x 1s cubic-bezier(0, 0, 1, 1)", True),
         ("animation", "zm-draw var(--zm-t, var(--dur-slower)) linear var(--zm-d, 0ms) both", False),
+        ("margin", "6px 0", True), ("padding-left", "1.2em", True), ("gap", "var(--s-2) 0.5rem", True),
+        ("margin", "var(--s-2) 0 0", False), ("padding", "0 calc(var(--pad) - var(--s-3))", False),
+        ("margin-top", "calc(-1 * var(--s-2))", False), ("padding-right", "calc(2 * var(--s-7))", False),
+        ("row-gap", "0", False), ("margin", "0 auto", False), ("padding", "0px", False),
     ],
 )
 def test_the_rules_catch_literals(prop: str, value: str, bad: bool):

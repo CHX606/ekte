@@ -76,6 +76,11 @@ ekte has three eras:
 
 ### Fixed
 
+- **On a phone, the Monitors page's API key storage choice spans the width** ([#335](https://github.com/mn567250/ekte/issues/335)).
+  "Don't store keys" and "Store encrypted on this machine" are stacked
+  full-width rows below 600 px, flush with the cards around them; a desktop
+  keeps the compact choice beside its label.
+
 - **Tables have the same frame and spacing everywhere** ([#331](https://github.com/mn567250/ekte/issues/331)).
   Every table in the web UI is now framed, with the same cell padding and the
   same space around it, taken from the spacing scale: cells 12 px top and

@@ -156,6 +156,7 @@ API 密钥回显仍会抬高风险，响应完整性维度的发现（篡改、�
   可靠性检测器；**deep** 增加长上下文、确定性、视觉、注入提示词、完整性、提示词缓存
   与性能探测（加 `--judge` 时还有裁判）；**full** 运行与 deep 相同的检测器，并同时
   测量流式与非流式性能；**custom** 按 deep 深度运行所选维度的全部检测器。
+  推理检查中，**standard** 运行 `reasoning_support`，**deep** 增加 `reasoning_channel` 和 `reasoning_effort`，**full** 则让 `reasoning_effort` 测试每个支持的推理强度档位，而不只是两个。
 - **纯代码（默认）**：除 `quality_judge` 外，所有检测器都用确定性代码判定——
   文本与正则检查、算术、时序统计。无需第二个模型。
 - **代码 + LLM 混合（`--judge`）**：`quality_judge` 询问一个单独配置的可信裁判模型
@@ -167,6 +168,7 @@ API 密钥回显仍会抬高风险，响应完整性维度的发现（篡改、�
   两侧回答，`billing` 比较提示 token，`capability` 重发被拒绝的探测，`performance`
   交替探测两个端点。只有使用基线，且至少两个核心维度真正与基线做了比较，置信度
   才能达到“高”（见[结论置信度](#结论置信度)）。
+  推理检查也会对基线重复其决定性探测：`reasoning_support` 重发结果出乎预期的档位，`reasoning_channel` 重发两个样本，`reasoning_effort` 重跑整个阶梯，基线的推理速率还用作其计费检查的上限。
 - **知识库**：所声称模型的画像（`ekte/knowledge/data/*.yaml` 以及你在 `kb.db`
   中的自有条目）提供声称的上下文窗口、最大输出、分词器、能力标记、身份关键词和
   行为指纹，探测结果据此判定。每份报告都会记录所用的画像（`knowledge`）。
@@ -188,6 +190,7 @@ API 密钥回显仍会抬高风险，响应完整性维度的发现（篡改、�
   短探测会从一开始就以 4,096 token 的上限发送，而不再发送两次。
   对推理模型区别处理的检查（计费、确定性、最大输出、请求属性、流式）都以同一种方式
   识别推理模型：档案如此标注、客户端已从此类重试中得知，或某个响应报告了推理 token。
+  推理检查验证推理本身——端点接受哪些推理强度档位（`reasoning_support`）、模型是否真的在推理以及通过哪个通道（`reasoning_channel`）、更高强度是否带来更多推理（`reasoning_effort`）——且只在画像带有 `reasoning_control` 块（接受的强度档位、默认档位、可见推理、请求参数）时运行；没有该块时不发送任何请求，并报告“无参考”。
 - **请求参数：** 推理模型会拒绝部分参数：在 Chat Completions 上拒绝
   `max_tokens`（改用 `max_completion_tokens`），在所有协议上拒绝 `temperature`
   等采样参数。客户端会省略画像中 `unsupported_params` 所列的参数；若其中列有
@@ -750,7 +753,7 @@ TTFT 指第一个可见内容 token。推理模型（档案标注为推理模型
 没有基线时，容差会放过中等程度的虚报：使斜率保持在 1.35 及以下的比例虚报（由于启发式估算偏少，约比真实数量高五分之一）
 不会被标记；只有单次请求可用时，低于估算 2.5 倍的提示 token 也不会。使用同一模型基线的对比模式可以发现超过 3% 的差异。
 若实际服务的模型与所声称的不同，“正确”的分词器也就未知。隐藏的推理 token 无法从
-外部计数。三种长度（最长约 2,400 个 token）可以区分比例系数与固定开销；只在更长的提示上
+外部计数。从 `deep` 起，`reasoning_effort.billing` 会把上报的推理 token 与其实际耗时对照，从而发现虚报的推理 token。三种长度（最长约 2,400 个 token）可以区分比例系数与固定开销；只在更长的提示上
 才出现的倍数仍然无法发现。
 
 ---
@@ -1201,14 +1204,14 @@ token/秒、稳定性、错误以及负载下的稳定性。**随文档数量的
 
 | # | 伎俩（id） | 严重程度 | 检测器 | 当前覆盖 |
 |---|---|---|---|---|
-| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge` | 自我身份识别、指纹、`model` 字段；裁判；对比模式 |
-| 2 | `downgrade.reasoning-collapse` | critical | `model_identity`, `quality_judge` | 仅指纹与裁判；尚无专门的难度阶梯 |
+| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge`, `reasoning_support` | 自我身份识别、指纹、`model` 字段；裁判；对比模式；接受的推理强度档位（`reasoning_support`） |
+| 2 | `downgrade.reasoning-collapse` | critical | `reasoning_channel`, `reasoning_effort`, `model_identity`, `quality_judge` | 高强度谜题探测下没有任何推理信号（`reasoning_channel.presence`）；推理强度被丢弃或固定（`reasoning_effort.effect`）；指纹与裁判 |
 | 3 | `downgrade.quantized-distilled` | high | `quality_judge`, `model_identity` | 带基线的裁判；尚无分布检验 |
 | 4 | `downgrade.partial-probabilistic-routing` | high | `model_identity` | 只有抽到的请求恰好落在替身上时才能发现；大批量采样在路线图上 |
 | 5 | `context.window-truncation` | high | `context_window` | 边缘放针的阶梯 + 二分搜索；实测 vs 声称 |
 | 6 | `context.lost-in-middle-rag` | high | `context_window` | 中等长度下的深度 0.1/0.5/0.9 |
 | 7 | `stream.fake-streaming` | medium | `streaming` | 分片数量、首 token 时机、间隔均匀度 |
-| 8 | `billing.usage-inflation` | high | `billing` | 在三种提示长度下，上报 prompt token 相对启发式估算的斜率；对比模式下使用基线的精确计数 |
+| 8 | `billing.usage-inflation` | high | `billing`, `reasoning_effort` | 在三种提示长度下，上报 prompt token 相对启发式估算的斜率；对比模式下使用基线的精确计数；上报的推理 token 与其耗时不符（`reasoning_effort.billing`，deep 及以上） |
 | 9 | `billing.missing-usage` | medium | `billing`, `protocol_response`, `streaming` | 用量是否存在、是否拆分、算术是否一致；流式用量分片 |
 | 10 | `privacy.prompt-logging-leakage` | high | `prompt_cache` | 用 TTFT 判断前缀缓存（仅供参考）；跨用户共享与日志记录用单个密钥无法证明 |
 | 11 | `infra.shared-upstream-key` | high | — | 路线图（空闲时配额仍在减少、泄漏的上游 request id） |

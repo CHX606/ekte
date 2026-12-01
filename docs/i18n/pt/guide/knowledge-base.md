@@ -57,6 +57,10 @@ apenas quando o parâmetro de esforço habitual do protocolo não serve, `params
 `extra`. O bloco só é permitido com `reasoning: true`; um nome de esforço que o
 ekte não conhece é aceite com um aviso. As verificações de raciocínio usam-no
 como referência, por isso retire-o da documentação oficial do fornecedor.
+As verificações de raciocínio (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) só correm para um perfil com este bloco: um modelo de
+raciocínio sem ele recebe uma constatação informativa «sem referência», nenhuma
+sonda e nenhuma pontuação.
 
 Cada relatório regista o perfil contra o qual auditou (`knowledge`: fornecedor,
 modelo, como o id foi resolvido, a sua origem e um instantâneo completo com o seu

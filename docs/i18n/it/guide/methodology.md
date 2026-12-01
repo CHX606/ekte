@@ -222,6 +222,10 @@ un riferimento dello stesso modello sullo stesso protocollo) e `capability`
   `--judge`); **full** esegue gli stessi rilevatori di deep e misura le
   prestazioni con e senza streaming; **custom** esegue tutti i rilevatori delle
   dimensioni selezionate, con la profondità di deep.
+  Dei controlli del ragionamento, **standard** esegue `reasoning_support`,
+  **deep** aggiunge `reasoning_channel` e `reasoning_effort`, e **full**
+  esegue `reasoning_effort` su ogni livello di sforzo supportato invece che su
+  due.
 - **Solo codice (predefinita):** tutti i rilevatori tranne `quality_judge`
   decidono con codice deterministico — controlli di testo e di espressioni
   regolari, aritmetica, statistiche sui tempi. Nessun secondo modello
@@ -241,6 +245,11 @@ un riferimento dello stesso modello sullo stesso protocollo) e `capability`
   essere alta solo con un riferimento, e solo quando almeno due dimensioni
   centrali sono state davvero confrontate con esso (vedi
   [Affidabilità del verdetto](#affidabilità-del-verdetto)).
+  I controlli del ragionamento ripetono le loro sonde decisive sul
+  riferimento: `reasoning_support` i livelli con un esito inatteso,
+  `reasoning_channel` i suoi due campioni, `reasoning_effort` l'intera scala,
+  il cui ritmo di ragionamento sul riferimento fissa anche il tetto del suo
+  controllo di fatturazione.
 - **Base di conoscenza:** il profilo del modello dichiarato
   (`ekte/knowledge/data/*.yaml` più le tue voci in `kb.db`) fornisce la finestra
   di contesto dichiarata, l'output massimo, il tokenizer, le capacità, le parole
@@ -275,6 +284,13 @@ un riferimento dello stesso modello sullo stesso protocollo) e `capability`
   riconoscono tutti allo stesso modo: lo dice il profilo, il client l'ha
   appreso da una tale ripetizione, oppure una risposta riporta token di
   ragionamento.
+  I controlli del ragionamento verificano il ragionamento stesso — quali
+  livelli di sforzo l'endpoint accetta (`reasoning_support`), se il modello
+  ragiona e su quale canale (`reasoning_channel`) e se più sforzo significa
+  più ragionamento (`reasoning_effort`) — e vengono eseguiti solo quando il
+  profilo ha un blocco `reasoning_control` (livelli di sforzo accettati,
+  livello predefinito, ragionamento visibile, parametro della richiesta);
+  senza di esso non inviano nulla e riportano «nessun riferimento».
 - **Parametri della richiesta:** i modelli di ragionamento rifiutano alcuni
   parametri: su Chat Completions `max_tokens` (vogliono `max_completion_tokens`)
   e, in ogni protocollo, i parametri di campionamento come `temperature`. Il
@@ -1056,7 +1072,7 @@ l'euristica conta in difetto) non viene segnalata, né, nel ripiego con una sola
 richiesta, token di prompt sotto 2,5× la stima. La modalità confronto con un
 riferimento dello stesso modello rileva più del 3 %. Se il modello servito
 differisce da quello dichiarato, il tokenizer «giusto» è sconosciuto. I token di
-ragionamento nascosti non si possono contare dall'esterno. Tre dimensioni fino
+ragionamento nascosti non si possono contare dall'esterno. Da `deep` in su, `reasoning_effort.billing` confronta i token di ragionamento riportati con il tempo che hanno richiesto, e rileva così i token di ragionamento gonfiati. Tre dimensioni fino
 a circa 2400 token separano un fattore proporzionale da un sovraccarico fisso;
 un moltiplicatore che scatta solo con prompt molto più grandi resta invisibile.
 
@@ -1597,14 +1613,14 @@ I 16 trucchi dei relay individuati dalla ricerca si distribuiscono così in ekte
 
 | # | Trucco (id) | Gravità | Rilevatore/i | Copertura attuale |
 |---|---|---|---|---|
-| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge` | autoidentificazione, impronte, campo `model`; giudice; modalità di confronto |
-| 2 | `downgrade.reasoning-collapse` | critical | `model_identity`, `quality_judge` | solo impronte e giudice; ancora nessuna scala di difficoltà dedicata |
+| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge`, `reasoning_support` | autoidentificazione, impronte, campo `model`; giudice; modalità di confronto; livelli di sforzo accettati (`reasoning_support`) |
+| 2 | `downgrade.reasoning-collapse` | critical | `reasoning_channel`, `reasoning_effort`, `model_identity`, `quality_judge` | nessun segnale di ragionamento a sforzo alto su una sonda enigma (`reasoning_channel.presence`); un livello di sforzo scartato o fissato (`reasoning_effort.effect`); impronte e giudice |
 | 3 | `downgrade.quantized-distilled` | high | `quality_judge`, `model_identity` | giudice con riferimento; ancora nessun test di distribuzione |
 | 4 | `downgrade.partial-probabilistic-routing` | high | `model_identity` | solo se le richieste campionate colpiscono il sostituto; il campionamento su larga scala è nella roadmap |
 | 5 | `context.window-truncation` | high | `context_window` | scala con ago al bordo + ricerca binaria; misurata vs dichiarata |
 | 6 | `context.lost-in-middle-rag` | high | `context_window` | profondità 0,1/0,5/0,9 a una dimensione media |
 | 7 | `stream.fake-streaming` | medium | `streaming` | numero di frammenti, momento del primo token, uniformità degli intervalli |
-| 8 | `billing.usage-inflation` | high | `billing` | pendenza dei token di prompt riportati su tre dimensioni di prompt rispetto a una stima euristica; in modalità di confronto, i conteggi esatti del riferimento |
+| 8 | `billing.usage-inflation` | high | `billing`, `reasoning_effort` | pendenza dei token di prompt riportati su tre dimensioni di prompt rispetto a una stima euristica; in modalità di confronto, i conteggi esatti del riferimento; token di ragionamento riportati senza il tempo che richiedono (`reasoning_effort.billing`, da deep in su) |
 | 9 | `billing.missing-usage` | medium | `billing`, `protocol_response`, `streaming` | presenza, ripartizione e aritmetica dell'utilizzo; frammento di utilizzo del flusso |
 | 10 | `privacy.prompt-logging-leakage` | high | `prompt_cache` | cache per prefisso tramite TTFT (informativo); condivisione tra utenti e logging restano indimostrabili con una chiave |
 | 11 | `infra.shared-upstream-key` | high | — | roadmap (quota che cala a riposo, ID di richiesta upstream trapelati) |

@@ -218,6 +218,10 @@ también registran `baseline_compared`, pero no cuenta para la confianza.
   `--judge`); **full** ejecuta los mismos detectores que deep y mide el
   rendimiento con y sin streaming; **custom** ejecuta todos los detectores de
   las dimensiones seleccionadas, con la profundidad de deep.
+  De las comprobaciones de razonamiento, **standard** ejecuta
+  `reasoning_support`, **deep** añade `reasoning_channel` y
+  `reasoning_effort`, y **full** ejecuta `reasoning_effort` en cada nivel de
+  esfuerzo admitido en lugar de dos.
 - **Código puro (por defecto):** todos los detectores salvo `quality_judge`
   deciden con código determinista — comprobaciones de texto y de expresiones
   regulares, aritmética, estadística de tiempos. No hace falta un segundo
@@ -237,6 +241,11 @@ también registran `baseline_compared`, pero no cuenta para la confianza.
   ser alta con una referencia, y solo cuando al menos dos dimensiones núcleo se
   compararon de verdad con ella (ver
   [Confianza del veredicto](#confianza-del-veredicto)).
+  Las comprobaciones de razonamiento repiten sus sondas decisivas en la
+  referencia: `reasoning_support` los niveles con un resultado inesperado,
+  `reasoning_channel` sus dos muestras y `reasoning_effort` toda la escalera,
+  cuya tasa de razonamiento en la referencia fija también el techo de su
+  comprobación de facturación.
 - **Base de conocimiento:** el perfil del modelo declarado
   (`ekte/knowledge/data/*.yaml` más tus propias entradas en `kb.db`) aporta la
   ventana de contexto declarada, la salida máxima, el tokenizer, las
@@ -270,6 +279,13 @@ también registran `baseline_compared`, pero no cuenta para la confianza.
   (facturación, determinismo, salida máxima, atributos de la petición, streaming) lo
   reconocen todas igual: lo dice el perfil, el cliente lo ha aprendido de una
   repetición así, o una respuesta informa tokens de razonamiento.
+  Las comprobaciones de razonamiento verifican el propio razonamiento —qué
+  niveles de esfuerzo acepta el endpoint (`reasoning_support`), si el modelo
+  razona y por qué canal (`reasoning_channel`) y si más esfuerzo significa más
+  razonamiento (`reasoning_effort`)— y solo se ejecutan cuando el perfil tiene
+  un bloque `reasoning_control` (niveles de esfuerzo aceptados, nivel por
+  defecto, razonamiento visible, parámetro de la petición); sin él no envían
+  nada e informan «sin referencia».
 - **Parámetros de la petición:** los modelos de razonamiento rechazan algunos
   parámetros: en Chat Completions `max_tokens` (usan `max_completion_tokens`) y,
   en cualquier protocolo, parámetros de muestreo como `temperature`. El cliente
@@ -1049,7 +1065,7 @@ respaldo de una sola petición, unos tokens de prompt por debajo de 2,5× la
 estimación. El modo de comparación con una referencia del mismo modelo detecta
 más de un 3 %. Si el modelo servido
 difiere del declarado, el tokenizer «correcto» es desconocido. Los tokens de
-razonamiento ocultos no pueden contarse desde fuera. Tres tamaños de hasta unos
+razonamiento ocultos no pueden contarse desde fuera. Desde `deep`, `reasoning_effort.billing` contrasta los tokens de razonamiento informados con el tiempo que tardaron, lo que detecta tokens de razonamiento inflados. Tres tamaños de hasta unos
 2.400 tokens separan un factor proporcional de una sobrecarga fija; un
 multiplicador que solo aparece con prompts mucho mayores pasa inadvertido.
 
@@ -1592,14 +1608,14 @@ Los 16 trucos de relay de la investigación se reparten así en ekte.
 
 | # | Truco (id) | Gravedad | Detector(es) | Cobertura actual |
 |---|---|---|---|---|
-| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge` | autoidentificación, huellas, campo `model`; juez; modo comparación |
-| 2 | `downgrade.reasoning-collapse` | critical | `model_identity`, `quality_judge` | solo huellas y juez; aún sin escalera de dificultad propia |
+| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge`, `reasoning_support` | autoidentificación, huellas, campo `model`; juez; modo comparación; niveles de esfuerzo aceptados (`reasoning_support`) |
+| 2 | `downgrade.reasoning-collapse` | critical | `reasoning_channel`, `reasoning_effort`, `model_identity`, `quality_judge` | ninguna señal de razonamiento con esfuerzo alto en una sonda de acertijo (`reasoning_channel.presence`); un nivel de esfuerzo descartado o fijado (`reasoning_effort.effect`); huellas y juez |
 | 3 | `downgrade.quantized-distilled` | high | `quality_judge`, `model_identity` | juez con referencia; aún sin prueba de distribución |
 | 4 | `downgrade.partial-probabilistic-routing` | high | `model_identity` | solo si las peticiones muestreadas dan con el sustituto; el muestreo masivo está en la hoja de ruta |
 | 5 | `context.window-truncation` | high | `context_window` | escalera con aguja en el borde + búsqueda binaria; medida vs declarada |
 | 6 | `context.lost-in-middle-rag` | high | `context_window` | profundidades 0,1/0,5/0,9 con un tamaño medio |
 | 7 | `stream.fake-streaming` | medium | `streaming` | número de fragmentos, momento del primer token, uniformidad de intervalos |
-| 8 | `billing.usage-inflation` | high | `billing` | pendiente de los tokens de prompt informados en tres tamaños de prompt frente a una estimación heurística; en el modo comparación, los recuentos exactos de la referencia |
+| 8 | `billing.usage-inflation` | high | `billing`, `reasoning_effort` | pendiente de los tokens de prompt informados en tres tamaños de prompt frente a una estimación heurística; en el modo comparación, los recuentos exactos de la referencia; tokens de razonamiento informados sin el tiempo que cuestan (`reasoning_effort.billing`, desde deep) |
 | 9 | `billing.missing-usage` | medium | `billing`, `protocol_response`, `streaming` | presencia, desglose y aritmética del uso; fragmento de uso del flujo |
 | 10 | `privacy.prompt-logging-leakage` | high | `prompt_cache` | caché por prefijo mediante TTFT (informativo); compartir entre usuarios y el registro siguen sin poder probarse con una clave |
 | 11 | `infra.shared-upstream-key` | high | — | hoja de ruta (cuota que baja en reposo, identificadores de petición upstream filtrados) |

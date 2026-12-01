@@ -5,15 +5,22 @@
 | Suite | Detetores | Custo |
 |---|---|---|
 | `smoke` | connectivity, security | muito baixo |
-| `standard` | + protocol, protocol_request, protocol_response, model_identity, capability, streaming, billing, reliability | baixo–médio |
-| `deep` | + context_window, determinism, vision, injected_prompt, integrity, prompt_cache, performance, quality_judge (com `--judge`) | mais alto (as sondas de contexto longo e de tempos custam tokens) |
-| `full` | os detetores de `deep`, com o desempenho medido com e sem streaming | o mais alto |
+| `standard` | + protocol, protocol_request, protocol_response, model_identity, capability, streaming, billing, reliability, reasoning_support | baixo–médio |
+| `deep` | + context_window, determinism, vision, injected_prompt, integrity, prompt_cache, performance, reasoning_channel, reasoning_effort, quality_judge (com `--judge`) | mais alto (as sondas de contexto longo e de tempos custam tokens) |
+| `full` | os detetores de `deep`, com o desempenho medido com e sem streaming e `reasoning_effort` a testar cada nível de esforço suportado | o mais alto |
 | `custom` | apenas as dimensões que escolher, com a profundidade de `deep` | conforme a seleção |
 
 A sonda da janela de contexto é limitada por `--max-context-tokens` (200K por
 omissão), para que auditar um modelo de 1M de tokens continue acessível.
 `--only` / `--skip` executam ou excluem detetores individuais pelo seu id.
 Uma janela maior do que o limite de `--max-context-tokens` é reportada como *verificada até ao limite*, nunca como truncada.
+
+As verificações de raciocínio (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) só correm quando o perfil da base de conhecimento do modelo
+declarado tem um bloco `reasoning_control`; caso contrário, cada uma reporta
+«sem referência» e não envia nada. `reasoning_effort` envia os seus pedidos um
+após o outro, cada um com até 8.192 tokens de saída: 4 em `deep` e `custom`,
+até 14 em `full` e o dobro no modo de comparação, o que a torna a mais lenta das três.
 
 ## Suite personalizada
 

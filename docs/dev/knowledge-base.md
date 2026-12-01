@@ -130,6 +130,35 @@ it is `None`, so the `profile_hash` of every profile without the block stays
 what it was: Monitors and Analytics group runs by that hash. Add any later
 optional model field to `_OMIT_WHEN_NONE` there for the same reason.
 
+### Reasoning checks: open calibration
+
+The reasoning detectors were built and tested against the mock relay only.
+These values are first estimates and should be checked against live models
+before the thresholds are trusted (and adjusted, with a CHANGELOG note, if
+they do not hold):
+
+- **Puzzle difficulty.** `reasoning_channel` and `reasoning_effort` send a
+  small remainder puzzle (`make_puzzle` in `ekte/detectors/reasoning_probe.py`)
+  assumed to cost a few hundred reasoning tokens at `high`. Whether it does,
+  and how much less it costs at the lowest level, is not measured.
+- **Effect thresholds.** `EFFECT_MIN_TOP_TOKENS` (128: below it the top level
+  did not need to reason, so the effect is not assessed) and `EFFECT_RATIO`
+  (1.5: the top level must reason at least that much more than the lowest)
+  depend on that cost; `EFFECT_MIN_RHO` (0.6, `full` only) on how monotonic
+  real models are.
+- **Billing ceiling.** Without a baseline or a profile `performance.decode_tps`,
+  `reasoning_effort.billing` uses `BILLING_CEILING_TPS` (1,500 tokens/s) as the
+  fastest plausible reasoning rate; a fast real model must stay below it.
+- **Anthropic effort path.** `DEFAULT_EFFORT_PARAMS["anthropic"]` is
+  `output_config.effort`, taken from the API reference, not from a live call.
+  Some Anthropic models reject `thinking: {type: disabled}` or
+  `budget_tokens`, so for them `extra` should usually stay empty.
+
+Filling `reasoning_control` for every packaged reasoning profile
+([#347](https://github.com/mn567250/ekte/issues/347)) is the natural moment to
+run `ekte check --suite full` against the official APIs and record what these
+checks see.
+
 ## Tokenizer factors
 
 The context-window probe sizes its haystacks in real tokens, but ekte only

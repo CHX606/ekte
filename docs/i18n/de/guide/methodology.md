@@ -224,6 +224,10 @@ für die Konfidenz.
   Judge mit `--judge`); **full** führt dieselben Detektoren wie deep aus und
   misst die Leistung mit und ohne Streaming; **custom** führt jeden Detektor der
   ausgewählten Dimensionen in der Tiefe von deep aus.
+  Von den Reasoning-Prüfungen läuft `reasoning_support` ab **standard**,
+  **deep** ergänzt `reasoning_channel` und `reasoning_effort`, und **full**
+  führt `reasoning_effort` über jede unterstützte Aufwandsstufe statt über
+  zwei aus.
 - **Reiner Code (Standard):** jeder Detektor außer `quality_judge` entscheidet
   per deterministischem Code — Text- und Regex-Prüfungen, Arithmetik,
   Timing-Statistik. Kein zweites Modell nötig.
@@ -242,6 +246,11 @@ für die Konfidenz.
   mit Referenz erreichbar, und nur wenn mindestens zwei Kerndimensionen
   tatsächlich mit ihr verglichen wurden (siehe
   [Konfidenz des Urteils](#konfidenz-des-urteils)).
+  Die Reasoning-Prüfungen wiederholen ihre entscheidenden Proben bei der
+  Referenz: `reasoning_support` die Stufen mit unerwartetem Ergebnis,
+  `reasoning_channel` seine zwei Stichproben, `reasoning_effort` die ganze
+  Leiter, deren Reasoning-Rate bei der Referenz auch die Obergrenze seiner
+  Abrechnungsprüfung festlegt.
 - **Wissensbasis:** das Profil des angegebenen Modells
   (`ekte/knowledge/data/*.yaml` plus Ihre eigenen Einträge in `kb.db`) liefert
   das angegebene Kontextfenster, die maximale Ausgabe, den Tokenizer, die
@@ -277,6 +286,13 @@ für die Konfidenz.
   Determinismus, maximale Ausgabe, Anfrageattribute, Streaming), erkennen es alle auf
   dieselbe Weise: das Profil sagt es, der Client hat es aus einer solchen
   Wiederholung gelernt, oder eine Antwort meldet Reasoning-Token.
+  Die Reasoning-Prüfungen verifizieren das Nachdenken selbst – welche
+  Aufwandsstufen der Endpunkt annimmt (`reasoning_support`), ob das Modell
+  überhaupt nachdenkt und über welchen Kanal (`reasoning_channel`) und ob mehr
+  Aufwand mehr Nachdenken bedeutet (`reasoning_effort`) – und laufen nur, wenn
+  das Profil einen `reasoning_control`-Block hat (angenommene Aufwandsstufen,
+  Standardstufe, sichtbares Reasoning, Wire-Parameter); ohne ihn senden sie
+  nichts und melden „keine Referenz“.
 - **Anfrageparameter:** Reasoning-Modelle lehnen manche Parameter ab: bei Chat
   Completions `max_tokens` (sie nehmen `max_completion_tokens`) und in jedem
   Protokoll Sampling-Parameter wie `temperature`. Der Client lässt die Parameter
@@ -1062,7 +1078,7 @@ Heuristik zu wenig zählt), wird nicht gemeldet, ebenso wenig im Ersatzweg mit
 nur einer Anfrage Prompt-Token unter dem 2,5-Fachen der Schätzung. Der
 Vergleichsmodus mit einer Referenz desselben Modells erkennt schon mehr als 3 %. Weicht das
 gelieferte Modell vom angegebenen ab, ist der „richtige“ Tokenizer unbekannt.
-Versteckte Reasoning-Token lassen sich von außen nicht zählen. Drei Größen bis
+Versteckte Reasoning-Token lassen sich von außen nicht zählen. Ab `deep` prüft `reasoning_effort.billing` gemeldete Reasoning-Token gegen die Zeit, die sie gebraucht haben, und erkennt so aufgeblähte Reasoning-Token. Drei Größen bis
 etwa 2.400 Token trennen einen proportionalen Faktor von einem festen Overhead;
 ein Multiplikator, der erst bei viel größeren Prompts einsetzt, bleibt
 unentdeckt.
@@ -1603,14 +1619,14 @@ Die 16 Relay-Tricks aus der Recherche verteilen sich wie folgt auf ekte.
 
 | # | Trick (Kennung) | Schweregrad | Detektor(en) | Aktuelle Abdeckung |
 |---|---|---|---|---|
-| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge` | Selbstidentifikation, Fingerprints, `model`-Feld; Richter; Vergleichsmodus |
-| 2 | `downgrade.reasoning-collapse` | critical | `model_identity`, `quality_judge` | nur Fingerprints und Richter; noch keine eigene Schwierigkeitsleiter |
+| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge`, `reasoning_support` | Selbstidentifikation, Fingerprints, `model`-Feld; Richter; Vergleichsmodus; angenommene Aufwandsstufen (`reasoning_support`) |
+| 2 | `downgrade.reasoning-collapse` | critical | `reasoning_channel`, `reasoning_effort`, `model_identity`, `quality_judge` | kein Reasoning-Signal bei hohem Aufwand auf einer Rätselprobe (`reasoning_channel.presence`); eine verworfene oder festgesetzte Aufwandsstufe (`reasoning_effort.effect`); Fingerprints und Richter |
 | 3 | `downgrade.quantized-distilled` | high | `quality_judge`, `model_identity` | Richter mit Referenz; noch kein Verteilungstest |
 | 4 | `downgrade.partial-probabilistic-routing` | high | `model_identity` | nur wenn die Stichproben das Ersatzmodell treffen; Stichproben in großer Zahl sind Roadmap |
 | 5 | `context.window-truncation` | high | `context_window` | Leiter mit Nadel am Rand + binäre Suche; gemessen vs. angegeben |
 | 6 | `context.lost-in-middle-rag` | high | `context_window` | Tiefen 0,1/0,5/0,9 bei mittlerer Größe |
 | 7 | `stream.fake-streaming` | medium | `streaming` | Chunk-Anzahl, Zeitpunkt des ersten Tokens, Gleichförmigkeit der Abstände |
-| 8 | `billing.usage-inflation` | high | `billing` | Steigung der gemeldeten Prompt-Token über drei Prompt-Größen gegenüber einer heuristischen Schätzung; im Vergleichsmodus die exakten Zahlen der Baseline |
+| 8 | `billing.usage-inflation` | high | `billing`, `reasoning_effort` | Steigung der gemeldeten Prompt-Token über drei Prompt-Größen gegenüber einer heuristischen Schätzung; im Vergleichsmodus die exakten Zahlen der Baseline; gemeldete Reasoning-Token ohne die Zeit, die sie kosten (`reasoning_effort.billing`, ab deep) |
 | 9 | `billing.missing-usage` | medium | `billing`, `protocol_response`, `streaming` | Vorhandensein, Aufteilung und Arithmetik der Usage; Usage-Chunk im Stream |
 | 10 | `privacy.prompt-logging-leakage` | high | `prompt_cache` | Präfix-Caching per TTFT (informativ); nutzerübergreifendes Teilen und Logging bleiben mit einem Schlüssel unbeweisbar |
 | 11 | `infra.shared-upstream-key` | high | — | Roadmap (sinkendes Kontingent im Leerlauf, durchgesickerte Upstream-Request-IDs) |

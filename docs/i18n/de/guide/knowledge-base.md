@@ -59,6 +59,10 @@ passt, `params` und `extra`. Der Block ist nur mit `reasoning: true` erlaubt;
 ein Effort-Name, den ekte nicht kennt, wird mit einer Warnung angenommen. Die
 Reasoning-Prüfungen nutzen ihn als Referenz, also übernehmen Sie ihn aus der
 offiziellen Dokumentation des Anbieters.
+Die Reasoning-Prüfungen (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) laufen nur für ein Profil mit diesem Block: Ein
+Reasoning-Modell ohne ihn erhält einen informativen Befund „keine Referenz“,
+keine Probe und keine Bewertung.
 
 Jeder Bericht hält fest, gegen welches Profil er geprüft hat (`knowledge`:
 Anbieter, Modell, wie die ID zugeordnet wurde, ihre Quelle und ein vollständiger

@@ -22,72 +22,73 @@ ekte has three eras:
 
 ### Added
 
-- **Knowledge base: an optional `reasoning_control` block for reasoning
-  models** ([#340](https://github.com/mn567250/ekte/issues/340), part of
-  [#339](https://github.com/mn567250/ekte/issues/339)). It records the effort
-  levels a model's native API accepts, its default level, whether the native
-  API returns raw, summarised or no reasoning text, and, where needed, the
-  request path of the effort parameter. The research prompt explains it, the
-  import checks it (errors name the field path; an unknown effort name is a
-  warning), and profiles without it keep their profile hash, so Monitors and
-  Analytics history is not split. No packaged profile has the block yet.
-- **Clients can ask for a reasoning effort level and report reasoning output**
-  ([#341](https://github.com/mn567250/ekte/issues/341), part of
-  [#339](https://github.com/mn567250/ekte/issues/339)). A request can name an
-  effort level, which each protocol's client sends where that API expects it
-  (or where the model's `reasoning_control` says), never dropped when a relay
-  refuses it; every call now records how many characters of reasoning text came
-  back and on which channels. Requests that name no level are sent exactly as
-  before.
-- **Test relay: reasoning knobs** ([#342](https://github.com/mn567250/ekte/issues/342),
-  part of [#339](https://github.com/mn567250/ekte/issues/339)). The mock relay
-  used by the test suite can serve a reasoning model (accepted effort levels,
-  reasoning tokens and text per level, simulated thinking time on a virtual
-  clock) and misbehave like a relay that strips, pins or fakes the effort, or
-  that serves a non-reasoning substitute. Developers only; no user-visible change.
-- **Detector `reasoning_support`: which effort levels does the endpoint accept?**
-  ([#343](https://github.com/mn567250/ekte/issues/343), part of
-  [#339](https://github.com/mn567250/ekte/issues/339)). In the `standard` suite
-  and up (Model identity), for a reasoning model whose knowledge-base profile
-  has a `reasoning_control` block: an invalid control value shows whether the
-  effort parameter reaches a validating endpoint, then every effort level is
-  sent and compared with the levels the claimed model accepts. A level the
-  claimed model refuses that is accepted on two calls, behind an endpoint that
-  rejected the invalid value, is HIGH; a relay that strips the parameter is a
-  low warning. Without a reasoning claim or reference nothing is sent and
-  nothing is scored, so existing scores are unchanged. Documented in the
-  methodology in every language.
-- **Detector `reasoning_channel`: does a claimed reasoning model reason, and
-  does its reasoning come back as the native API returns it?**
-  ([#344](https://github.com/mn567250/ekte/issues/344), part of
-  [#339](https://github.com/mn567250/ekte/issues/339)). In the `deep` suite and
-  up (Model identity), for a reasoning model whose knowledge-base profile has a
-  `reasoning_control` block: a small puzzle whose numbers change with every run
-  is sent twice at high effort. No reasoning signal in either sample (no
-  reasoning tokens, no reasoning text, no output tokens far above the visible
-  answer) is HIGH, a non-reasoning substitute; reasoning text from a model
-  whose native API returns none is HIGH; expected text that is missing is a low
-  warning. A failed sample is never scored as a collapse, and in compare mode
-  the baseline's samples keep a stale reference from raising either HIGH.
-  Without a reasoning claim or reference nothing is sent and nothing is scored.
-  Documented in the methodology in every language.
-- **Detector `reasoning_effort`: is the advertised effort control delivered,
-  and are the reported reasoning tokens real?**
-  ([#345](https://github.com/mn567250/ekte/issues/345), part of
-  [#339](https://github.com/mn567250/ekte/issues/339)). In the `deep` suite and
-  up and in `custom -D capability` (Capability claims), for a reasoning model
-  whose knowledge-base profile has a `reasoning_control` block: the run's
-  puzzle is sent twice at the lowest supported effort and at `high`
-  (every supported level in `full`), interleaved and one at a time. Higher
-  effort that adds no reasoning (at least 1.5× the tokens and more time; in
-  `full` also a rank correlation of at least 0.6) is a medium failure, the
-  parameter dropped or pinned (`ignored_by_relay` when the baseline scales).
-  Reported reasoning tokens that grow without the time to produce them
-  (faster than 3× the profile's decode rate, the baseline's rate, or
-  1,500 tokens/s) are a medium billing failure. A puzzle answered with little
-  reasoning at every level is not assessed, never flat. Without a reasoning
-  claim or reference, or with a single effort level, nothing is sent.
-  Documented in the methodology in every language.
+- **Reasoning audit: ekte now verifies reasoning models instead of only
+  excusing them** ([#339](https://github.com/mn567250/ekte/issues/339):
+  [#340](https://github.com/mn567250/ekte/issues/340)–[#346](https://github.com/mn567250/ekte/issues/346)).
+  Three detectors in existing dimensions; no new dimension, weight or UI
+  change. They run only for a reasoning model whose knowledge-base profile has
+  a `reasoning_control` block; any other model gets an informational "no
+  reference" finding, no request and no score, so existing scores are
+  unchanged (an end-to-end test pins a full audit of a reasoning profile
+  without the block to the scores recorded before the detectors existed).
+  Documented in the suites, knowledge-base and methodology guides in every
+  language, including the trick mapping: `downgrade.reasoning-collapse` now
+  has a dedicated check.
+  - **`reasoning_support`** (Model identity, `standard` and up): an invalid
+    control value shows whether the effort parameter reaches a validating
+    endpoint, then every effort level is sent and compared with the levels the
+    claimed model accepts. A level the claimed model refuses that is accepted
+    on two calls, behind an endpoint that rejected the invalid value, is HIGH;
+    a relay that strips the parameter is a low warning.
+  - **`reasoning_channel`** (Model identity, `deep` and up): a small puzzle
+    whose numbers change with every run is sent twice at high effort. No
+    reasoning signal in either sample (no reasoning tokens, no reasoning text,
+    no output tokens far above the visible answer) is HIGH, a non-reasoning
+    substitute; reasoning text from a model whose native API returns none is
+    HIGH; expected text that is missing is a low warning. A failed sample is
+    never scored as a collapse.
+  - **`reasoning_effort`** (Capability claims, `deep` and up and
+    `custom -D capability`): the run's puzzle is sent twice at the lowest
+    supported effort and at `high` (every supported level on `full`), one
+    request at a time. Higher effort that adds no reasoning (at least 1.5× the
+    tokens and more time; on `full` also a rank correlation of at least 0.6)
+    is a medium failure, the parameter dropped or pinned. Reported reasoning
+    tokens that grow without the time to produce them (faster than 3× the
+    profile's decode rate, the baseline's rate, or 1,500 tokens/s) are a
+    medium billing failure. A puzzle answered with little reasoning at every
+    level is not assessed, never flat. It is the slowest of the three: 4
+    requests on `deep`, up to 14 on `full`, each allowed 8,192 output tokens.
+  - In compare mode each detector repeats its decisive probes on the baseline
+    and sets `baseline_compared`, so a stale reference cannot raise a HIGH.
+  - **Knowledge base:** the optional `reasoning_control` block records the
+    effort levels a model's native API accepts, its default level, whether the
+    native API returns raw, summarised or no reasoning text, and, where needed,
+    the request path of the effort parameter. The research prompt explains it,
+    the import checks it (errors name the field path; an unknown effort name is
+    a warning), and profiles without it keep their profile hash, so Monitors
+    and Analytics history is not split. No packaged profile has the block yet
+    ([#347](https://github.com/mn567250/ekte/issues/347) fills them before the
+    release).
+  - **Clients:** a request can name an effort level, which each protocol's
+    client sends where that API expects it (or where `reasoning_control` says),
+    never dropped when a relay refuses it; every call records how many
+    characters of reasoning text came back and on which channels. Requests that
+    name no level are sent exactly as before. The `performance` detector still
+    sends no effort level.
+  - `ekte check --dry-run` counts `reasoning_effort` as 4 calls on `deep` and
+    14 on `full`. Re-scoring a run recorded before these detectors leaves them
+    inconclusive (`replay.missing`) and every other result unchanged.
+  - For developers: the mock relay can serve a reasoning model (accepted
+    effort levels, reasoning tokens and text per level, thinking time on a
+    virtual clock) and misbehave like a relay that strips, pins or fakes the
+    effort or serves a non-reasoning substitute.
+  - **Known limitations, to verify against live models:** the puzzle's
+    reasoning cost at low and high effort is not calibrated on a real model
+    (the 128-token floor for a usable top level and the 1.5× effect ratio are
+    first estimates), nor is the 1,500 tokens/s fallback ceiling of the
+    billing check; the Anthropic effort path `output_config.effort` comes from
+    the API reference, not a live call. See
+    [Reasoning checks: open calibration](docs/dev/knowledge-base.md#reasoning-checks-open-calibration).
 - **A Jobs page for everything that is running** ([#327](https://github.com/mn567250/ekte/issues/327)).
   `/jobs` lists every running and queued audit and monitor run in one list,
   running ones first, each with an Audit or Monitor badge, its progress,

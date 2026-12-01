@@ -58,6 +58,10 @@ sirve, `params` y `extra`. El bloque solo se admite con `reasoning: true`; un
 nombre de esfuerzo que ekte no conoce se acepta con una advertencia. Las
 comprobaciones de razonamiento lo usan como referencia, así que tómelo de la
 documentación oficial del proveedor.
+Las comprobaciones de razonamiento (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) solo se ejecutan para un perfil con este bloque: un modelo
+de razonamiento sin él recibe un hallazgo informativo «sin referencia», ninguna
+sonda y ninguna puntuación.
 
 Cada informe registra el perfil contra el que auditó (`knowledge`: proveedor,
 modelo, cómo se resolvió el id, su origen y una instantánea completa con su hash

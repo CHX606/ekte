@@ -211,6 +211,9 @@ rejected). `context_window` never asks the baseline. Outside the core,
   runs the same detectors as deep and measures performance both streaming and
   non-streaming; **custom** runs every detector of the selected dimensions at
   deep depth.
+  Of the reasoning checks, **standard** runs `reasoning_support`, **deep**
+  adds `reasoning_channel` and `reasoning_effort`, and **full** runs
+  `reasoning_effort` over every supported effort level instead of two.
 - **Pure code (default):** every detector except `quality_judge` decides by
   deterministic code — string and regex checks, arithmetic, timing statistics.
   No second model is needed.
@@ -228,6 +231,10 @@ rejected). `context_window` never asks the baseline. Outside the core,
   endpoints alternately. Confidence can only reach high with a baseline, and
   only when at least two core dimensions were actually compared with it (see
   [Verdict confidence](#verdict-confidence)).
+  The reasoning checks repeat their decisive probes on the baseline:
+  `reasoning_support` the levels that came out unexpectedly,
+  `reasoning_channel` its two samples, `reasoning_effort` the whole ladder,
+  whose baseline reasoning rate also sets the ceiling of its billing check.
 - **Knowledge base:** the claimed model's profile (`ekte/knowledge/data/*.yaml`
   plus your own entries in `kb.db`) supplies the declared context window, max
   output, tokenizer, capability flags, identity keywords and behavioral
@@ -259,6 +266,13 @@ rejected). `context_window` never asks the baseline. Outside the core,
   maximum output, request attributes, streaming) all recognise one the same
   way: the profile says so, the client has learned it from such a repeat, or a
   response reports reasoning tokens.
+  The reasoning checks verify the reasoning itself — which effort levels the
+  endpoint accepts (`reasoning_support`), whether the model reasons at all and
+  in which channel (`reasoning_channel`), and whether more effort means more
+  reasoning (`reasoning_effort`) — and run only when the profile has a
+  `reasoning_control` block (accepted effort levels, default level, visible
+  reasoning, wire parameter); without it they send nothing and report "no
+  reference".
 - **Request parameters:** reasoning models refuse some parameters: on Chat
   Completions `max_tokens` (they take `max_completion_tokens`), and on every
   protocol sampling parameters such as `temperature`. The client leaves out the
@@ -994,7 +1008,7 @@ is not flagged, nor, in the single-request fallback, prompt tokens below 2.5×
 the estimate. Compare mode with a baseline of the same model catches more
 than 3%. If the served model differs from the claimed one,
 the "right" tokenizer is unknown. Hidden reasoning tokens cannot be counted
-from outside. Three sizes up to about 2,400 tokens separate a proportional
+from outside. On `deep` and up, `reasoning_effort.billing` checks reported reasoning tokens against the time they took, which catches padded reasoning tokens. Three sizes up to about 2,400 tokens separate a proportional
 factor from a fixed overhead; a multiplier that only sets in on much larger
 prompts stays unseen.
 
@@ -1519,14 +1533,14 @@ The 16 relay tricks from the research map onto ekte as follows.
 
 | # | Trick (id) | Severity | Detector(s) | Current coverage |
 |---|---|---|---|---|
-| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge` | self-identification, fingerprints, `model` field; judge; compare mode |
-| 2 | `downgrade.reasoning-collapse` | critical | `model_identity`, `quality_judge` | fingerprints and judge only; no dedicated difficulty ladder yet |
+| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge`, `reasoning_support` | self-identification, fingerprints, `model` field; judge; compare mode; accepted effort levels (`reasoning_support`) |
+| 2 | `downgrade.reasoning-collapse` | critical | `reasoning_channel`, `reasoning_effort`, `model_identity`, `quality_judge` | no reasoning signal at high effort on a puzzle probe (`reasoning_channel.presence`); an effort level that is dropped or pinned (`reasoning_effort.effect`); fingerprints and judge |
 | 3 | `downgrade.quantized-distilled` | high | `quality_judge`, `model_identity` | judge with a baseline; no distribution test yet |
 | 4 | `downgrade.partial-probabilistic-routing` | high | `model_identity` | only if the sampled requests hit the substitute; high-volume sampling is roadmap |
 | 5 | `context.window-truncation` | high | `context_window` | edge-needle ladder + binary search; measured vs declared |
 | 6 | `context.lost-in-middle-rag` | high | `context_window` | depths 0.1/0.5/0.9 at a mid size |
 | 7 | `stream.fake-streaming` | medium | `streaming` | chunk count, first-token timing, gap uniformity |
-| 8 | `billing.usage-inflation` | high | `billing` | slope of reported prompt tokens over three prompt sizes against a heuristic estimate; the baseline's exact counts in compare mode |
+| 8 | `billing.usage-inflation` | high | `billing`, `reasoning_effort` | slope of reported prompt tokens over three prompt sizes against a heuristic estimate; the baseline's exact counts in compare mode; reasoning tokens reported without the time they take (`reasoning_effort.billing`, deep and up) |
 | 9 | `billing.missing-usage` | medium | `billing`, `protocol_response`, `streaming` | usage presence, split and arithmetic; stream usage chunk |
 | 10 | `privacy.prompt-logging-leakage` | high | `prompt_cache` | prefix caching by TTFT (informational); cross-user sharing and logging stay unprovable from one key |
 | 11 | `infra.shared-upstream-key` | high | — | roadmap (quota decreasing while idle, leaked upstream request ids) |

@@ -148,9 +148,10 @@ table from the rows already loaded (which came through the browser's HTTP
 cache), never a request.
 
 **Spacing** (issue 331) comes from the spacing scale, in `ekte.css` only: every
-`.tscroll` box is framed (1 px `--line`, `--r-sm`); cells and a visible
-caption's top and sides are `--s-3` (12 px), so the caption lines up with the
-first column. The table block (`.dtw`: filters, "Showing n of N", the
+`.tscroll` box is framed (1 px `--line`, `--r-sm`); cells are `--s-3` (12 px)
+top and bottom and `--s-2` (8 px) left and right, so the wide Analytics tables
+fit at 1280 px; a visible caption has the same top and sides, so it lines up
+with the first column. The table block (`.dtw`: filters, "Showing n of N", the
 Columns row and the frame, or a bare `.tscroll`) keeps `--s-4` (16 px) from
 the content before and after it (none after the last child of its
 container), `--s-3` between its parts, and `--s-3` under a toggle

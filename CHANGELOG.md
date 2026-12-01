@@ -78,8 +78,9 @@ ekte has three eras:
 
 - **Tables have the same frame and spacing everywhere** ([#331](https://github.com/mn567250/ekte/issues/331)).
   Every table in the web UI is now framed, with the same cell padding and the
-  same space around it, taken from the spacing scale: 12 px cells, with a
-  visible caption lined up with the first column; 16 px between a table and
+  same space around it, taken from the spacing scale: cells 12 px top and
+  bottom and 8 px left and right, with a visible caption lined up with the
+  first column; 16 px between a table and
   the heading, note, buttons or chart before it; 12 px between a table's
   filters, its **Columns** choice and the table, and under the toggle that
   shows it. The **Columns** choice no longer touches the heading or buttons

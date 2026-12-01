@@ -38,8 +38,8 @@ TABLES_JS = """() => {
 }"""
 
 # The spacing in and around every table (issue 331), from the spacing scale
-# (--s-3 12 px, --s-4 16 px): a 1 px frame; 12 px cells and a visible
-# caption's top and side; 16 px from the content before the table block (its
+# (--s-2 8 px, --s-3 12 px, --s-4 16 px): a 1 px frame; cells 12 px top and
+# bottom, 8 px left and right, a visible caption's top 12 px and side 8 px; 16 px from the content before the table block (its
 # filters, Columns row or frame) and to the content after it; 12 px between
 # the block's parts and between a toggle and the table it shows.
 SPACING_JS = """() => {
@@ -72,12 +72,12 @@ SPACING_JS = """() => {
     if (cell) {
       const c = getComputedStyle(cell);
       const pad = [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].map(px);
-      if (pad.some((v) => v !== 12)) out.push(`${name}: cell padding ${pad.join('/')}, not 12`);
+      if (pad.join('/') !== '12/8/12/8') out.push(`${name}: cell padding ${pad.join('/')}, not 12/8/12/8`);
     }
     const cap = t.querySelector(':scope > caption');
     if (cap && shown(cap)) {
       const c = getComputedStyle(cap);
-      if (px(c.paddingTop) !== 12 || px(c.paddingLeft) !== 12) out.push(`${name}: caption padding ${c.padding}`);
+      if (px(c.paddingTop) !== 12 || px(c.paddingLeft) !== 8) out.push(`${name}: caption padding ${c.padding}`);
     }
     const dtw = sc.closest('.dtw');
     const block = dtw && !sc.closest('.dtw .tscroll .dtw') && dtw.contains(sc) && !dtw.closest('.tscroll') ? dtw : sc;

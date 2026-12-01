@@ -550,12 +550,13 @@ main#main > .znote { padding-left: var(--pad); padding-right: var(--pad); }
 .empty[hidden] { display: none; }
 
 /* the Table (issue 227): every data table is <table class="tbl">: a
-   label-style header, one cell padding everywhere (--s-3, issue 331),
+   label-style header, one cell padding everywhere (--s-3 by --s-2, so
+   wide tables fit; issue 331),
    hairlines between rows, numbers right-aligned in tabular figures (.n), a
    sub-value muted under its number (.sub). A visible caption is the frame's
    first line, its text in line with the first column. A wide table scrolls
    inside its own framed box, never the page. */
-.tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); color: var(--ink); --tbl-y: var(--s-3); --tbl-x: var(--s-3); }
+.tbl { width: 100%; border-collapse: collapse; font-size: var(--t-sm); color: var(--ink); --tbl-y: var(--s-3); --tbl-x: var(--s-2); }
 .tbl caption { text-align: left; caption-side: top; font-size: var(--t-xs); color: var(--ink-muted); padding: var(--tbl-y) var(--tbl-x) 0; }
 .tbl th, .tbl td { padding: var(--tbl-y) var(--tbl-x); text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
 .tbl thead th {

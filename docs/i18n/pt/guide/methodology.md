@@ -200,6 +200,7 @@ do núcleo, `integrity`, `protocol_request` e `performance` também registam
 | Canal de raciocínio | `reasoning_channel` | Identidade do modelo | `deep` |
 | Verificação das capacidades declaradas | `capability` | Capacidades declaradas | `standard` |
 | Verificação da capacidade multimodal (visão) | `vision` | Capacidades declaradas | `deep` |
+| Esforço de raciocínio | `reasoning_effort` | Capacidades declaradas | `deep` |
 | Autenticidade do streaming | `streaming` | Autenticidade do streaming | `standard` |
 | Auditoria de faturação de tokens | `billing` | Faturação e utilização | `standard` |
 | Fiabilidade e latência em concorrência | `reliability` | Fiabilidade em concorrência | `standard` |
@@ -849,6 +850,57 @@ inválido; uma sonda por capacidade é um sinal, não uma taxa. A tradução ent
 dialetos remodela legitimamente o JSON das chamadas de ferramentas. A sonda de
 saída máxima não exercita todo o teto declarado. Uma só imagem é um indício,
 não uma prova.
+
+### `reasoning_effort` — Esforço de raciocínio
+
+**Como funciona.** Deep, full e custom (Capacidades declaradas), e só quando o
+perfil declara um modelo de raciocínio com um bloco `reasoning_control` na base
+de conhecimento; caso contrário nada é enviado nem pontuado. A escala é, em deep
+e custom, o nível de esforço suportado mais baixo e `high` (ou o nível suportado
+mais alto abaixo dele) e, em full, todos os níveis suportados; um modelo com um
+só nível não oferece contraste e nada é enviado. Cada nível recebe duas vezes o
+enigma da execução, sem streaming e com espaço para 8192 tokens de saída,
+intercalados (cada nível uma vez com um enigma e depois cada nível de novo com
+um segundo) e um pedido de cada vez, para que variações de carga do relay não
+pareçam um efeito. Por amostra, a quantidade de raciocínio R são os tokens de
+raciocínio informados; senão, os tokens de saída informados menos a estimativa
+local da resposta visível; senão, os caracteres de raciocínio divididos por 4; o
+tempo T é a latência total do pedido; ambos entram como mediana por nível.
+Efeito: `scales` quando a mediana de R no nível mais alto é pelo menos 1,5 vezes
+a do nível mais baixo e a mediana de T é maior; em full, a correlação de postos
+de Spearman entre a ordem dos níveis e a mediana de R também tem de ser pelo
+menos 0,6 (os níveis intermédios são evidência, não pontuam sozinhos). Uma
+mediana de R abaixo de 128 tokens no nível mais alto significa que o enigma não
+precisou de raciocínio: não avaliado, nunca flat. Cobrança: ΔR e ΔT são as
+diferenças das medianas entre o nível mais alto e o mais baixo; `phantom` quando
+cada amostra discrimina os seus tokens de raciocínio, ΔR é pelo menos 256 e ΔT
+não é positivo ou ΔR/ΔT está acima do teto: 3 × o extremo alto de
+`performance.decode_tps` do perfil, senão 1.500 tokens/s. No modo de comparação
+a referência recebe a mesma escala: um alvo plano diante de uma referência que
+escala é `ignored_by_relay`, ambos planos é não avaliado, e o teto passa a 3 × a
+taxa implícita da própria referência. A evidência lista por nível R, T e a fonte
+de R de cada amostra, as medianas, a razão, ρ (full), ΔR, ΔT, a taxa implícita e
+o teto com a sua origem.
+
+| Verificação | Resultado | Estado | Efeito |
+|---|---|---|---|
+| `reasoning_effort.effect` (Efeito do esforço de raciocínio) | Um esforço maior faz o modelo raciocinar mais e demorar mais. | Aprovado | 100 pts |
+|  | Um esforço maior não acrescenta raciocínio: o parâmetro de esforço é removido ou fixado. | Falha · Média | 30 pts |
+|  | Um esforço maior não acrescenta raciocínio no relay enquanto a referência escala: o relay ignora o parâmetro de esforço. | Falha · Média | 15 pts |
+|  | Apenas um nível de esforço, uma amostra com falha, um enigma que exigiu pouco raciocínio ou uma referência que também não escala; não contabilizado. | Inconclusivo · Baixa | Não contabilizado |
+| `reasoning_effort.billing` | Os tokens de raciocínio informados não crescem mais depressa do que o tempo para produzi-los. | Aprovado | 100 pts |
+|  | Os tokens de raciocínio crescem sem o tempo para produzi-los: o uso informado está inflado. | Falha · Média | 30 pts |
+|  | Nenhum token de raciocínio informado ou nenhum contraste entre os níveis de esforço; não contabilizado. | Inconclusivo · Baixa | Não contabilizado |
+| `reasoning_effort.applicable` | O perfil não declara um modelo de raciocínio, por isso nenhuma escala de esforço foi enviada. | Info | Não contabilizado |
+|  | A base de conhecimento não tem referência de controle de raciocínio para este modelo, por isso nenhuma escala de esforço foi enviada. | Info | Não contabilizado |
+
+**Ressalvas.** A latência inclui fila e rede, por isso a verificação de cobrança
+só assinala taxas muito acima de qualquer velocidade de decodificação plausível;
+um relay que infla tokens e atrasa as respostas na mesma medida não é apanhado.
+Níveis de esforço vizinhos podem legitimamente raciocinar de forma parecida, e
+um modelo pode decidir que o enigma pede pouca reflexão em qualquer nível; por
+isso nenhum resultado é alto. O raciocínio estimado (sem uso discriminado) conta
+para o efeito, mas nunca é evidência de cobrança.
 
 ---
 

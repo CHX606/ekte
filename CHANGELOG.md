@@ -71,6 +71,23 @@ ekte has three eras:
   the baseline's samples keep a stale reference from raising either HIGH.
   Without a reasoning claim or reference nothing is sent and nothing is scored.
   Documented in the methodology in every language.
+- **Detector `reasoning_effort`: is the advertised effort control delivered,
+  and are the reported reasoning tokens real?**
+  ([#345](https://github.com/mn567250/ekte/issues/345), part of
+  [#339](https://github.com/mn567250/ekte/issues/339)). In the `deep` suite and
+  up and in `custom -D capability` (Capability claims), for a reasoning model
+  whose knowledge-base profile has a `reasoning_control` block: the run's
+  puzzle is sent twice at the lowest supported effort and at `high`
+  (every supported level in `full`), interleaved and one at a time. Higher
+  effort that adds no reasoning (at least 1.5× the tokens and more time; in
+  `full` also a rank correlation of at least 0.6) is a medium failure, the
+  parameter dropped or pinned (`ignored_by_relay` when the baseline scales).
+  Reported reasoning tokens that grow without the time to produce them
+  (faster than 3× the profile's decode rate, the baseline's rate, or
+  1,500 tokens/s) are a medium billing failure. A puzzle answered with little
+  reasoning at every level is not assessed, never flat. Without a reasoning
+  claim or reference, or with a single effort level, nothing is sent.
+  Documented in the methodology in every language.
 - **A Jobs page for everything that is running** ([#327](https://github.com/mn567250/ekte/issues/327)).
   `/jobs` lists every running and queued audit and monitor run in one list,
   running ones first, each with an Audit or Monitor badge, its progress,

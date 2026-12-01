@@ -193,6 +193,7 @@ rejected). `context_window` never asks the baseline. Outside the core,
 | Reasoning channel | `reasoning_channel` | Model identity | `deep` |
 | Capability-claim verification | `capability` | Capability claims | `standard` |
 | Multimodal (vision) capability verification | `vision` | Capability claims | `deep` |
+| Reasoning effort | `reasoning_effort` | Capability claims | `deep` |
 | Streaming authenticity | `streaming` | Streaming authenticity | `standard` |
 | Token/usage billing audit | `billing` | Billing & usage | `standard` |
 | Concurrent reliability & latency | `reliability` | Concurrency reliability | `standard` |
@@ -810,6 +811,55 @@ question. A text-only substitute cannot name the color reliably.
 probe per capability is a signal, not a rate. Dialect translation legitimately
 reshapes tool-call JSON. The max-output probe does not exercise the full declared
 ceiling. One image is suggestive, not proof.
+
+### `reasoning_effort` — Reasoning effort
+
+**How it works.** Deep, full and custom (Capability claims), and only when the profile
+claims a reasoning model with a `reasoning_control` block in the knowledge base;
+otherwise nothing is sent and nothing is scored. The ladder is the lowest
+supported effort level and `high` (or the highest supported level below it) in
+deep and custom, and every supported level in full; a model with a single level
+has no contrast and nothing is sent. Each level gets the run's puzzle twice,
+without streaming and with room for 8192 output tokens, interleaved (every level
+once with one puzzle, then every level again with a second) and one request at a
+time, so that drift in relay load does not look like an effect. Per sample the
+reasoning amount R is the reported reasoning tokens, else the reported output
+tokens minus the local estimate of the visible answer, else the reasoning
+characters divided by 4; the time T is the request's total latency; both are
+taken as medians per level. Effect: `scales` when the median R at the top level
+is at least 1.5 times the lowest level's and the median T is longer; in full the
+Spearman rank correlation between level order and median R must also be at least
+0.6 (the levels in between are evidence, not scored on their own). A median R
+below 128 tokens at the top level means the puzzle needed no reasoning: not
+assessed, never flat. Billing: ΔR and ΔT are the differences of the medians
+between the top and the lowest level; `phantom` when every sample itemized its
+reasoning tokens, ΔR is at least 256, and either ΔT is not positive or ΔR/ΔT is
+above the ceiling: 3 × the high end of the profile's `performance.decode_tps`,
+else 1,500 tokens/s. In compare mode the baseline gets the same ladder: a flat
+target against a scaling baseline is `ignored_by_relay`, both flat is not
+assessed, and the ceiling becomes 3 × the baseline's own implied rate. The
+evidence lists per level each sample's R, T and R source, the medians, the
+ratio, ρ (full), ΔR, ΔT, the implied rate and the ceiling with its source.
+
+| Check | Outcome | Status | Effect |
+|---|---|---|---|
+| `reasoning_effort.effect` (Reasoning effort effect) | Higher effort makes the model reason more and take longer. | Pass | 100 pts |
+|  | Higher effort does not add reasoning: the effort parameter is dropped or pinned. | Fail · Medium | 30 pts |
+|  | Higher effort adds no reasoning on the relay while the baseline scales: the relay ignores the effort parameter. | Fail · Medium | 15 pts |
+|  | Only one effort level, a failed sample, a puzzle that needed little reasoning, or a baseline that does not scale either; not counted. | Inconclusive · Low | Not counted |
+| `reasoning_effort.billing` | The reported reasoning tokens grow no faster than the time to produce them. | Pass | 100 pts |
+|  | Reasoning tokens grow without the time to produce them: the reported usage is padded. | Fail · Medium | 30 pts |
+|  | No reported reasoning tokens or no contrast between effort levels; not counted. | Inconclusive · Low | Not counted |
+| `reasoning_effort.applicable` | The profile does not claim a reasoning model, so no effort ladder was sent. | Info | Not counted |
+|  | The knowledge base has no reasoning control reference for this model, so no effort ladder was sent. | Info | Not counted |
+
+**Caveats.** Latency includes queueing and network time, so the billing check
+only flags rates far beyond any plausible decode speed; a relay that pads tokens
+and also delays its answers to match is not caught. Neighbouring effort levels
+may legitimately reason alike, and a model may decide that the puzzle needs
+little thought at any level, which is why no outcome is high. Estimated
+reasoning (no itemized usage) feeds the effect check but is never billing
+evidence.
 
 ---
 

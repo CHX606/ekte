@@ -200,6 +200,7 @@ también registran `baseline_compared`, pero no cuenta para la confianza.
 | Canal de razonamiento | `reasoning_channel` | Identidad del modelo | `deep` |
 | Verificación de capacidades declaradas | `capability` | Capacidades declaradas | `standard` |
 | Verificación de la capacidad multimodal (visión) | `vision` | Capacidades declaradas | `deep` |
+| Esfuerzo de razonamiento | `reasoning_effort` | Capacidades declaradas | `deep` |
 | Autenticidad del streaming | `streaming` | Autenticidad del streaming | `standard` |
 | Auditoría de facturación de tokens | `billing` | Facturación y uso | `standard` |
 | Fiabilidad y latencia en concurrencia | `reliability` | Fiabilidad en concurrencia | `standard` |
@@ -858,6 +859,59 @@ JSON inválido; una sonda por capacidad es una señal, no una tasa. La
 traducción entre dialectos remodela legítimamente el JSON de las llamadas a
 herramientas. La sonda de salida máxima no ejercita todo el techo declarado.
 Una sola imagen es un indicio, no una prueba.
+
+### `reasoning_effort` — Esfuerzo de razonamiento
+
+**Cómo funciona.** Deep, full y custom (Capacidades declaradas), y solo cuando
+el perfil declara un modelo de razonamiento con un bloque `reasoning_control` en
+la base de conocimiento; si no, no se envía ni se puntúa nada. La escala es, en
+deep y custom, el nivel de esfuerzo admitido más bajo y `high` (o el nivel
+admitido más alto por debajo), y en full cada nivel admitido; un modelo con un
+solo nivel no ofrece contraste y no se envía nada. Cada nivel recibe dos veces
+el acertijo de la ejecución, sin streaming y con espacio para 8192 tokens de
+salida, intercalados (cada nivel una vez con un acertijo y luego cada nivel otra
+vez con un segundo) y de una petición en una, para que los cambios de carga del
+relay no parezcan un efecto. Por muestra, la cantidad de razonamiento R son los
+tokens de razonamiento informados; si no, los tokens de salida informados menos
+la estimación local de la respuesta visible; si no, los caracteres de
+razonamiento divididos entre 4; el tiempo T es la latencia total de la petición;
+ambos se toman como mediana por nivel. Efecto: `scales` cuando la mediana de R
+en el nivel más alto es al menos 1,5 veces la del nivel más bajo y la mediana de
+T es más larga; en full, además, la correlación de rangos de Spearman entre el
+orden de los niveles y la mediana de R debe ser al menos 0,6 (los niveles
+intermedios son evidencia, no puntúan por sí mismos). Una mediana de R por
+debajo de 128 tokens en el nivel más alto significa que el acertijo no necesitó
+razonamiento: no evaluado, nunca flat. Facturación: ΔR y ΔT son las diferencias
+de las medianas entre el nivel más alto y el más bajo; `phantom` cuando cada
+muestra desglosa sus tokens de razonamiento, ΔR es al menos 256 y ΔT no es
+positivo o ΔR/ΔT supera el límite: 3 × el extremo alto de
+`performance.decode_tps` del perfil o, si no, 1.500 tokens/s. En modo de
+comparación la referencia recibe la misma escala: un objetivo plano frente a una
+referencia que escala es `ignored_by_relay`, ambos planos es no evaluado, y el
+límite pasa a ser 3 × la tasa implícita propia de la referencia. La evidencia
+lista por nivel R, T y la fuente de R de cada muestra, las medianas, la razón, ρ
+(full), ΔR, ΔT, la tasa implícita y el límite con su origen.
+
+| Comprobación | Resultado | Estado | Efecto |
+|---|---|---|---|
+| `reasoning_effort.effect` (Efecto del esfuerzo de razonamiento) | Un esfuerzo mayor hace que el modelo razone más y tarde más. | Correcto | 100 pts |
+|  | Un esfuerzo mayor no añade razonamiento: el parámetro de esfuerzo se elimina o se fija. | Fallo · Media | 30 pts |
+|  | Un esfuerzo mayor no añade razonamiento en el relay mientras la referencia sí escala: el relay ignora el parámetro de esfuerzo. | Fallo · Media | 15 pts |
+|  | Un solo nivel de esfuerzo, una muestra fallida, un acertijo que necesitó poco razonamiento o una referencia que tampoco escala; no se cuenta. | No concluyente · Baja | No computa |
+| `reasoning_effort.billing` | Los tokens de razonamiento informados no crecen más rápido que el tiempo necesario para producirlos. | Correcto | 100 pts |
+|  | Los tokens de razonamiento crecen sin el tiempo necesario para producirlos: el uso informado está inflado. | Fallo · Media | 30 pts |
+|  | No hay tokens de razonamiento informados o no hay contraste entre los niveles de esfuerzo; no se cuenta. | No concluyente · Baja | No computa |
+| `reasoning_effort.applicable` | El perfil no declara un modelo de razonamiento, así que no se envió ninguna escala de esfuerzo. | Info | No computa |
+|  | La base de conocimiento no tiene referencia de control de razonamiento para este modelo, así que no se envió ninguna escala de esfuerzo. | Info | No computa |
+
+**Advertencias.** La latencia incluye colas y red, por lo que la comprobación de
+facturación solo señala tasas muy por encima de cualquier velocidad de
+decodificación plausible; un relay que infla tokens y además retrasa sus
+respuestas en consonancia no se detecta. Niveles de esfuerzo vecinos pueden
+razonar de forma parecida con toda legitimidad, y un modelo puede decidir que el
+acertijo requiere poca reflexión en cualquier nivel; por eso ningún resultado es
+alto. El razonamiento estimado (sin uso desglosado) cuenta para el efecto, pero
+nunca es evidencia de facturación.
 
 ---
 

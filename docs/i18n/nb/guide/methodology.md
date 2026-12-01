@@ -195,6 +195,7 @@ det teller ikke for sikkerheten.
 | Resonneringskanal | `reasoning_channel` | Modellidentitet | `deep` |
 | Verifisering av påståtte egenskaper | `capability` | Påståtte egenskaper | `standard` |
 | Verifisering av multimodale (syn-)egenskaper | `vision` | Påståtte egenskaper | `deep` |
+| Resonneringsinnsats | `reasoning_effort` | Påståtte egenskaper | `deep` |
 | Ekte strømming | `streaming` | Ekte strømming | `standard` |
 | Revisjon av token-/forbruksfakturering | `billing` | Fakturering og forbruk | `standard` |
 | Pålitelighet og forsinkelse ved samtidighet | `reliability` | Pålitelighet ved samtidighet | `standard` |
@@ -824,6 +825,55 @@ pålitelig nevne fargen.
 JSON; én probe per egenskap er et signal, ikke en rate. Oversettelse mellom
 dialekter omformer med rette JSON for verktøykall. Proben for maks utdata prøver
 ikke hele det oppgitte taket. Ett bilde er en indikasjon, ikke bevis.
+
+### `reasoning_effort` — Resonneringsinnsats
+
+**Slik virker den.** Deep, full og custom (Påståtte egenskaper), og bare når
+profilen oppgir en resonneringsmodell med en `reasoning_control`-blokk i
+kunnskapsbasen; ellers sendes ingenting og ingenting vurderes. Stigen er i deep
+og custom det laveste støttede innsatsnivået og `high` (eller det høyeste
+støttede nivået under), og i full hvert støttet nivå; en modell med bare ett
+nivå gir ingen kontrast, og ingenting sendes. Hvert nivå får kjøringens gåte to
+ganger, uten strømming og med plass til 8192 utdatatokener, flettet (hvert nivå
+én gang med én gåte, så hvert nivå igjen med en annen) og én forespørsel om
+gangen, slik at svingninger i reléets last ikke ser ut som en effekt. Per prøve
+er resonneringsmengden R de rapporterte resonneringstokenene, ellers de
+rapporterte utdatatokenene minus det lokale anslaget for det synlige svaret,
+ellers resonneringstegnene delt på 4; tiden T er forespørselens totale
+forsinkelse; begge tas som median per nivå. Effekt: `scales` når median R på
+øverste nivå er minst 1,5 ganger det laveste nivåets og median T er lengre; i
+full må også Spearmans rangkorrelasjon mellom nivårekkefølgen og median R være
+minst 0,6 (nivåene imellom er belegg, ikke vurdert for seg). En median R under
+128 tokener på øverste nivå betyr at gåten ikke krevde resonnering: ikke
+vurdert, aldri flat. Fakturering: ΔR og ΔT er forskjellene mellom medianene på
+øverste og laveste nivå; `phantom` når hver prøve spesifiserer
+resonneringstokenene sine, ΔR er minst 256, og enten ΔT ikke er positiv eller
+ΔR/ΔT er over taket: 3 × den øvre enden av profilens `performance.decode_tps`,
+ellers 1 500 tokener/s. I sammenligningsmodus får referansen samme stige: et
+flatt mål mot en referanse som skalerer er `ignored_by_relay`, begge flate er
+ikke vurdert, og taket blir 3 × referansens egen implisitte rate. Belegget viser
+per nivå hver prøves R, T og kilden til R, medianene, forholdet, ρ (full), ΔR,
+ΔT, den implisitte raten og taket med opphav.
+
+| Kontroll | Utfall | Status | Effekt |
+|---|---|---|---|
+| `reasoning_effort.effect` (Effekt av resonneringsinnsatsen) | Høyere innsats får modellen til å resonnere mer og bruke lengre tid. | Bestått | 100 poeng |
+|  | Høyere innsats gir ikke mer resonnering: innsatsparameteren fjernes eller låses. | Ikke bestått · Middels | 30 poeng |
+|  | Høyere innsats gir ikke mer resonnering på reléet mens referansen skalerer: reléet ignorerer innsatsparameteren. | Ikke bestått · Middels | 15 poeng |
+|  | Bare ett innsatsnivå, en mislykket prøve, en gåte som krevde lite resonnering, eller en referanse som heller ikke skalerer; telles ikke. | Uavklart · Lav | Telles ikke |
+| `reasoning_effort.billing` | De rapporterte resonneringstokenene vokser ikke raskere enn tiden det tar å produsere dem. | Bestått | 100 poeng |
+|  | Resonneringstokenene vokser uten tiden det tar å produsere dem: den rapporterte bruken er oppblåst. | Ikke bestått · Middels | 30 poeng |
+|  | Ingen rapporterte resonneringstokener eller ingen forskjell mellom innsatsnivåene; telles ikke. | Uavklart · Lav | Telles ikke |
+| `reasoning_effort.applicable` | Profilen oppgir ingen resonneringsmodell, så ingen innsatsstige ble sendt. | Info | Telles ikke |
+|  | Kunnskapsbasen har ingen referanse for resonneringskontroll for denne modellen, så ingen innsatsstige ble sendt. | Info | Telles ikke |
+
+**Forbehold.** Forsinkelsen inkluderer kø og nettverk, så faktureringskontrollen
+flagger bare rater langt over enhver plausibel dekodingshastighet; et relé som
+blåser opp tokener og forsinker svarene tilsvarende, blir ikke fanget.
+Nabonivåer kan med rette resonnere omtrent like mye, og en modell kan bestemme
+at gåten trenger lite tenking på alle nivåer; derfor er ingen utfall høye.
+Anslått resonnering (uten spesifisert bruk) teller for effekten, men er aldri
+belegg for fakturering.
 
 ---
 

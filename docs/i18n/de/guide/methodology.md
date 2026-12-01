@@ -206,6 +206,7 @@ für die Konfidenz.
 | Reasoning-Kanal | `reasoning_channel` | Modellidentität | `deep` |
 | Prüfung der angegebenen Fähigkeiten | `capability` | Angegebene Fähigkeiten | `standard` |
 | Prüfung der multimodalen Fähigkeit (Vision) | `vision` | Angegebene Fähigkeiten | `deep` |
+| Reasoning-Aufwand | `reasoning_effort` | Angegebene Fähigkeiten | `deep` |
 | Echtheit des Streamings | `streaming` | Echtheit des Streamings | `standard` |
 | Prüfung der Token-Abrechnung | `billing` | Abrechnung & Verbrauch | `standard` |
 | Zuverlässigkeit & Latenz unter Parallellast | `reliability` | Zuverlässigkeit unter Parallellast | `standard` |
@@ -870,6 +871,60 @@ liefern ungültiges JSON; ein Test je Fähigkeit ist ein Signal, keine Quote. Di
 Dialektübersetzung formt Tool-Call-JSON legitim um. Der Test der maximalen
 Ausgabe reizt die angegebene Obergrenze nicht aus. Ein einzelnes Bild ist ein
 Hinweis, kein Beweis.
+
+### `reasoning_effort` — Reasoning-Aufwand
+
+**Vorgehen.** Deep, full und custom (Angegebene Fähigkeiten), und nur wenn das
+Profil ein Reasoning-Modell mit einem `reasoning_control`-Block in der
+Wissensbasis angibt; sonst wird nichts gesendet und nichts gewertet. Die Leiter
+besteht in deep und custom aus der niedrigsten unterstützten Aufwandsstufe und
+`high` (oder der höchsten unterstützten Stufe darunter), in full aus jeder
+unterstützten Stufe; ein Modell mit nur einer Stufe bietet keinen Kontrast, und
+es wird nichts gesendet. Jede Stufe bekommt das Rätsel des Laufs zweimal, ohne
+Streaming und mit Platz für 8192 Ausgabe-Tokens, verschränkt (jede Stufe einmal
+mit einem Rätsel, dann jede Stufe erneut mit einem zweiten) und eine Anfrage
+nach der anderen, damit Lastschwankungen des Relays nicht wie eine Wirkung
+aussehen. Pro Stichprobe ist die Reasoning-Menge R die gemeldeten
+Reasoning-Tokens, sonst die gemeldeten Ausgabe-Tokens abzüglich der lokalen
+Schätzung der sichtbaren Antwort, sonst die Reasoning-Zeichen geteilt durch 4;
+die Zeit T ist die Gesamtlatenz der Anfrage; beide gehen als Median pro Stufe
+ein. Wirkung: `scales`, wenn der Median von R auf der obersten Stufe mindestens
+das 1,5-Fache der niedrigsten Stufe beträgt und der Median von T länger ist; in
+full muss zusätzlich die Spearman-Rangkorrelation zwischen Stufenreihenfolge und
+Median von R mindestens 0,6 betragen (die Stufen dazwischen sind Belege, keine
+eigene Wertung). Ein Median von R unter 128 Tokens auf der obersten Stufe heißt,
+dass das Rätsel kein Reasoning brauchte: nicht beurteilt, nie flat. Abrechnung:
+ΔR und ΔT sind die Differenzen der Mediane zwischen oberster und niedrigster
+Stufe; `phantom`, wenn jede Stichprobe ihre Reasoning-Tokens ausweist, ΔR
+mindestens 256 beträgt und entweder ΔT nicht positiv ist oder ΔR/ΔT über der
+Obergrenze liegt: 3 × das obere Ende von `performance.decode_tps` des Profils,
+sonst 1.500 Tokens/s. Im Vergleichsmodus bekommt die Baseline dieselbe Leiter:
+Ein flaches Ziel gegenüber einer skalierenden Baseline ist `ignored_by_relay`,
+beide flach ist nicht beurteilt, und die Obergrenze wird 3 × die eigene
+implizite Rate der Baseline. Die Belege nennen pro Stufe R, T und die Quelle von
+R jeder Stichprobe, die Mediane, das Verhältnis, ρ (full), ΔR, ΔT, die implizite
+Rate und die Obergrenze mit ihrer Herkunft.
+
+| Prüfung | Ergebnis | Status | Wirkung |
+|---|---|---|---|
+| `reasoning_effort.effect` (Wirkung des Reasoning-Aufwands) | Höherer Aufwand lässt das Modell mehr reasonen und länger brauchen. | Bestanden | 100 Pkt. |
+|  | Höherer Aufwand bringt kein zusätzliches Reasoning: Der Aufwandsparameter wird entfernt oder festgesetzt. | Fehlgeschlagen · Mittel | 30 Pkt. |
+|  | Höherer Aufwand bringt auf dem Relay kein zusätzliches Reasoning, während die Baseline skaliert: Das Relay ignoriert den Aufwandsparameter. | Fehlgeschlagen · Mittel | 15 Pkt. |
+|  | Nur eine Aufwandsstufe, eine fehlgeschlagene Stichprobe, ein Rätsel, das wenig Reasoning brauchte, oder eine Baseline, die ebenfalls nicht skaliert; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+| `reasoning_effort.billing` | Die gemeldeten Reasoning-Tokens wachsen nicht schneller als die Zeit, sie zu erzeugen. | Bestanden | 100 Pkt. |
+|  | Reasoning-Tokens wachsen ohne die Zeit, sie zu erzeugen: Die gemeldete Nutzung ist aufgebläht. | Fehlgeschlagen · Mittel | 30 Pkt. |
+|  | Keine gemeldeten Reasoning-Tokens oder kein Unterschied zwischen den Aufwandsstufen; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+| `reasoning_effort.applicable` | Das Profil gibt kein Reasoning-Modell an, daher wurde keine Aufwandsleiter gesendet. | Info | Nicht gewertet |
+|  | Die Wissensbasis hat für dieses Modell keine Referenz zur Reasoning-Steuerung, daher wurde keine Aufwandsleiter gesendet. | Info | Nicht gewertet |
+
+**Einschränkungen.** Die Latenz enthält Warte- und Netzwerkzeit, daher meldet
+die Abrechnungsprüfung nur Raten weit jenseits jeder plausiblen
+Dekodiergeschwindigkeit; ein Relay, das Tokens aufbläht und seine Antworten
+passend verzögert, wird nicht erkannt. Benachbarte Aufwandsstufen dürfen ähnlich
+viel reasonen, und ein Modell kann entscheiden, dass das Rätsel auf jeder Stufe
+wenig Nachdenken braucht; deshalb ist kein Ergebnis hoch. Geschätztes Reasoning
+(ohne ausgewiesene Nutzung) zählt für die Wirkung, ist aber nie ein Beleg für
+die Abrechnung.
 
 ---
 

@@ -140,6 +140,11 @@ class RequestSpec(BaseModel):
     # (BaseHTTPClient.unsupported_params). On for probes that classify the raw
     # rejection.
     exact_params: bool = False
+    # The reasoning effort level to ask for ("low", "high", ...), written to the
+    # protocol's wire path (the profile's ``reasoning_control.params``, else
+    # ``DEFAULT_EFFORT_PARAMS``) together with ``reasoning_control.extra``; the
+    # client never drops or renames it. None sends nothing.
+    reasoning_effort: str | None = None
 
 
 # --------------------------------------------------------------------------- #
@@ -167,6 +172,11 @@ class CompletionOutcome(BaseModel):
     # Per-event arrival offsets (ms from request start), for fake-stream analysis.
     chunk_timings_ms: list[float] = Field(default_factory=list)
     chunk_count: int = 0
+    # Reasoning output returned (streamed or not): its total characters and the
+    # channels that carried it (ekte.clients.reasoning.REASONING_KINDS, in order
+    # of appearance). The text itself is not kept.
+    reasoning_chars: int = 0
+    reasoning_kinds: list[str] = Field(default_factory=list)
 
     # Transport / error evidence (redacted before it ever reaches here).
     headers: dict[str, str] = Field(default_factory=dict)

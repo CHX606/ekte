@@ -17,6 +17,7 @@ import time
 from typing import Any
 
 from ekte.clients.base import BaseHTTPClient
+from ekte.clients.reasoning import ReasoningTally
 from ekte.models import CompletionOutcome, RequestSpec
 from ekte.utils.redact import redact_headers, redact_text
 from ekte.utils.sse import (
@@ -91,7 +92,7 @@ class OpenAICompatibleClient(BaseHTTPClient):
         body.update(spec.extra_body)
         if spec.stream and "stream_options" not in body:
             body["stream_options"] = {"include_usage": True}
-        return self._drop_unsupported(body, spec)
+        return self._drop_unsupported(self._with_effort(body, spec), spec)
 
     def _completion_tokens(self, spec: RequestSpec) -> bool:
         """Whether the output limit goes out as ``max_completion_tokens``: the
@@ -376,6 +377,7 @@ class OpenAICompatibleClient(BaseHTTPClient):
                         str(part.get("text", "")) for part in content if isinstance(part, dict)
                     )
                 tool_calls = message.get("tool_calls") or []
+                reasoning = ReasoningTally().chat_message(message)
                 return CompletionOutcome(
                     ok=True,
                     status_code=response.status_code,
@@ -385,6 +387,8 @@ class OpenAICompatibleClient(BaseHTTPClient):
                     usage=data.get("usage") if isinstance(data, dict) else None,
                     duration_ms=duration_ms,
                     ttft_ms=duration_ms,
+                    reasoning_chars=reasoning.chars,
+                    reasoning_kinds=reasoning.kinds,
                     raw_body=self._raw_body(data, capture_raw),
                     headers=headers,
                     model_returned=data.get("model") if isinstance(data, dict) else None,
@@ -402,6 +406,7 @@ class OpenAICompatibleClient(BaseHTTPClient):
         usage: dict[str, Any] | None = None
         model_returned: str | None = None
         finish_reason: str | None = None
+        reasoning = ReasoningTally()
 
         try:
             async with self._session() as client, client.stream(
@@ -438,6 +443,8 @@ class OpenAICompatibleClient(BaseHTTPClient):
                         finish_reason = choices[0].get("finish_reason") or finish_reason
                     if first_reasoning_at is None and extract_reasoning_delta(event):
                         first_reasoning_at = time.perf_counter()
+                    if choices and isinstance(choices[0], dict):
+                        reasoning.chat_message(choices[0].get("delta"))
                     delta_text = extract_content_delta(event)
                     if delta_text:
                         if first_token_at is None:
@@ -465,6 +472,8 @@ class OpenAICompatibleClient(BaseHTTPClient):
                 duration_ms=duration_ms,
                 ttft_ms=ttft_ms,
                 first_reasoning_ms=first_reasoning_ms,
+                reasoning_chars=reasoning.chars,
+                reasoning_kinds=reasoning.kinds,
                 chunk_timings_ms=chunk_timings,
                 chunk_count=len(chunk_timings),
                 headers=headers,

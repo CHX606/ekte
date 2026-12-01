@@ -106,7 +106,8 @@
   .mon-meta dd .link { margin-left: var(--s-2); }
   /* negative block margins: the pen button does not make its line taller, so
      "Stored ✎" starts on the same line as the plain values beside it */
-  .mon-meta dd .link.icon-only { padding: var(--s-2); line-height: 0; vertical-align: middle; margin-block: calc(-1 * var(--s-2)); }
+  /* a --h-sm square (the size check), its icon centred, not sized by padding */
+  .mon-meta dd .link.icon-only { display: inline-grid; place-items: center; width: var(--h-sm); height: var(--h-sm); padding: 0; line-height: 0; vertical-align: middle; margin-block: calc(-1 * var(--s-2)); }
   .mon-meta dd .link.icon-only .zicon { width: 16px; height: 16px; }
   /* run window editor */
   .mon-meta dd .edit.rw { max-width: 560px; gap: var(--s-4); margin-top: var(--s-2); }

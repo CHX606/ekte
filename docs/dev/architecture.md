@@ -52,6 +52,19 @@ the set and repeats the request once adapted (the rejected attempt is recorded
 with phase `param_retry`). A probe that judges the raw rejection sets
 `RequestSpec.exact_params`.
 
+A reasoning effort level is asked for with `RequestSpec.reasoning_effort`. Each
+client writes it to its protocol's dotted body path (`effort_param`: Chat
+`reasoning_effort`, Responses `reasoning.effort`, Messages
+`output_config.effort`, from `DEFAULT_EFFORT_PARAMS`), building nested objects
+and merging with what the body already holds there, and merges the profile's
+`reasoning_control.extra` into the same request only (`ekte/clients/reasoning.py`).
+The runner seeds `effort_param` and `effort_extra` from the profile's
+`reasoning_control` next to `unsupported_params`. The adaptation above never
+drops or renames the effort parameter; `None` sends nothing. In the other
+direction every client sums the reasoning text a response carried, streamed or
+not, into `CompletionOutcome.reasoning_chars` and names its channels in
+`reasoning_kinds` (`REASONING_KINDS`); the text itself is not kept.
+
 Evidence capture (`ekte/evidence.py`) also lives in `base.py`, as two httpx
 event hooks: the request hook copies each request into a `Capture` on the
 call's `NetTrace` (the same per-call context variable the performance timings

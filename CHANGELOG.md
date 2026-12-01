@@ -31,6 +31,14 @@ ekte has three eras:
   import checks it (errors name the field path; an unknown effort name is a
   warning), and profiles without it keep their profile hash, so Monitors and
   Analytics history is not split. No packaged profile has the block yet.
+- **Clients can ask for a reasoning effort level and report reasoning output**
+  ([#341](https://github.com/mn567250/ekte/issues/341), part of
+  [#339](https://github.com/mn567250/ekte/issues/339)). A request can name an
+  effort level, which each protocol's client sends where that API expects it
+  (or where the model's `reasoning_control` says), never dropped when a relay
+  refuses it; every call now records how many characters of reasoning text came
+  back and on which channels. Requests that name no level are sent exactly as
+  before.
 - **A Jobs page for everything that is running** ([#327](https://github.com/mn567250/ekte/issues/327)).
   `/jobs` lists every running and queued audit and monitor run in one list,
   running ones first, each with an Audit or Monitor badge, its progress,

@@ -17,7 +17,7 @@
   --kpi-min: 150px; list-style: none; margin: 0; padding: 0; display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(var(--kpi-min), 100%), 1fr)); gap: var(--s-3); align-items: start;
 }
-.kpi { position: relative; border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s-3) var(--s-3) var(--s-3); background: var(--sunken); min-width: 0; display: flex; flex-direction: column; gap: var(--s-1); }
+.kpi { position: relative; border: 1px solid var(--line); border-radius: var(--r-md); padding: var(--s-3); background: var(--sunken); min-width: 0; display: flex; flex-direction: column; gap: var(--s-1); }
 .kpis:not(.compact) .kpi { display: grid; grid-row: span 4; grid-template-rows: subgrid; row-gap: var(--s-1); align-self: stretch; align-content: start; }
 .kpis:not(.compact) .kpi > .khead { grid-row: 1; align-self: end; }
 .kpis:not(.compact) .kpi > .kv { grid-row: 2; align-self: start; }

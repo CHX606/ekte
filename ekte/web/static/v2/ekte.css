@@ -342,7 +342,7 @@ select.in {
 .seg button {
   flex: 1 1 0; min-width: 64px; cursor: pointer; font-family: var(--sans); font-weight: 600; font-size: var(--t-sm);
   color: var(--ink-muted); background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--r-sm);
-  min-height: var(--h-md); padding: var(--s-2) var(--s-2); transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
+  min-height: var(--h-md); padding: var(--s-2); transition: background var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast);
 }
 .seg button:hover:not(:disabled) { border-color: var(--line); color: var(--ink); }
 .seg button[aria-pressed="true"] { color: var(--primary); background: var(--primary-tint); border-color: var(--primary); }
@@ -358,7 +358,7 @@ select.in {
 .seg.radio label {
   display: flex; align-items: center; justify-content: center; text-align: center; cursor: pointer; font-family: var(--sans); font-weight: 600; font-size: var(--t-sm);
   color: var(--ink-muted); background: var(--surface); border: 1.5px solid transparent; border-radius: var(--r-sm);
-  min-height: var(--h-md); padding: var(--s-2) var(--s-2); transition: background var(--dur-fast), color var(--dur-fast);
+  min-height: var(--h-md); padding: var(--s-2); transition: background var(--dur-fast), color var(--dur-fast);
 }
 /* a small one (a toolbar setting, e.g. the monitors' key storage) */
 .seg.sm button, .seg.radio.sm label { min-height: var(--h-sm); padding: var(--s-1) var(--s-3); }
@@ -594,7 +594,7 @@ main#main > .znote { padding-left: var(--pad); padding-right: var(--pad); }
 .dtw > * + * { margin-top: var(--s-3); }
 :is(.disclosure, .linkbtn) + .tscroll { margin-top: var(--s-3); }
 .sortb {
-  display: inline-flex; align-items: center; gap: var(--s-1); padding: var(--s-1) var(--s-1); margin: calc(-1 * var(--s-1)) calc(-1 * var(--s-1)); cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: var(--s-1); padding: var(--s-1); margin: calc(-1 * var(--s-1)) calc(-1 * var(--s-1)); cursor: pointer; white-space: nowrap;
   font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; border-radius: var(--r-xs);
   transition: color var(--dur-fast), background var(--dur-fast);
 }
@@ -727,7 +727,7 @@ th[aria-sort="ascending"] .sortb .zicon, .sortb[data-dir="asc"] .zicon { transfo
    embeddings") wraps onto a second line between words, not mid-word */
 @media (max-width: 480px) {
   .tabs { gap: var(--s-1); padding: var(--s-1); }
-  .tabs [role="tab"] { gap: var(--s-2); padding: var(--s-2) var(--s-2); font-size: var(--t-base); line-height: 1.25; text-wrap: balance; overflow-wrap: break-word; }
+  .tabs [role="tab"] { gap: var(--s-2); padding: var(--s-2); font-size: var(--t-base); line-height: 1.25; text-wrap: balance; overflow-wrap: break-word; }
   .tabs.sub { gap: var(--s-4); padding: 0; }
   .tabs.sub [role="tab"] { padding: var(--s-2) var(--s-0); }
 }

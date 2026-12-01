@@ -97,8 +97,8 @@
   background: var(--surface); color: var(--ink); box-shadow: var(--shadow-pop);
 }
 .zmk-dlg::backdrop { background: var(--backdrop); }
-.zmk-body { padding: var(--s-5) var(--s-5) var(--s-5); }
-@media (max-width: 520px) { .zmk-body { padding: var(--s-4) var(--s-4) var(--s-4); } }
+.zmk-body { padding: var(--s-5); }
+@media (max-width: 520px) { .zmk-body { padding: var(--s-4); } }
 .zmk-body h2 {
   display: flex; align-items: center; gap: var(--s-2); margin: 0 0 var(--s-3);
   font-family: var(--disp); font-size: var(--t-xl); font-weight: 600; letter-spacing: var(--track-heading);

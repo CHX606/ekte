@@ -1520,7 +1520,7 @@
     ".zp-data>.disclosure{width:auto;padding:0;font-size:var(--t-xs);color:var(--zp-ink2);margin:var(--s-0) 0 0}" +
     ".zp-data-scroll{max-height:260px;overflow:auto}" +
     ".zp-tip{position:fixed;z-index:50;display:none;pointer-events:none;white-space:pre;background:var(--zp-tip-bg);color:var(--zp-tip-ink);" +
-    "font:500 var(--t-xs)/1.45 var(--mono,monospace);padding:var(--s-2) var(--s-2);border-radius:var(--r-sm);box-shadow:0 8px 24px -10px var(--zp-tip-shadow)}";
+    "font:500 var(--t-xs)/1.45 var(--mono,monospace);padding:var(--s-2);border-radius:var(--r-sm);box-shadow:0 8px 24px -10px var(--zp-tip-shadow)}";
   (function inject() {
     if (typeof document === "undefined" || !document.head || document.getElementById("zp-css")) return;
     var st = document.createElement("style");

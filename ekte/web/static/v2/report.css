@@ -7,7 +7,7 @@
 .zr.bad .ribbon { background: var(--danger); }
 
 /* verdict hero */
-.zr .vhero { display: flex; gap: var(--s-5); align-items: center; padding: var(--s-5) var(--s-5) var(--s-5); }
+.zr .vhero { display: flex; gap: var(--s-5); align-items: center; padding: var(--s-5); }
 .zr .grade { font-family: var(--disp); font-weight: 700; font-size: var(--t-display); line-height: 0.8; letter-spacing: var(--track-display); color: var(--ink-muted); }
 /* the grade by its own step of the verdict scale (as the score tile beside
    it); the ribbon and the badge carry the risk level */
@@ -39,7 +39,7 @@
 }
 
 /* sections */
-.zr .sect { padding: var(--s-5) var(--s-5); border-top: 1px solid var(--line); }
+.zr .sect { padding: var(--s-5); border-top: 1px solid var(--line); }
 .zr .sect h3 { font-family: var(--disp); font-weight: 600; font-size: var(--t-md); margin: 0 0 var(--s-3); display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-1) var(--s-3); }
 .zr .sect h3 .count { font-family: var(--sans); font-size: var(--t-xs); font-weight: 600; color: var(--ink-muted); }
 /* report.warnings: .znote.warning tiles (ekte.css), one per warning */
@@ -213,7 +213,7 @@
 .zr-fd .fs.rec { color: var(--ink-muted); }
 .zr-fd .ev {
   margin: var(--s-2) 0 0 var(--s-5); font-family: var(--mono); font-size: var(--t-xs); line-height: 1.5; color: var(--ink-muted); background: var(--surface);
-  border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--s-2) var(--s-2); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
+  border: 1px solid var(--line); border-radius: var(--r-sm); padding: var(--s-2); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word;
   max-height: 260px; overflow-y: auto;
 }
 

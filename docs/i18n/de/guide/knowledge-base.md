@@ -49,6 +49,17 @@ sie zu prüfen, denn ohne sie könnte die Identitätsprüfung den eigenen Herste
 des Modells für eine Konkurrenzmarke halten. Der Recherche-Prompt verlangt sie
 ausdrücklich vom KI-Assistenten.
 
+Ein Reasoning-Modell kann einen optionalen Block `reasoning_control` tragen: die
+Effort-Stufen, die seine native API annimmt (`efforts`, von niedrig nach hoch),
+die Stufe, die gilt, wenn eine Anfrage keine nennt (`default`), den
+Reasoning-Text, den die native API zurückgibt (`visible`: `raw`, `summary` oder
+`none`), die Dokumentation, gegen die er geprüft wurde (`source`, und `verified`
+als `YYYY-MM`) und, nur wo der übliche Effort-Parameter des Protokolls nicht
+passt, `params` und `extra`. Der Block ist nur mit `reasoning: true` erlaubt;
+ein Effort-Name, den ekte nicht kennt, wird mit einer Warnung angenommen. Die
+Reasoning-Prüfungen nutzen ihn als Referenz, also übernehmen Sie ihn aus der
+offiziellen Dokumentation des Anbieters.
+
 Jeder Bericht hält fest, gegen welches Profil er geprüft hat (`knowledge`:
 Anbieter, Modell, wie die ID zugeordnet wurde, ihre Quelle und ein vollständiger
 Schnappschuss mit Inhalts-Hash), sodass ein Bericht auch nach Änderungen an der

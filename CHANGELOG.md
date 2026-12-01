@@ -22,6 +22,15 @@ ekte has three eras:
 
 ### Added
 
+- **Knowledge base: an optional `reasoning_control` block for reasoning
+  models** ([#340](https://github.com/mn567250/ekte/issues/340), part of
+  [#339](https://github.com/mn567250/ekte/issues/339)). It records the effort
+  levels a model's native API accepts, its default level, whether the native
+  API returns raw, summarised or no reasoning text, and, where needed, the
+  request path of the effort parameter. The research prompt explains it, the
+  import checks it (errors name the field path; an unknown effort name is a
+  warning), and profiles without it keep their profile hash, so Monitors and
+  Analytics history is not split. No packaged profile has the block yet.
 - **A Jobs page for everything that is running** ([#327](https://github.com/mn567250/ekte/issues/327)).
   `/jobs` lists every running and queued audit and monitor run in one list,
   running ones first, each with an Audit or Monitor badge, its progress,

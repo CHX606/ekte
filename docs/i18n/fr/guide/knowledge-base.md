@@ -49,6 +49,17 @@ un avertissement pour les vérifier, car sans eux le contrôle d'identité pourr
 prendre son propre fabricant pour une marque concurrente. Le prompt de recherche
 les demande explicitement à l'assistant IA.
 
+Un modèle de raisonnement peut porter un bloc facultatif `reasoning_control` :
+les niveaux d'effort acceptés par son API native (`efforts`, du plus bas au plus
+haut), le niveau utilisé quand une requête n'en indique aucun (`default`), le
+texte de raisonnement renvoyé par l'API native (`visible` : `raw`, `summary` ou
+`none`), la documentation qui a servi à le vérifier (`source`, et `verified` au
+format `YYYY-MM`) et, seulement si le paramètre d'effort habituel du protocole
+ne convient pas, `params` et `extra`. Le bloc n'est permis qu'avec
+`reasoning: true` ; un nom d'effort inconnu d'ekte est accepté avec un
+avertissement. Les contrôles du raisonnement s'en servent comme référence :
+reprenez-le de la documentation officielle du fournisseur.
+
 Chaque rapport consigne le profil utilisé pour l'audit (`knowledge` : fournisseur,
 modèle, manière dont l'id a été résolu, sa source et un instantané complet avec
 son empreinte de contenu), si bien qu'un rapport reste vérifiable après une

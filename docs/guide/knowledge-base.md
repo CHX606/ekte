@@ -45,6 +45,16 @@ and `z.ai`) and shows a warning to check them, since
 without them the identity check could take the model naming its own vendor for
 a rival brand. The research prompt asks the AI assistant for them explicitly.
 
+A reasoning model can carry an optional `reasoning_control` block: the effort
+levels its native API accepts (`efforts`, lowest to highest), the level used
+when a request names none (`default`), the reasoning text the native API returns
+(`visible`: `raw`, `summary` or `none`), the documentation it was checked
+against (`source`, and `verified` as `YYYY-MM`) and, only where the protocol's
+usual effort parameter does not fit, `params` and `extra`. The block is allowed
+only with `reasoning: true`; an effort name ekte does not know is accepted with
+a warning. The reasoning checks use it as their reference, so take it from the
+provider's official documentation.
+
 Every report records the profile it audited against (`knowledge`: provider,
 model, how the id matched, its source, and a full snapshot with its content
 hash), so a report stays verifiable after the knowledge base changes.

@@ -197,7 +197,6 @@
   "Audit <span class='u'>history</span> & trends": "检测<span class='u'>历史</span>与趋势",
   "Every verification you have run on this machine. Grouped by \"relay + claimed model\", with a health-score trend line; click any row to expand that report.": "这里是你在本机跑过的每一次验真。按「中转站 + 声称模型」分组，附一条健康分趋势曲线；点任意一行可展开当时那份报告。",
   "Loading history…": "加载历史…",
-  "Scan": "检测",
   "ekte — monitors": "ekte — 监控",
   "Put a <span class='u'>scheduled sentinel</span> on your relay": "给中转站设个<span class=\"u\">定时哨兵</span>",
   "e.g. openai / deepseek": "例如 openai / deepseek",

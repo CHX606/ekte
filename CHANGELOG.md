@@ -63,10 +63,16 @@ ekte has three eras:
 ### Changed
 
 - **No more "Running" tabs on the Audit and Monitors pages** ([#327](https://github.com/mn567250/ekte/issues/327)).
-  Both lists moved to the Jobs page, so the Audit page is one card (steps,
-  form, scan and report) and the Monitors page one list of monitors; a
+  Both lists moved to the Jobs page, so the Audit page is one card (form,
+  scan and report) and the Monitors page one list of monitors; a
   monitor card still shows its own run state and progress. **Continue in
   background** and the Audit page's notice point to the Jobs page.
+
+- **No more stepper on the Audit page** ([#329](https://github.com/mn567250/ekte/issues/329)).
+  The progress line above the audit card (Configure, Scan, Report) is gone:
+  each view already says where you are, and a report opened from History
+  no longer shows Configure and Scan as done. Screen readers still get one
+  named region and a focused heading per view.
 
 ## [0.36.0] - 2026-11-24
 

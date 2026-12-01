@@ -158,7 +158,6 @@
   "Download JSON": "Télécharger le JSON",
   "Delete entry": "Supprimer l'entrée",
   "Clear the entire audit history? This cannot be undone.": "Effacer tout l'historique des audits ? Cette action est irréversible.",
-  "Scan": "Analyse",
   "Report view /": "Vue rapport /",
   "History /history": "Historique /history",
   "Relay <span class='hl'>bait-and-switch</span> test bench": "Banc de test anti-<span class='hl'>tromperie</span> pour relais",

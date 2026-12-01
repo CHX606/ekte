@@ -158,7 +158,6 @@
   "Download JSON": "JSON herunterladen",
   "Delete entry": "Eintrag löschen",
   "Clear the entire audit history? This cannot be undone.": "Den gesamten Prüfverlauf löschen? Dies kann nicht rückgängig gemacht werden.",
-  "Scan": "Scan",
   "Report view /": "Berichtsansicht /",
   "History /history": "Verlauf /history",
   "Relay <span class='hl'>bait-and-switch</span> test bench": "Prüfstand für <span class='hl'>Etikettenschwindel</span> bei Relays",

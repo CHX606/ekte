@@ -76,6 +76,12 @@ ekte has three eras:
 
 ### Fixed
 
+- **On a phone, the buttons of an action row span the full width** ([#337](https://github.com/mn567250/ekte/issues/337)).
+  Below 600 px, every button in an action row is a full-width row of its own,
+  for example "Activate monitor", "Delete" and "Run now" on a monitor card.
+  They keep their order, so a screen reader and the Tab key meet them in the
+  order they are shown. A desktop keeps the compact row.
+
 - **On a phone, the Monitors page's API key storage choice spans the width** ([#335](https://github.com/mn567250/ekte/issues/335)).
   "Don't store keys" and "Store encrypted on this machine" are stacked
   full-width rows below 600 px, flush with the cards around them; a desktop

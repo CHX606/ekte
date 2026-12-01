@@ -29,9 +29,11 @@ region takes none; no block sets a margin of its own) and pads every card,
 the filter panel and the page notice by one `--pad` (24 px, 18 px on
 phones), so text in the column starts at two x positions: the hero's and
 the cards' content. Actions sit in an `.actions` row (`ekte.css`): each
-button as wide as its label, right-aligned (left on phones), at most one
-primary and it comes last; a destructive action is a plain `.btn.danger`
-beside it. Only the audit's Start audit (`.cta`) spans the width.
+button as wide as its label, right-aligned, at most one primary and it
+comes last; a destructive action is a plain `.btn.danger` beside it. On
+phones (below 600 px) each button is a full-width row of its own, stacked in
+DOM order (CSS never reorders them, so reading and focus order match what is
+shown). Otherwise only the audit's Start audit (`.cta`) spans the width.
 Every color of the v2 UI, in both themes, is a token in `v2/tokens.css`
 (written once as `light-dark(<light>, <dark>)`); all other v2 styles, pages and
 scripts use `var(--…)` only, never a literal color.

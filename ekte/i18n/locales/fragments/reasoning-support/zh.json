@@ -1,0 +1,27 @@
+{
+ "strings": {
+  "Reasoning effort support": "推理强度支持",
+  "The invalid effort value was rejected with a 4xx: the parameter reaches a validating endpoint; not counted.": "无效的推理强度值被以 4xx 拒绝：该参数到达了会校验它的端点；不计分。",
+  "The invalid effort value was accepted: the relay strips the parameter or does not validate it.": "无效的推理强度值被接受：中转站剥离了该参数或不校验它。",
+  "A level the knowledge base lists was accepted.": "知识库列出的档位被接受。",
+  "A level the knowledge base does not list was refused with a 4xx.": "知识库未列出的档位被以 4xx 拒绝。",
+  "A level the knowledge base lists was rejected with a 4xx, with no baseline to compare.": "知识库列出的档位被以 4xx 拒绝，且没有基线可供对比。",
+  "A level the knowledge base lists was rejected with a 4xx, while the baseline accepts it.": "知识库列出的档位被以 4xx 拒绝，而基线接受该档位。",
+  "A level the knowledge base lists was rejected by the baseline too: a limit of the model; not counted.": "知识库列出的档位也被基线拒绝：属于模型自身的限制；不计分。",
+  "A level the claimed model refuses was accepted on two calls, while the invalid value was rejected: another model is served.": "所声称模型会拒绝的档位在两次调用中均被接受，而无效值被拒绝：实际提供的是另一个模型。",
+  "A level the knowledge base does not list was accepted, but so was the invalid value, so this proves nothing; not counted.": "知识库未列出的档位被接受，但无效值也被接受，因此这不能证明任何事；不计分。",
+  "A level the claimed model refuses was accepted once, but not on the repeat; not counted.": "所声称模型会拒绝的档位被接受了一次，但重复调用时未被接受；不计分。",
+  "The profile does not claim a reasoning model, so no effort level was sent.": "档案未声明推理模型，因此未发送任何推理强度档位。",
+  "The knowledge base has no reasoning control reference for this model, so no effort level was sent.": "知识库中没有该模型的推理控制参考，因此未发送任何推理强度档位。",
+  "Reasoning effort levels": "推理强度档位",
+  "Effort parameter validated": "推理强度参数已校验",
+  "Effort parameter not validated": "推理强度参数未校验",
+  "Effort parameter check got no response": "推理强度参数检测无响应",
+  "Reasoning not claimed — skipped": "未声明推理 — 已跳过",
+  "No reasoning reference — skipped": "无推理参考 — 已跳过",
+  "Effort level {1}": "推理强度档位 {1}",
+  "A relay that forwards the effort parameter unchanged lets the model validate it; one that strips it hides which model answers.": "原样转发推理强度参数的中转站会让模型校验它；剥离该参数的中转站会掩盖实际作答的模型。",
+  "The served model accepts an effort level the claimed model refuses: ask the relay which model it serves.": "实际提供的模型接受了所声称模型会拒绝的推理强度档位：请向中转站确认其提供的是哪个模型。",
+  "A conformant relay forwards every effort level the claimed model supports.": "合规的中转站会转发所声称模型支持的每个推理强度档位。"
+ }
+}

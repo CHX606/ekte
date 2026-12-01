@@ -924,6 +924,18 @@
   "model_identity.model_specific": [
    "Konkretes Modell nicht geprüft",
    "Die Antworten passen zum Anbieter ({vendor}), aber keine Prüfung unterscheidet {model} von dessen anderen Modellen; das konkrete Modell wurde nicht geprüft."
+  ],
+  "reasoning_support.control": [
+   "Validierung des Aufwandsparameters",
+   "Ungültiger Aufwandswert {value}: HTTP {status_code}."
+  ],
+  "reasoning_support.level.*": [
+   "Aufwandsstufe {level}",
+   "{level}: {outcome}"
+  ],
+  "reasoning_support.applicable": [
+   "Unterstützung des Reasoning-Aufwands nicht anwendbar",
+   "Keine Aufwandsstufe gesendet; die Prüfung wird nicht gewertet."
   ]
  }
 }

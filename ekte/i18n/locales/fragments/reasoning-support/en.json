@@ -1,0 +1,27 @@
+{
+ "strings": {
+  "Reasoning effort support": "Reasoning effort support",
+  "The invalid effort value was rejected with a 4xx: the parameter reaches a validating endpoint; not counted.": "The invalid effort value was rejected with a 4xx: the parameter reaches a validating endpoint; not counted.",
+  "The invalid effort value was accepted: the relay strips the parameter or does not validate it.": "The invalid effort value was accepted: the relay strips the parameter or does not validate it.",
+  "A level the knowledge base lists was accepted.": "A level the knowledge base lists was accepted.",
+  "A level the knowledge base does not list was refused with a 4xx.": "A level the knowledge base does not list was refused with a 4xx.",
+  "A level the knowledge base lists was rejected with a 4xx, with no baseline to compare.": "A level the knowledge base lists was rejected with a 4xx, with no baseline to compare.",
+  "A level the knowledge base lists was rejected with a 4xx, while the baseline accepts it.": "A level the knowledge base lists was rejected with a 4xx, while the baseline accepts it.",
+  "A level the knowledge base lists was rejected by the baseline too: a limit of the model; not counted.": "A level the knowledge base lists was rejected by the baseline too: a limit of the model; not counted.",
+  "A level the claimed model refuses was accepted on two calls, while the invalid value was rejected: another model is served.": "A level the claimed model refuses was accepted on two calls, while the invalid value was rejected: another model is served.",
+  "A level the knowledge base does not list was accepted, but so was the invalid value, so this proves nothing; not counted.": "A level the knowledge base does not list was accepted, but so was the invalid value, so this proves nothing; not counted.",
+  "A level the claimed model refuses was accepted once, but not on the repeat; not counted.": "A level the claimed model refuses was accepted once, but not on the repeat; not counted.",
+  "The profile does not claim a reasoning model, so no effort level was sent.": "The profile does not claim a reasoning model, so no effort level was sent.",
+  "The knowledge base has no reasoning control reference for this model, so no effort level was sent.": "The knowledge base has no reasoning control reference for this model, so no effort level was sent.",
+  "Reasoning effort levels": "Reasoning effort levels",
+  "Effort parameter validated": "Effort parameter validated",
+  "Effort parameter not validated": "Effort parameter not validated",
+  "Effort parameter check got no response": "Effort parameter check got no response",
+  "Reasoning not claimed — skipped": "Reasoning not claimed — skipped",
+  "No reasoning reference — skipped": "No reasoning reference — skipped",
+  "Effort level {1}": "Effort level {1}",
+  "A relay that forwards the effort parameter unchanged lets the model validate it; one that strips it hides which model answers.": "A relay that forwards the effort parameter unchanged lets the model validate it; one that strips it hides which model answers.",
+  "The served model accepts an effort level the claimed model refuses: ask the relay which model it serves.": "The served model accepts an effort level the claimed model refuses: ask the relay which model it serves.",
+  "A conformant relay forwards every effort level the claimed model supports.": "A conformant relay forwards every effort level the claimed model supports."
+ }
+}

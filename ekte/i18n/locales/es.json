@@ -924,6 +924,18 @@
   "model_identity.model_specific": [
    "Modelo concreto no verificado",
    "Las respuestas son coherentes con el proveedor ({vendor}), pero ninguna comprobación distingue {model} de sus otros modelos; el modelo concreto no se verificó."
+  ],
+  "reasoning_support.control": [
+   "Validación del parámetro de esfuerzo",
+   "Valor de esfuerzo no válido {value}: HTTP {status_code}."
+  ],
+  "reasoning_support.level.*": [
+   "Nivel de esfuerzo {level}",
+   "{level}: {outcome}"
+  ],
+  "reasoning_support.applicable": [
+   "Compatibilidad con el esfuerzo de razonamiento no aplicable",
+   "No se envió ningún nivel de esfuerzo; la comprobación no se puntúa."
   ]
  }
 }

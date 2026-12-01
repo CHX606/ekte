@@ -21,3 +21,15 @@ Temporary working document for the sequential agents implementing #339. **Delete
 
 ## Log (append below, newest last)
 
+
+### #340 Knowledge base: `reasoning_control` schema (branch `claude/reasoning-340-kb-schema`)
+
+- **Public names, all in `ekte/knowledge/schema.py`:** `ReasoningControl` (fields `efforts`, `default`, `visible`, `params`, `extra`, `source`, `verified`; method `effort_param(protocol) -> dotted path`, falls back to the default), `ModelProfile.reasoning_control: ReasoningControl | None`, `KNOWN_EFFORTS` (tuple, lowest → highest), `DEFAULT_EFFORT_PARAMS` (`{"openai": "reasoning_effort", "responses": "reasoning.effort", "anthropic": "output_config.effort"}`), `EffortProtocol` (`Literal["openai", "responses", "anthropic"]`). Import them from `ekte.knowledge.schema` (not re-exported from `ekte.knowledge`).
+- **Anthropic path:** `output_config.effort` (GA; values low/medium/high/xhigh/max). Taken from a cached Anthropic API reference, not a live fetch of the docs; the code comment says to confirm it against Anthropic's current API docs. Note there: some Anthropic models reject `thinking: {type: disabled}` / `budget_tokens`, so for those profiles `extra` should usually stay empty (adaptive thinking is the default).
+- **Validation is field-level** (`field_validator` with `info.data`), so pydantic locations are precise: `models[3].reasoning_control.default`, `...efforts`, `...extra`; the `reasoning: false` case reports `models[3].reasoning_control`. `extra` is rejected when it contains the effort path of *any* protocol (defaults merged with `params`).
+- **Snapshot:** `snapshot()` drops `reasoning_control` while it is `None` (`_OMIT_WHEN_NONE` in `ekte/knowledge/snapshot.py`; add later optional model fields there too). The gpt-4o-mini hash is pinned in `tests/test_reasoning_control.py` (re-pin if `openai.yaml`'s provider-level or gpt-4o-mini data changes in #347); another test compares every packaged snapshot with the legacy dump.
+- **Research prompt:** new "Reasoning control fields" section from `_RC_HELP` in `research.py` (separate table because `verified`/`source` collide with fingerprint/performance names); `_fields()` takes `help_texts=`.
+- **Importer:** effort names outside `KNOWN_EFFORTS` warn at `models[i].reasoning_control.efforts[j]`.
+- **No change needed:** report/evidence JSON schemas (the profile is an untyped dict, `generate_schemas.py --check` clean); the Knowledge page (`kb.html`/`kbview.js` list no profile fields, only context/max output/aliases). No packaged profile got a block.
+- **Docs:** `docs/dev/knowledge-base.md` ("Reasoning control"), `docs/guide/knowledge-base.md` + 7 translations (one paragraph), CHANGELOG under Unreleased/Added.
+- **Tests:** `tests/test_reasoning_control.py` (35). Full: `.venv/bin/python -m pytest -q -n auto -p no:cacheprovider` → 3497 passed, 18 skipped; `ruff check ekte tests` and `mypy ekte` clean; `scripts/check_translations.py` consistent.

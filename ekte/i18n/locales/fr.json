@@ -936,6 +936,18 @@
   "reasoning_support.applicable": [
    "Prise en charge de l'effort de raisonnement non applicable",
    "Aucun niveau d'effort envoyé ; le contrôle n'est pas noté."
+  ],
+  "reasoning_channel.presence": [
+   "Présence du raisonnement",
+   "Effort {level} : {outcome}."
+  ],
+  "reasoning_channel.shape": [
+   "Forme de la sortie de raisonnement",
+   "Texte de raisonnement attendu : {visible} ; résultat {outcome}."
+  ],
+  "reasoning_channel.applicable": [
+   "Canal de raisonnement non applicable",
+   "Aucune sonde de raisonnement envoyée ; le contrôle n'est pas noté."
   ]
  }
 }

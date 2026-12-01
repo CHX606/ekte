@@ -145,6 +145,7 @@
   "protocol_response.probe": "Reply with exactly: The quick brown fox",
   "protocol_request.probe": "Reply with the single word: ok",
   "reasoning_support.probe": "Request {{nonce}}. Reply with the single word: OK",
+  "reasoning.puzzle": "Puzzle {{tag}}. Find the smallest positive whole number that leaves a remainder of {{r1}} when divided by {{m1}}, a remainder of {{r2}} when divided by {{m2}}, and a remainder of {{r3}} when divided by {{m3}}. Work it out carefully and check your result against all three conditions. End with a final line of the form ANSWER: <number>",
   "protocol_request.system": [
    {
     "role": "system",

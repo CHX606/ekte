@@ -936,6 +936,18 @@
   "reasoning_support.applicable": [
    "Støtte for resonneringsinnsats gjelder ikke",
    "Ingen innsatsnivå ble sendt; kontrollen telles ikke."
+  ],
+  "reasoning_channel.presence": [
+   "Resonnering til stede",
+   "Innsats {level}: {outcome}."
+  ],
+  "reasoning_channel.shape": [
+   "Form på resonneringsutdata",
+   "Forventet resonneringstekst: {visible}; utfall {outcome}."
+  ],
+  "reasoning_channel.applicable": [
+   "Resonneringskanal ikke relevant",
+   "Ingen resonneringsprøve sendt; kontrollen telles ikke."
   ]
  }
 }

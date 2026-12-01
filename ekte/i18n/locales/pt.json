@@ -936,6 +936,18 @@
   "reasoning_support.applicable": [
    "Suporte ao esforço de raciocínio não aplicável",
    "Nenhum nível de esforço enviado; a verificação não é pontuada."
+  ],
+  "reasoning_channel.presence": [
+   "Presença de raciocínio",
+   "Esforço {level}: {outcome}."
+  ],
+  "reasoning_channel.shape": [
+   "Forma da saída de raciocínio",
+   "Texto de raciocínio esperado: {visible}; resultado {outcome}."
+  ],
+  "reasoning_channel.applicable": [
+   "Canal de raciocínio não aplicável",
+   "Nenhuma sonda de raciocínio enviada; a verificação não é pontuada."
   ]
  }
 }

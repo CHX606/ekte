@@ -201,6 +201,7 @@ un riferimento dello stesso modello sullo stesso protocollo) e `capability`
 | Identità del modello e impronta di declassamento | `model_identity` | Identità del modello | `standard` |
 | Valutazione di qualità / declassamento da parte di un LLM giudice | `quality_judge` | Identità del modello | `deep` (solo con `--judge`) |
 | Supporto dello sforzo di ragionamento | `reasoning_support` | Identità del modello | `standard` |
+| Canale di ragionamento | `reasoning_channel` | Identità del modello | `deep` |
 | Verifica delle capacità dichiarate | `capability` | Capacità dichiarate | `standard` |
 | Verifica della capacità multimodale (visione) | `vision` | Capacità dichiarate | `deep` |
 | Autenticità dello streaming | `streaming` | Autenticità dello streaming | `standard` |
@@ -714,6 +715,47 @@ conoscenza; se un fornitore aggiunge un livello a un modello, questo sembra
 accettato senza supporto finché il profilo non viene aggiornato. Un relay che
 rimuove il parametro rende ogni livello da respingere non verificabile invece
 che sospetto.
+
+### `reasoning_channel` — Canale di ragionamento
+
+**Come funziona.** Deep e full, e solo quando il profilo dichiara un modello di ragionamento con
+un blocco `reasoning_control` nella base di conoscenza; altrimenti non viene
+inviato né valutato nulla. Un piccolo rompicapo (il più piccolo numero con tre
+resti dati; i numeri cambiano a ogni esecuzione) viene inviato due volte con
+sforzo `high`, o il livello supportato più alto al di sotto, senza streaming e
+con spazio per 8192 token di output. Un campione mostra ragionamento quando
+l'utilizzo indica token di ragionamento, quando tornano testo o blocchi di
+ragionamento, o quando i token di output dichiarati sono almeno 1,5 volte la
+risposta visibile e almeno 20 in più. Presenza: entrambi i campioni con
+risposta e nessuno con ragionamento è HIGH, un sostituto senza ragionamento
+(`downgrade.reasoning-collapse`); un campione fallito la lascia non valutata.
+Forma, valutata solo se il ragionamento è presente: testo di ragionamento da un
+modello la cui voce nella base di conoscenza dice `visible: none` è HIGH;
+nessun testo dove dice `raw` o `summary` è un avviso basso. Testo grezzo
+rispetto a riassunto non è valutato; l'evidenza registra i caratteri di
+ragionamento rispetto ai token di ragionamento e se il rompicapo è stato
+risolto (non valutato). In modalità confronto il riferimento riceve gli stessi
+due campioni: un riferimento senza ragionamento lascia la presenza non
+valutata, e un riferimento che restituisce testo nello stesso canale trasforma
+il testo inatteso in una corrispondenza.
+
+| Controllo | Esito | Stato | Effetto |
+|---|---|---|---|
+| `reasoning_channel.presence` | Il modello di ragionamento dichiarato mostra un segnale di ragionamento con sforzo alto. | Superato | 100 pt |
+|  | Nessun segnale di ragionamento in nessuno dei due campioni con sforzo alto: viene servito un modello senza ragionamento. | Fallito · Alta | 0 pt |
+|  | Un campione è fallito, oppure anche il riferimento non mostra ragionamento; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
+| `reasoning_channel.shape` | Il testo di ragionamento viene restituito o trattenuto come fa l'API nativa del modello dichiarato. | Superato | 100 pt |
+|  | È stato restituito testo di ragionamento dove l'API nativa del modello dichiarato non ne restituisce: viene servito un altro modello. | Fallito · Alta | 0 pt |
+|  | Era atteso testo di ragionamento, ma manca: un relay o una traduzione di protocollo potrebbe rimuoverlo. | Avviso · Bassa | 70 pt |
+|  | Nessun ragionamento confermato, quindi la sua forma non è stata valutata; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
+| `reasoning_channel.applicable` | Il profilo non dichiara un modello di ragionamento, quindi non è stata inviata alcuna sonda di ragionamento. | Info | Non conteggiato |
+|  | La base di conoscenza non ha un riferimento di controllo del ragionamento per questo modello, quindi non è stata inviata alcuna sonda di ragionamento. | Info | Non conteggiato |
+
+**Avvertenze.** Il giudizio sulla forma dipende dal campo `visible` della base di conoscenza;
+un fornitore che inizia a restituire testo di ragionamento fa sembrare
+sostituito il modello dichiarato finché il profilo non viene aggiornato (un
+riferimento lo rileva). I relay che traducono tra protocolli possono eliminare
+campi di ragionamento; per questo il testo mancante è solo un avviso basso.
 
 ---
 

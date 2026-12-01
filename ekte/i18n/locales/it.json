@@ -936,6 +936,18 @@
   "reasoning_support.applicable": [
    "Supporto dello sforzo di ragionamento non applicabile",
    "Nessun livello di sforzo inviato; il controllo non è valutato."
+  ],
+  "reasoning_channel.presence": [
+   "Presenza del ragionamento",
+   "Sforzo {level}: {outcome}."
+  ],
+  "reasoning_channel.shape": [
+   "Forma dell'output di ragionamento",
+   "Testo di ragionamento atteso: {visible}; esito {outcome}."
+  ],
+  "reasoning_channel.applicable": [
+   "Canale di ragionamento non applicabile",
+   "Nessuna sonda di ragionamento inviata; il controllo non è valutato."
   ]
  }
 }

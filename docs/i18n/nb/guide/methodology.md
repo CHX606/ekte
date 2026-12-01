@@ -192,6 +192,7 @@ det teller ikke for sikkerheten.
 | Modellidentitet og fingeravtrykk for nedgradering | `model_identity` | Modellidentitet | `standard` |
 | Kvalitets-/nedgraderingsvurdering ved LLM-dommer | `quality_judge` | Modellidentitet | `deep` (bare med `--judge`) |
 | Støtte for resonneringsinnsats | `reasoning_support` | Modellidentitet | `standard` |
+| Resonneringskanal | `reasoning_channel` | Modellidentitet | `deep` |
 | Verifisering av påståtte egenskaper | `capability` | Påståtte egenskaper | `standard` |
 | Verifisering av multimodale (syn-)egenskaper | `vision` | Påståtte egenskaper | `deep` |
 | Ekte strømming | `streaming` | Ekte strømming | `standard` |
@@ -677,6 +678,46 @@ modellen.
 leverandør som legger et nivå til en modell, får det til å se godtatt uten
 støtte ut til profilen oppdateres. Et relé som fjerner parameteren, gjør hvert
 nivå som skal avslås, uverifiserbart i stedet for mistenkelig.
+
+### `reasoning_channel` — Resonneringskanal
+
+**Slik virker den.** Deep og full, og bare når profilen oppgir en resonneringsmodell med en
+`reasoning_control`-blokk i kunnskapsbasen; ellers sendes ingenting og
+ingenting telles. En liten gåte (det minste tallet med tre gitte rester; tallene
+endres for hver kjøring) sendes to ganger med innsatsen `high`, eller det
+høyeste støttede nivået under, uten strømming og med plass til 8192
+utdata-tokens. En prøve viser resonnering når bruken spesifiserer
+resonneringstokens, når resonneringstekst eller -blokker kommer tilbake, eller
+når de rapporterte utdata-tokenene er minst 1,5 ganger det synlige svaret og
+minst 20 flere. Tilstedeværelse: begge prøvene besvart og ingen viser
+resonnering er HIGH, en erstatning uten resonnering
+(`downgrade.reasoning-collapse`); en mislykket prøve gjør at den ikke vurderes.
+Form, vurdert bare når resonnering er til stede: resonneringstekst fra en
+modell der kunnskapsbasen sier `visible: none`, er HIGH; ingen tekst der den
+sier `raw` eller `summary`, er en lav advarsel. Råtekst mot sammendrag telles
+ikke; bevisene registrerer resonneringstegn mot resonneringstokens og om gåten
+ble løst (telles ikke). I sammenligningsmodus får referansen de samme to
+prøvene: en referanse uten resonnering gjør at tilstedeværelsen ikke vurderes,
+og en referanse som returnerer tekst i samme kanal, gjør uventet tekst om til
+samsvar.
+
+| Kontroll | Utfall | Status | Effekt |
+|---|---|---|---|
+| `reasoning_channel.presence` | Den oppgitte resonneringsmodellen viser et resonneringssignal ved høy innsats. | Bestått | 100 poeng |
+|  | Ikke noe resonneringssignal i noen av de to prøvene ved høy innsats: en modell uten resonnering leveres. | Ikke bestått · Høy | 0 poeng |
+|  | En prøve mislyktes, eller referansen viser heller ingen resonnering; telles ikke. | Uavklart · Lav | Telles ikke |
+| `reasoning_channel.shape` | Resonneringstekst returneres eller holdes tilbake slik den oppgitte modellens native API gjør. | Bestått | 100 poeng |
+|  | Resonneringstekst ble returnert der den oppgitte modellens native API ikke returnerer noen: en annen modell leveres. | Ikke bestått · Høy | 0 poeng |
+|  | Resonneringstekst var forventet, men mangler: et relé eller en protokolloversettelse kan fjerne den. | Advarsel · Lav | 70 poeng |
+|  | Ingen resonnering ble bekreftet, så formen ble ikke vurdert; telles ikke. | Uavklart · Lav | Telles ikke |
+| `reasoning_channel.applicable` | Profilen oppgir ikke en resonneringsmodell, så ingen resonneringsprøve ble sendt. | Info | Telles ikke |
+|  | Kunnskapsbasen har ingen referanse for resonneringskontroll for denne modellen, så ingen resonneringsprøve ble sendt. | Info | Telles ikke |
+
+**Forbehold.** Formvurderingen bygger på kunnskapsbasens felt `visible`; en leverandør som
+begynner å returnere resonneringstekst, får den oppgitte modellen til å se
+erstattet ut til profilen oppdateres (en referanse fanger det opp). Reléer som
+oversetter mellom protokoller, kan fjerne resonneringsfelt; derfor er manglende
+tekst bare en lav advarsel.
 
 ---
 

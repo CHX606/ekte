@@ -936,6 +936,18 @@
   "reasoning_support.applicable": [
    "Compatibilidad con el esfuerzo de razonamiento no aplicable",
    "No se envió ningún nivel de esfuerzo; la comprobación no se puntúa."
+  ],
+  "reasoning_channel.presence": [
+   "Presencia de razonamiento",
+   "Esfuerzo {level}: {outcome}."
+  ],
+  "reasoning_channel.shape": [
+   "Forma de la salida de razonamiento",
+   "Texto de razonamiento esperado: {visible}; resultado {outcome}."
+  ],
+  "reasoning_channel.applicable": [
+   "Canal de razonamiento no aplicable",
+   "No se envió ninguna sonda de razonamiento; la comprobación no puntúa."
   ]
  }
 }

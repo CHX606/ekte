@@ -1,0 +1,24 @@
+{
+ "strings": {
+  "Reasoning channel": "Reasoning channel",
+  "The claimed reasoning model shows a reasoning signal at high effort.": "The claimed reasoning model shows a reasoning signal at high effort.",
+  "No reasoning signal in either sample at high effort: a non-reasoning model is served.": "No reasoning signal in either sample at high effort: a non-reasoning model is served.",
+  "A sample failed, or the baseline shows no reasoning either; not counted.": "A sample failed, or the baseline shows no reasoning either; not counted.",
+  "Reasoning text is returned or withheld as the claimed model's native API does.": "Reasoning text is returned or withheld as the claimed model's native API does.",
+  "Reasoning text was returned where the claimed model's native API returns none: another model is served.": "Reasoning text was returned where the claimed model's native API returns none: another model is served.",
+  "Reasoning text was expected but missing: a relay or protocol translation may drop it.": "Reasoning text was expected but missing: a relay or protocol translation may drop it.",
+  "No reasoning was confirmed, so its shape was not judged; not counted.": "No reasoning was confirmed, so its shape was not judged; not counted.",
+  "The profile does not claim a reasoning model, so no reasoning probe was sent.": "The profile does not claim a reasoning model, so no reasoning probe was sent.",
+  "The knowledge base has no reasoning control reference for this model, so no reasoning probe was sent.": "The knowledge base has no reasoning control reference for this model, so no reasoning probe was sent.",
+  "Reasoning present": "Reasoning present",
+  "No reasoning at high effort": "No reasoning at high effort",
+  "Reasoning presence not assessed": "Reasoning presence not assessed",
+  "Reasoning output as expected": "Reasoning output as expected",
+  "Unexpected reasoning text": "Unexpected reasoning text",
+  "Reasoning text missing": "Reasoning text missing",
+  "Reasoning output not assessed": "Reasoning output not assessed",
+  "A claimed reasoning model that never reasons at high effort is a substitute: ask the relay which model it serves.": "A claimed reasoning model that never reasons at high effort is a substitute: ask the relay which model it serves.",
+  "The claimed model's native API returns no reasoning text: ask the relay which model it serves.": "The claimed model's native API returns no reasoning text: ask the relay which model it serves.",
+  "A relay that passes the reasoning output through lets you see what the model thought.": "A relay that passes the reasoning output through lets you see what the model thought."
+ }
+}

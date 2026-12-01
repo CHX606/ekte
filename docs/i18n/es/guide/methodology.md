@@ -197,6 +197,7 @@ también registran `baseline_compared`, pero no cuenta para la confianza.
 | Identidad del modelo y huella de degradación | `model_identity` | Identidad del modelo | `standard` |
 | Evaluación de calidad / degradación por un LLM juez | `quality_judge` | Identidad del modelo | `deep` (solo con `--judge`) |
 | Compatibilidad con el esfuerzo de razonamiento | `reasoning_support` | Identidad del modelo | `standard` |
+| Canal de razonamiento | `reasoning_channel` | Identidad del modelo | `deep` |
 | Verificación de capacidades declaradas | `capability` | Capacidades declaradas | `standard` |
 | Verificación de la capacidad multimodal (visión) | `vision` | Capacidades declaradas | `deep` |
 | Autenticidad del streaming | `streaming` | Autenticidad del streaming | `standard` |
@@ -709,6 +710,46 @@ un límite del modelo.
 conocimiento; si un proveedor añade un nivel a un modelo, parecerá aceptado sin
 soporte hasta que se actualice el perfil. Un relay que elimina el parámetro
 vuelve inverificable, y no sospechoso, cada nivel que debería rechazarse.
+
+### `reasoning_channel` — Canal de razonamiento
+
+**Cómo funciona.** Deep y full, y solo cuando el perfil declara un modelo de razonamiento con un
+bloque `reasoning_control` en la base de conocimiento; si no, no se envía nada
+ni se puntúa nada. Un pequeño acertijo (el menor número con tres restos dados;
+sus números cambian en cada ejecución) se envía dos veces con esfuerzo `high`,
+o el nivel admitido más alto por debajo, sin streaming y con espacio para 8192
+tokens de salida. Una muestra muestra razonamiento cuando el uso detalla tokens
+de razonamiento, cuando vuelven texto o bloques de razonamiento, o cuando los
+tokens de salida informados son al menos 1,5 veces la respuesta visible y al
+menos 20 más. Presencia: ambas muestras respondidas y ninguna con razonamiento
+es HIGH, un sustituto sin razonamiento (`downgrade.reasoning-collapse`); una
+muestra fallida la deja sin evaluar. Forma, evaluada solo si hay razonamiento:
+texto de razonamiento de un modelo cuya entrada en la base de conocimiento dice
+`visible: none` es HIGH; ningún texto donde dice `raw` o `summary` es una
+advertencia baja. Texto bruto frente a resumen no puntúa; la evidencia registra
+los caracteres de razonamiento frente a los tokens de razonamiento y si se
+resolvió el acertijo (no puntúa). En modo comparación la referencia recibe las
+mismas dos muestras: una referencia sin razonamiento deja la presencia sin
+evaluar, y una referencia que devuelve texto en el mismo canal convierte el
+texto inesperado en coincidencia.
+
+| Comprobación | Resultado | Estado | Efecto |
+|---|---|---|---|
+| `reasoning_channel.presence` | El modelo de razonamiento declarado muestra una señal de razonamiento con esfuerzo alto. | Correcto | 100 pts |
+|  | Ninguna señal de razonamiento en ninguna de las dos muestras con esfuerzo alto: se sirve un modelo sin razonamiento. | Fallo · Alta | 0 pts |
+|  | Una muestra falló, o la referencia tampoco muestra razonamiento; no se cuenta. | No concluyente · Baja | No computa |
+| `reasoning_channel.shape` | El texto de razonamiento se devuelve u omite como lo hace la API nativa del modelo declarado. | Correcto | 100 pts |
+|  | Se devolvió texto de razonamiento donde la API nativa del modelo declarado no devuelve ninguno: se sirve otro modelo. | Fallo · Alta | 0 pts |
+|  | Se esperaba texto de razonamiento pero falta: un relay o una traducción de protocolo puede eliminarlo. | Advertencia · Baja | 70 pts |
+|  | No se confirmó razonamiento, así que no se evaluó su forma; no se cuenta. | No concluyente · Baja | No computa |
+| `reasoning_channel.applicable` | El perfil no declara un modelo de razonamiento, así que no se envió ninguna sonda de razonamiento. | Info | No computa |
+|  | La base de conocimiento no tiene una referencia de control del razonamiento para este modelo, así que no se envió ninguna sonda de razonamiento. | Info | No computa |
+
+**Advertencias.** El veredicto de forma depende del campo `visible` de la base de conocimiento;
+un proveedor que empiece a devolver texto de razonamiento hace que el modelo
+declarado parezca sustituido hasta que se actualice el perfil (una referencia
+lo detecta). Los relays que traducen entre protocolos pueden eliminar campos de
+razonamiento; por eso la falta de texto es solo una advertencia baja.
 
 ---
 

@@ -637,6 +637,18 @@
   "reasoning_support.applicable": [
    "推理强度支持不适用",
    "未发送任何推理强度档位；该检测不计分。"
+  ],
+  "reasoning_channel.presence": [
+   "推理是否存在",
+   "推理强度 {level}：{outcome}。"
+  ],
+  "reasoning_channel.shape": [
+   "推理输出形式",
+   "预期推理文本：{visible}；结果 {outcome}。"
+  ],
+  "reasoning_channel.applicable": [
+   "推理通道不适用",
+   "未发送推理探测；该检查不计分。"
   ]
  }
 }

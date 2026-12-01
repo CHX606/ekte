@@ -203,6 +203,7 @@ für die Konfidenz.
 | Modellidentität & Herabstufungs-Fingerprinting | `model_identity` | Modellidentität | `standard` |
 | Qualitäts-/Herabstufungsbewertung durch ein LLM | `quality_judge` | Modellidentität | `deep` (nur mit `--judge`) |
 | Unterstützung des Reasoning-Aufwands | `reasoning_support` | Modellidentität | `standard` |
+| Reasoning-Kanal | `reasoning_channel` | Modellidentität | `deep` |
 | Prüfung der angegebenen Fähigkeiten | `capability` | Angegebene Fähigkeiten | `standard` |
 | Prüfung der multimodalen Fähigkeit (Vision) | `vision` | Angegebene Fähigkeiten | `deep` |
 | Echtheit des Streamings | `streaming` | Echtheit des Streamings | `standard` |
@@ -719,6 +720,47 @@ Wissensbasis; fügt ein Anbieter einem Modell eine Stufe hinzu, sieht sie bis
 zur Aktualisierung des Profils wie eine akzeptierte, nicht unterstützte Stufe
 aus. Ein Relay, das den Parameter entfernt, macht jede abzuweisende Stufe
 unüberprüfbar statt verdächtig.
+
+### `reasoning_channel` — Reasoning-Kanal
+
+**Vorgehen.** Deep und full, und nur wenn das Profil ein Reasoning-Modell mit einem
+`reasoning_control`-Block in der Wissensbasis angibt; sonst wird nichts gesendet
+und nichts gewertet. Ein kleines Rätsel (die kleinste Zahl mit drei gegebenen
+Divisionsresten; die Zahlen ändern sich mit jedem Lauf) wird zweimal mit dem
+Aufwand `high` gesendet, oder der höchsten unterstützten Stufe darunter, ohne
+Streaming und mit Platz für 8192 Ausgabe-Tokens. Eine Stichprobe zeigt
+Reasoning, wenn die Usage Reasoning-Tokens ausweist, wenn Reasoning-Text oder
+-Blöcke zurückkommen oder wenn die gemeldeten Ausgabe-Tokens mindestens das
+1,5-Fache der sichtbaren Antwort und mindestens 20 mehr betragen. Präsenz:
+Beide Stichproben beantwortet und keine zeigt Reasoning ist HIGH, ein Ersatz
+ohne Reasoning (`downgrade.reasoning-collapse`); eine fehlgeschlagene
+Stichprobe lässt sie unbeurteilt. Form, nur beurteilt, wenn Reasoning vorhanden
+ist: Reasoning-Text von einem Modell, dessen Wissensbasis-Eintrag
+`visible: none` sagt, ist HIGH; kein Text, wo er `raw` oder `summary` sagt, ist
+eine niedrige Warnung. Roh- gegen Zusammenfassungstext wird nicht gewertet; die
+Evidenz hält Reasoning-Zeichen gegen Reasoning-Tokens fest und ob das Rätsel
+gelöst wurde (nicht gewertet). Im Vergleichsmodus erhält die Baseline dieselben
+zwei Stichproben: Eine Baseline ohne Reasoning lässt die Präsenz unbeurteilt,
+und eine Baseline, die Text im selben Kanal liefert, macht aus unerwartetem
+Text eine Übereinstimmung.
+
+| Prüfung | Ergebnis | Status | Wirkung |
+|---|---|---|---|
+| `reasoning_channel.presence` | Das angegebene Reasoning-Modell zeigt bei hohem Aufwand ein Reasoning-Signal. | Bestanden | 100 Pkt. |
+|  | Kein Reasoning-Signal in beiden Stichproben bei hohem Aufwand: Ein Modell ohne Reasoning wird ausgeliefert. | Fehlgeschlagen · Hoch | 0 Pkt. |
+|  | Eine Stichprobe ist fehlgeschlagen, oder auch die Baseline zeigt kein Reasoning; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+| `reasoning_channel.shape` | Reasoning-Text wird so zurückgegeben oder zurückgehalten, wie es die native API des angegebenen Modells tut. | Bestanden | 100 Pkt. |
+|  | Reasoning-Text wurde zurückgegeben, wo die native API des angegebenen Modells keinen liefert: Ein anderes Modell wird ausgeliefert. | Fehlgeschlagen · Hoch | 0 Pkt. |
+|  | Reasoning-Text wurde erwartet, fehlt aber: Ein Relay oder eine Protokollübersetzung entfernt ihn möglicherweise. | Warnung · Niedrig | 70 Pkt. |
+|  | Es wurde kein Reasoning bestätigt, daher wurde seine Form nicht beurteilt; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+| `reasoning_channel.applicable` | Das Profil gibt kein Reasoning-Modell an, daher wurde keine Reasoning-Probe gesendet. | Info | Nicht gewertet |
+|  | Die Wissensbasis hat für dieses Modell keine Referenz zur Reasoning-Steuerung, daher wurde keine Reasoning-Probe gesendet. | Info | Nicht gewertet |
+
+**Einschränkungen.** Das Formurteil hängt vom Feld `visible` der Wissensbasis ab; beginnt ein
+Anbieter, Reasoning-Text zu liefern, sieht das angegebene Modell bis zur
+Aktualisierung des Profils ersetzt aus (eine Baseline fängt das ab). Relays,
+die zwischen Protokollen übersetzen, können Reasoning-Felder verwerfen; deshalb
+ist fehlender Text nur eine niedrige Warnung.
 
 ---
 

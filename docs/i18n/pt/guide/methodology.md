@@ -197,6 +197,7 @@ do núcleo, `integrity`, `protocol_request` e `performance` também registam
 | Identidade do modelo e impressão digital de degradação | `model_identity` | Identidade do modelo | `standard` |
 | Avaliação de qualidade / degradação por um LLM juiz | `quality_judge` | Identidade do modelo | `deep` (só com `--judge`) |
 | Suporte ao esforço de raciocínio | `reasoning_support` | Identidade do modelo | `standard` |
+| Canal de raciocínio | `reasoning_channel` | Identidade do modelo | `deep` |
 | Verificação das capacidades declaradas | `capability` | Capacidades declaradas | `standard` |
 | Verificação da capacidade multimodal (visão) | `vision` | Capacidades declaradas | `deep` |
 | Autenticidade do streaming | `streaming` | Autenticidade do streaming | `standard` |
@@ -701,6 +702,46 @@ modelo.
 conhecimento; um fornecedor que acrescenta um nível a um modelo fá-lo parecer
 aceite sem suporte até o perfil ser atualizado. Um relay que remove o
 parâmetro torna cada nível a recusar inverificável em vez de suspeito.
+
+### `reasoning_channel` — Canal de raciocínio
+
+**Como funciona.** Deep e full, e só quando o perfil declara um modelo de raciocínio com um
+bloco `reasoning_control` na base de conhecimento; caso contrário nada é
+enviado nem pontuado. Um pequeno enigma (o menor número com três restos dados;
+os números mudam a cada execução) é enviado duas vezes com esforço `high`, ou o
+nível suportado mais alto abaixo dele, sem streaming e com espaço para 8192
+tokens de saída. Uma amostra mostra raciocínio quando o uso discrimina tokens de
+raciocínio, quando voltam texto ou blocos de raciocínio, ou quando os tokens de
+saída reportados são pelo menos 1,5 vezes a resposta visível e pelo menos 20 a
+mais. Presença: ambas as amostras respondidas e nenhuma com raciocínio é HIGH,
+um substituto sem raciocínio (`downgrade.reasoning-collapse`); uma amostra
+falhada deixa-a por avaliar. Forma, avaliada só quando há raciocínio: texto de
+raciocínio de um modelo cuja entrada na base de conhecimento diz
+`visible: none` é HIGH; nenhum texto onde diz `raw` ou `summary` é um aviso
+baixo. Texto bruto contra resumo não é pontuado; a evidência regista os
+caracteres de raciocínio face aos tokens de raciocínio e se o enigma foi
+resolvido (não pontuado). Em modo de comparação a referência recebe as mesmas
+duas amostras: uma referência sem raciocínio deixa a presença por avaliar, e
+uma referência que devolve texto no mesmo canal transforma o texto inesperado
+em correspondência.
+
+| Verificação | Resultado | Estado | Efeito |
+|---|---|---|---|
+| `reasoning_channel.presence` | O modelo de raciocínio declarado mostra um sinal de raciocínio com esforço alto. | Aprovado | 100 pts |
+|  | Nenhum sinal de raciocínio em nenhuma das duas amostras com esforço alto: um modelo sem raciocínio é servido. | Falha · Alta | 0 pts |
+|  | Uma amostra falhou, ou a referência também não mostra raciocínio; não contabilizado. | Inconclusivo · Baixa | Não contabilizado |
+| `reasoning_channel.shape` | O texto de raciocínio é devolvido ou omitido como faz a API nativa do modelo declarado. | Aprovado | 100 pts |
+|  | Foi devolvido texto de raciocínio onde a API nativa do modelo declarado não devolve nenhum: outro modelo é servido. | Falha · Alta | 0 pts |
+|  | Era esperado texto de raciocínio, mas falta: um relay ou uma tradução de protocolo pode removê-lo. | Aviso · Baixa | 70 pts |
+|  | Nenhum raciocínio foi confirmado, por isso a sua forma não foi avaliada; não contabilizado. | Inconclusivo · Baixa | Não contabilizado |
+| `reasoning_channel.applicable` | O perfil não declara um modelo de raciocínio, por isso nenhuma sonda de raciocínio foi enviada. | Info | Não contabilizado |
+|  | A base de conhecimento não tem referência de controlo do raciocínio para este modelo, por isso nenhuma sonda de raciocínio foi enviada. | Info | Não contabilizado |
+
+**Ressalvas.** O veredicto de forma depende do campo `visible` da base de conhecimento; um
+fornecedor que comece a devolver texto de raciocínio faz o modelo declarado
+parecer substituído até o perfil ser atualizado (uma referência deteta isso).
+Relays que traduzem entre protocolos podem remover campos de raciocínio; por
+isso a falta de texto é só um aviso baixo.
 
 ---
 

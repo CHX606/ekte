@@ -199,6 +199,7 @@ confiance.
 | Identité du modèle et empreinte de déclassement | `model_identity` | Identité du modèle | `standard` |
 | Évaluation de qualité / déclassement par un LLM juge | `quality_judge` | Identité du modèle | `deep` (uniquement avec `--judge`) |
 | Prise en charge de l'effort de raisonnement | `reasoning_support` | Identité du modèle | `standard` |
+| Canal de raisonnement | `reasoning_channel` | Identité du modèle | `deep` |
 | Vérification des capacités annoncées | `capability` | Capacités annoncées | `standard` |
 | Vérification de la capacité multimodale (vision) | `vision` | Capacités annoncées | `deep` |
 | Authenticité du streaming | `streaming` | Authenticité du streaming | `standard` |
@@ -718,6 +719,48 @@ base de connaissances ; un fournisseur qui ajoute un niveau à un modèle le fai
 paraître accepté sans prise en charge jusqu'à la mise à jour du profil. Un
 relais qui supprime le paramètre rend chaque niveau à refuser invérifiable
 plutôt que suspect.
+
+### `reasoning_channel` — Canal de raisonnement
+
+**Fonctionnement.** Deep et full, et seulement quand le profil annonce un modèle de raisonnement
+avec un bloc `reasoning_control` dans la base de connaissances ; sinon rien
+n'est envoyé ni noté. Une petite énigme (le plus petit nombre ayant trois
+restes donnés ; ses nombres changent à chaque exécution) est envoyée deux fois
+avec l'effort `high`, ou le niveau pris en charge le plus élevé en dessous, sans
+streaming et avec de la place pour 8192 jetons de sortie. Un échantillon montre
+du raisonnement quand l'usage détaille des jetons de raisonnement, quand du
+texte ou des blocs de raisonnement reviennent, ou quand les jetons de sortie
+déclarés valent au moins 1,5 fois la réponse visible et au moins 20 de plus.
+Présence : deux échantillons répondus sans aucun raisonnement donnent HIGH, un
+substitut sans raisonnement (`downgrade.reasoning-collapse`) ; un échantillon
+en échec la laisse non évaluée. Forme, évaluée seulement si le raisonnement est
+présent : du texte de raisonnement d'un modèle dont l'entrée de la base de
+connaissances indique `visible: none` donne HIGH ; aucun texte là où elle
+indique `raw` ou `summary` est un avertissement faible. Texte brut contre
+résumé n'est pas noté ; les preuves consignent les caractères de raisonnement
+face aux jetons de raisonnement et si l'énigme a été résolue (non noté). En mode
+comparaison, la référence reçoit les deux mêmes échantillons : une référence
+sans raisonnement laisse la présence non évaluée, et une référence qui renvoie
+du texte dans le même canal fait du texte inattendu une correspondance.
+
+| Contrôle | Résultat | Statut | Effet |
+|---|---|---|---|
+| `reasoning_channel.presence` | Le modèle de raisonnement annoncé montre un signal de raisonnement à effort élevé. | Réussi | 100 pts |
+|  | Aucun signal de raisonnement dans les deux échantillons à effort élevé : un modèle sans raisonnement est servi. | Échec · Élevée | 0 pts |
+|  | Un échantillon a échoué, ou la référence ne montre pas de raisonnement non plus ; non comptabilisé. | Non concluant · Faible | Non compté |
+| `reasoning_channel.shape` | Le texte de raisonnement est renvoyé ou retenu comme le fait l'API native du modèle annoncé. | Réussi | 100 pts |
+|  | Du texte de raisonnement a été renvoyé alors que l'API native du modèle annoncé n'en renvoie pas : un autre modèle est servi. | Échec · Élevée | 0 pts |
+|  | Du texte de raisonnement était attendu mais manque : un relais ou une traduction de protocole peut le supprimer. | Avertissement · Faible | 70 pts |
+|  | Aucun raisonnement n'a été confirmé, sa forme n'a donc pas été évaluée ; non comptabilisé. | Non concluant · Faible | Non compté |
+| `reasoning_channel.applicable` | Le profil n'annonce pas de modèle de raisonnement, aucune sonde de raisonnement n'a donc été envoyée. | Info | Non compté |
+|  | La base de connaissances n'a pas de référence de contrôle du raisonnement pour ce modèle, aucune sonde de raisonnement n'a donc été envoyée. | Info | Non compté |
+
+**Mises en garde.** Le verdict de forme dépend du champ `visible` de la base de connaissances ; un
+fournisseur qui se met à renvoyer du texte de raisonnement fait paraître le
+modèle annoncé substitué jusqu'à la mise à jour du profil (une référence le
+détecte). Les relais qui traduisent entre protocoles peuvent supprimer des
+champs de raisonnement ; c'est pourquoi un texte manquant n'est qu'un
+avertissement faible.
 
 ---
 

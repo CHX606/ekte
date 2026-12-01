@@ -57,6 +57,20 @@ ekte has three eras:
   low warning. Without a reasoning claim or reference nothing is sent and
   nothing is scored, so existing scores are unchanged. Documented in the
   methodology in every language.
+- **Detector `reasoning_channel`: does a claimed reasoning model reason, and
+  does its reasoning come back as the native API returns it?**
+  ([#344](https://github.com/mn567250/ekte/issues/344), part of
+  [#339](https://github.com/mn567250/ekte/issues/339)). In the `deep` suite and
+  up (Model identity), for a reasoning model whose knowledge-base profile has a
+  `reasoning_control` block: a small puzzle whose numbers change with every run
+  is sent twice at high effort. No reasoning signal in either sample (no
+  reasoning tokens, no reasoning text, no output tokens far above the visible
+  answer) is HIGH, a non-reasoning substitute; reasoning text from a model
+  whose native API returns none is HIGH; expected text that is missing is a low
+  warning. A failed sample is never scored as a collapse, and in compare mode
+  the baseline's samples keep a stale reference from raising either HIGH.
+  Without a reasoning claim or reference nothing is sent and nothing is scored.
+  Documented in the methodology in every language.
 - **A Jobs page for everything that is running** ([#327](https://github.com/mn567250/ekte/issues/327)).
   `/jobs` lists every running and queued audit and monitor run in one list,
   running ones first, each with an Audit or Monitor badge, its progress,

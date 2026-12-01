@@ -190,6 +190,7 @@ rejected). `context_window` never asks the baseline. Outside the core,
 | Model identity & downgrade fingerprinting | `model_identity` | Model identity | `standard` |
 | LLM-judged quality / downgrade assessment | `quality_judge` | Model identity | `deep` (only with `--judge`) |
 | Reasoning effort support | `reasoning_support` | Model identity | `standard` |
+| Reasoning channel | `reasoning_channel` | Model identity | `deep` |
 | Capability-claim verification | `capability` | Capability claims | `standard` |
 | Multimodal (vision) capability verification | `vision` | Capability claims | `deep` |
 | Streaming authenticity | `streaming` | Streaming authenticity | `standard` |
@@ -668,6 +669,45 @@ the model.
 a vendor that adds a level to a model makes it look accepted-unsupported until
 the profile is updated. A relay that strips the parameter makes every refused
 level unverifiable rather than suspicious.
+
+### `reasoning_channel` — Reasoning channel
+
+**How it works.** Deep and full, and only when the profile claims a reasoning model with a
+`reasoning_control` block in the knowledge base; otherwise nothing is sent and
+nothing is scored. A small puzzle (the smallest number with three given
+remainders; its numbers change with every run) is sent twice at `high` effort,
+or the highest supported level below it, without streaming and with room for
+8192 output tokens. A sample shows reasoning when usage itemizes reasoning
+tokens, when reasoning text or blocks come back, or when the reported output
+tokens are at least 1.5 times the visible answer and at least 20 more.
+Presence: both samples answered and neither shows reasoning is HIGH, a
+non-reasoning substitute (`downgrade.reasoning-collapse`); a failed sample
+leaves it not assessed. Shape, judged only when reasoning is present: reasoning
+text from a model whose knowledge-base entry says `visible: none` is HIGH; no
+text where it says `raw` or `summary` is a low warning. Raw against summary
+text is not scored; the evidence records reasoning characters against
+reasoning tokens and whether the puzzle was solved (not scored). In compare
+mode the baseline gets the same two samples: a baseline without reasoning
+makes presence not assessed, and a baseline returning text in the same channel
+turns unexpected text into a match.
+
+| Check | Outcome | Status | Effect |
+|---|---|---|---|
+| `reasoning_channel.presence` | The claimed reasoning model shows a reasoning signal at high effort. | Pass | 100 pts |
+|  | No reasoning signal in either sample at high effort: a non-reasoning model is served. | Fail · High | 0 pts |
+|  | A sample failed, or the baseline shows no reasoning either; not counted. | Inconclusive · Low | Not counted |
+| `reasoning_channel.shape` | Reasoning text is returned or withheld as the claimed model's native API does. | Pass | 100 pts |
+|  | Reasoning text was returned where the claimed model's native API returns none: another model is served. | Fail · High | 0 pts |
+|  | Reasoning text was expected but missing: a relay or protocol translation may drop it. | Warning · Low | 70 pts |
+|  | No reasoning was confirmed, so its shape was not judged; not counted. | Inconclusive · Low | Not counted |
+| `reasoning_channel.applicable` | The profile does not claim a reasoning model, so no reasoning probe was sent. | Info | Not counted |
+|  | The knowledge base has no reasoning control reference for this model, so no reasoning probe was sent. | Info | Not counted |
+
+**Caveats.** The shape verdict relies on the knowledge base's `visible` field; a vendor
+that starts returning reasoning text makes the claimed model look substituted
+until the profile is updated (a baseline catches this). Relays that translate
+between protocols may drop reasoning fields, which is why missing text is only
+a low warning.
 
 ---
 

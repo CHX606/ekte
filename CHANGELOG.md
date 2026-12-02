@@ -22,6 +22,10 @@ ekte has three eras:
 
 ### Added
 
+- Added Cohere's English and Multilingual Embed v3 profiles and their Amazon
+  Bedrock aliases. Embedding audits can now compare their returned vectors
+  with the published 1,024 dimensions. Both models accept 512 input tokens.
+
 - **A Jobs page for everything that is running** ([#327](https://github.com/mn567250/ekte/issues/327)).
   `/jobs` lists every running and queued audit and monitor run in one list,
   running ones first, each with an Audit or Monitor badge, its progress,

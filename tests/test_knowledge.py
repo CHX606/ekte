@@ -36,6 +36,18 @@ def test_c_yaml_loader_matches_pure_python_for_packaged_profiles():
         assert yaml.load(text, Loader=yaml.CSafeLoader) == yaml.load(text, Loader=yaml.SafeLoader), entry.name
 
 
+def test_cohere_embed_v3_resolves_cohere_and_bedrock_ids():
+    kb = load_knowledge_base()
+    for name in ("english", "multilingual"):
+        canonical = f"embed-{name}-v3.0"
+        for model_id in (canonical, f"cohere.embed-{name}-v3"):
+            profile = kb.resolve(model_id)
+            assert profile is not None
+            assert profile.model.id == canonical
+            assert profile.model.embedding_dimensions == 1024
+            assert profile.model.context_window_tokens == 512
+
+
 def test_cached_knowledge_base_is_a_private_copy():
     first = load_knowledge_base()
     first.providers["openai"].models.clear()

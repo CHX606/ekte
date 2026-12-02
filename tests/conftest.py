@@ -50,11 +50,20 @@ def virtual_clock(monkeypatch) -> None:
 
 
 @pytest.fixture
-def reasoning_server(virtual_clock) -> MockServer:
+def reasoning_protocol() -> str:
+    """Wire protocol of ``reasoning_server`` / ``reasoning_audit_context``:
+    "openai" (Chat Completions). Parametrize it for the others, e.g.
+    ``@pytest.mark.parametrize("reasoning_protocol", ["anthropic", "responses"])``."""
+    return "openai"
+
+
+@pytest.fixture
+def reasoning_server(virtual_clock, reasoning_protocol: str) -> MockServer:
     """An honest relay serving a reasoning model as ``reasoning_control()``
-    describes it (low/medium/high, default medium, no visible text), on the
-    virtual clock; mutate its reasoning knobs in the test."""
-    return MockServer.for_reasoning(reasoning_control())
+    describes it (low/medium/high, default medium, no visible text) on
+    ``reasoning_protocol``, on the virtual clock; mutate its reasoning knobs in
+    the test."""
+    return MockServer.for_reasoning(reasoning_control(), protocol=reasoning_protocol)
 
 
 @pytest.fixture
@@ -62,8 +71,10 @@ async def reasoning_audit_context(
     reasoning_server: MockServer, knowledge_base
 ) -> Iterator[AuditContext]:
     """An AuditContext against ``reasoning_server`` whose profile is
-    ``reasoning_profile()``, with the client fitted as the runner fits it.
-    Replace ``ctx.profile`` (and the server's knobs) for another profile."""
+    ``reasoning_profile()``, with the client of ``reasoning_protocol`` fitted as
+    the runner fits it. Replace ``ctx.profile`` (and the server's knobs) for
+    another profile."""
+    from ekte.clients import make_client
     from ekte.runner import _fit_client
 
     target = TargetConfig(
@@ -72,9 +83,10 @@ async def reasoning_audit_context(
         base_url=BASE_URL,
         api_key="sk-test-secret-key-do-not-leak",
         model=REASONING_MODEL,
+        api="auto" if reasoning_server.protocol == "openai" else reasoning_server.protocol,
     )
     profile = reasoning_profile()
-    async with OpenAICompatibleClient(target, transport=reasoning_server.transport) as c:
+    async with make_client(target, transport=reasoning_server.transport) as c:
         _fit_client(c, profile)
         yield AuditContext(
             target=target,

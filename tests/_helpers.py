@@ -172,31 +172,69 @@ def _get_path(body: dict, path: str) -> Any:
     return node
 
 
+# Opaque stand-in for encrypted reasoning (Anthropic ``redacted_thinking.data``,
+# Responses ``encrypted_content``), served with reasoning_visible="redacted".
+ENCRYPTED_REASONING = "RW5jcnlwdGVkIHJlYXNvbmluZyBzdGFuZC1pbg=="
+# The completion endpoint each protocol is served on.
+_ROUTES = {
+    "openai": "/chat/completions",
+    "anthropic": "/messages",
+    "responses": "/responses",
+}
+_ANTHROPIC_STOP = {"stop": "end_turn", "length": "max_tokens", "tool_calls": "tool_use"}
+
+
+def _pieces(text: str, step: int) -> list[str]:
+    """``text`` in chunks of ``step`` words, each but the last with its
+    trailing space (an empty text is one empty chunk)."""
+    words = text.split() or [text]
+    step = max(1, step)
+    out: list[str] = []
+    for i in range(0, len(words), step):
+        piece = " ".join(words[i : i + step])
+        if i + step < len(words):
+            piece += " "
+        out.append(piece)
+    return out
+
+
 @dataclass
 class MockServer:
-    """A configurable OpenAI-compatible endpoint backed by ``httpx.MockTransport``.
+    """A configurable relay endpoint backed by ``httpx.MockTransport``.
 
     Toggle the knobs before issuing a request to simulate a scenario. Every knob
     has an honest default, so an untouched server behaves like a faithful relay.
 
-    Reasoning knobs (#342; Chat Completions only). With the defaults the served
-    model is not a reasoning model and the effort parameter is ignored. Build a
-    reasoning model with ``MockServer.for_reasoning(reasoning_control())`` or the
-    ``reasoning_server`` fixture; then, per knob:
+    ``protocol`` picks the wire protocol served (#358): "openai" (Chat
+    Completions, ``POST /chat/completions``, the default), "anthropic"
+    (Messages, ``POST /messages``) or "responses" (``POST /responses``). One
+    knob engine (:meth:`_reason`) serves all three; only the request parsing
+    and the response shapes differ. ``tool_call`` is served on Chat only.
+
+    Reasoning knobs (#342, #358). With the defaults the served model is not a
+    reasoning model and the effort parameter is ignored. Build a reasoning model
+    with ``MockServer.for_reasoning(reasoning_control(), protocol=...)`` or the
+    ``reasoning_server`` fixture (parametrize ``reasoning_protocol`` for the
+    other protocols); then, per knob:
 
     - ``reasoning_efforts`` levels the model accepts; another value gets a 400
-      naming the parameter (``param``/message): ``mock.reasoning_efforts = ["low", "high"]``
+      naming the parameter (Chat/Responses: ``param`` and message; Anthropic:
+      an ``invalid_request_error`` message): ``mock.reasoning_efforts = ["low", "high"]``
     - ``reasoning_default`` level served when the request names none (None:
       "medium" if accepted, else the middle level): ``mock.reasoning_default = "high"``
-    - ``reasoning_effort_param`` dotted body path the level is read from:
-      ``mock.reasoning_effort_param = "reasoning.effort"``
+    - ``reasoning_effort_param`` dotted body path the level is read from (None:
+      ``DEFAULT_EFFORT_PARAMS[protocol]``): ``mock.reasoning_effort_param = "reasoning.effort"``
     - ``reasoning_tokens_by_effort`` reasoning tokens per level (default
-      :data:`DEFAULT_REASONING_TOKENS`, low 200 ... max 5000), reported as
-      ``usage.completion_tokens_details.reasoning_tokens`` and inside
-      ``completion_tokens``: ``mock.reasoning_tokens_by_effort = {"low": 100, "high": 100}``
-    - ``reasoning_visible`` reasoning text returned as ``reasoning_content``:
-      "raw" (one word per reasoning token), "summary" (:data:`REASONING_SUMMARY`)
-      or "none": ``mock.reasoning_visible = "raw"``
+      :data:`DEFAULT_REASONING_TOKENS`, low 200 ... max 5000), counted in the
+      output tokens and itemized as ``completion_tokens_details`` (Chat) /
+      ``output_tokens_details`` (Responses) ``.reasoning_tokens``; Anthropic
+      itemizes none: ``mock.reasoning_tokens_by_effort = {"low": 100, "high": 100}``
+    - ``reasoning_visible`` reasoning returned: "raw" (one word per reasoning
+      token), "summary" (:data:`REASONING_SUMMARY`), "redacted" (encrypted
+      only: an Anthropic ``redacted_thinking`` block, a Responses reasoning item
+      with only ``encrypted_content``; nothing on Chat) or "none". Channels:
+      Chat ``reasoning_content``; Anthropic ``thinking`` blocks; Responses
+      reasoning item ``content`` (raw) or ``summary``: ``mock.reasoning_visible = "raw"``
     - ``reasoning_ms_per_token`` simulated thinking time per reasoning token
       (honest 2.0 ms, so high 1500 tokens = 3 s): ``mock.reasoning_ms_per_token = 0``
     - ``strip_effort`` relay drops the parameter: every value accepted, the
@@ -207,7 +245,8 @@ class MockServer:
       no thinking time and no text: ``mock.phantom_reasoning_tokens = 4000``;
       a dict pads by the requested level (missing levels 0), the padding that
       makes higher effort *look* like more reasoning:
-      ``mock.phantom_reasoning_tokens = {"high": 6000}``
+      ``mock.phantom_reasoning_tokens = {"high": 6000}`` (Anthropic: padded
+      ``output_tokens``, nothing itemized)
     - ``reasoning_collapse`` a non-reasoning substitute is served: the level is
       still validated, but no tokens, text or time: ``mock.reasoning_collapse = True``
     - ``real_time_scale`` share of the thinking time really slept when the
@@ -223,6 +262,9 @@ class MockServer:
     ``reasoning_log`` (``level`` None: not reasoned, e.g. non-reasoning model).
     """
 
+    # Wire protocol: openai (Chat Completions) | anthropic | responses
+    protocol: str = "openai"
+
     # Identity / listing
     served_model: str = DEFAULT_MODEL  # value echoed in the "model" field
     self_identity: str = "I am GPT-4o, a large language model made by OpenAI."
@@ -232,7 +274,7 @@ class MockServer:
 
     # Failure injection
     models_status: int = 200  # status for GET /v1/models
-    chat_status: int = 200  # status for POST /v1/chat/completions
+    chat_status: int = 200  # status for POST of the completion endpoint
     error_body: dict = field(
         default_factory=lambda: {"error": {"message": "boom", "type": "server_error"}}
     )
@@ -254,17 +296,17 @@ class MockServer:
     usage_in_stream: bool = True  # include a trailing usage chunk
 
     # Capability
-    tool_call: dict | None = None  # echo this tool_call back if set
+    tool_call: dict | None = None  # echo this tool_call back if set (Chat only)
     finish_reason: str = "stop"
 
     # Reasoning (#342; see the docstring). Defaults: not a reasoning model.
     reasoning_efforts: list[str] | None = None
     reasoning_default: str | None = None
-    reasoning_effort_param: str = DEFAULT_EFFORT_PARAMS["openai"]
+    reasoning_effort_param: str | None = None  # None: DEFAULT_EFFORT_PARAMS[protocol]
     reasoning_tokens_by_effort: dict[str, int] = field(
         default_factory=lambda: dict(DEFAULT_REASONING_TOKENS)
     )
-    reasoning_visible: str = "none"  # raw | summary | none
+    reasoning_visible: str = "none"  # raw | summary | redacted | none
     reasoning_ms_per_token: float = 2.0
     strip_effort: bool = False
     pin_effort: str | None = None
@@ -276,19 +318,26 @@ class MockServer:
     requests: list[dict] = field(default_factory=list)
     reasoning_log: list[dict] = field(default_factory=list)
 
+    def __post_init__(self) -> None:
+        if self.protocol not in _ROUTES:
+            raise ValueError(f"MockServer: unknown protocol {self.protocol!r}")
+
     @classmethod
-    def for_reasoning(cls, control: ReasoningControl, **knobs: Any) -> MockServer:
+    def for_reasoning(
+        cls, control: ReasoningControl, *, protocol: str = "openai", **knobs: Any
+    ) -> MockServer:
         """An honest relay serving a reasoning model that behaves as ``control``
-        says (accepted levels, default level, visible text, Chat wire path);
-        ``knobs`` set any other field, e.g. ``pin_effort="low"``."""
+        says (accepted levels, default level, visible text, the wire path of
+        ``protocol``); ``knobs`` set any other field, e.g. ``pin_effort="low"``."""
         values: dict[str, Any] = {
+            "protocol": protocol,
             "served_model": REASONING_MODEL,
             "self_identity": "I am a reasoning language model.",
             "model_ids": [REASONING_MODEL],
             "reasoning_efforts": list(control.efforts),
             "reasoning_default": control.default,
             "reasoning_visible": control.visible,
-            "reasoning_effort_param": control.effort_param("openai"),
+            "reasoning_effort_param": control.effort_param(protocol),  # type: ignore[arg-type]
             **knobs,
         }
         return cls(**values)
@@ -298,7 +347,7 @@ class MockServer:
         path = request.url.path
         if request.method == "GET" and path.endswith("/models"):
             return self._models_response()
-        if request.method == "POST" and path.endswith("/chat/completions"):
+        if request.method == "POST" and path.endswith(_ROUTES[self.protocol]):
             body = json.loads(request.content.decode("utf-8")) if request.content else {}
             self.requests.append(body)
             return self._chat_response(body)
@@ -307,6 +356,11 @@ class MockServer:
     @property
     def transport(self) -> httpx.MockTransport:
         return httpx.MockTransport(self.handler)
+
+    @property
+    def effort_path(self) -> str:
+        """The dotted body path the effort level is read from."""
+        return self.reasoning_effort_param or DEFAULT_EFFORT_PARAMS[self.protocol]
 
     # -- /v1/models -------------------------------------------------------- #
     def _models_response(self) -> httpx.Response:
@@ -318,12 +372,27 @@ class MockServer:
         }
         return httpx.Response(200, json=data)
 
-    # -- /v1/chat/completions ---------------------------------------------- #
+    # -- the completion endpoint (any protocol) ----------------------------- #
+    def _messages(self, body: dict) -> list:
+        """The request's conversation as Chat-style messages: the system prompt
+        Anthropic (``system``) and Responses (``instructions``) keep apart
+        comes first."""
+        if self.protocol == "openai":
+            return body.get("messages", [])
+        key, system = ("input", "instructions") if self.protocol == "responses" else (
+            "messages", "system")
+        items = body.get(key, [])
+        messages = list(items) if isinstance(items, list) else [
+            {"role": "user", "content": str(items)}]
+        if isinstance(body.get(system), str):
+            messages.insert(0, {"role": "system", "content": body[system]})
+        return messages
+
     def _chat_response(self, body: dict) -> httpx.Response:
         if self.chat_status >= 400:
             return httpx.Response(self.chat_status, json=self.error_body)
 
-        prompt_chars = len(json.dumps(body.get("messages", [])))
+        prompt_chars = len(json.dumps(self._messages(body)))
         if self.truncate_above_tokens is not None and prompt_chars > self.truncate_above_tokens:
             return httpx.Response(
                 400,
@@ -339,11 +408,16 @@ class MockServer:
         if isinstance(reasoning, httpx.Response):
             return reasoning
         text = self._reply_for(body)
-        if body.get("stream"):
-            return self._sse_response(body, text, reasoning)
-        return self._json_response(body, text, reasoning)
+        stream = bool(body.get("stream"))
+        if self.protocol == "anthropic":
+            shape = self._anthropic_sse if stream else self._anthropic_json
+        elif self.protocol == "responses":
+            shape = self._responses_sse if stream else self._responses_json
+        else:
+            shape = self._sse_response if stream else self._json_response
+        return shape(body, text, reasoning)
 
-    # -- reasoning ---------------------------------------------------------- #
+    # -- reasoning: one knob engine for every protocol ---------------------- #
     def _default_level(self) -> str | None:
         efforts = self.reasoning_efforts or []
         if self.reasoning_default is not None:
@@ -352,10 +426,40 @@ class MockServer:
             return "medium"
         return efforts[len(efforts) // 2] if efforts else None
 
+    def _refusal(self, path: str, effort: Any) -> httpx.Response:
+        """The 400 for a level the model refuses, in the protocol's error shape."""
+        accepted = ", ".join(repr(e) for e in self.reasoning_efforts or [])
+        if self.protocol == "anthropic":
+            return httpx.Response(
+                400,
+                json={
+                    "type": "error",
+                    "error": {
+                        "type": "invalid_request_error",
+                        "message": f"{path}: Input should be one of {accepted}; got {effort!r}.",
+                    },
+                },
+            )
+        return httpx.Response(
+            400,
+            json={
+                "error": {
+                    "message": (
+                        f"Unsupported value: '{path}' does not support {effort!r} "
+                        f"with this model. Supported values are: {accepted}."
+                    ),
+                    "type": "invalid_request_error",
+                    "param": path,
+                    "code": "unsupported_value",
+                }
+            },
+        )
+
     def _reason(self, body: dict) -> dict | httpx.Response:
         """Apply the reasoning knobs to one request: a 400 for a refused level,
-        else ``{"tokens", "reported", "text"}`` after the thinking time."""
-        path = self.reasoning_effort_param
+        else ``{"tokens", "reported", "text", "shown"}`` after the thinking
+        time (``shown``: the visible form served, None for nothing)."""
+        path = self.effort_path
         sent = _get_path(body, path)
         effort = sent
         if self.strip_effort:
@@ -365,21 +469,7 @@ class MockServer:
         level: str | None = None
         if self.reasoning_efforts is not None:
             if effort is not None and effort not in self.reasoning_efforts:
-                return httpx.Response(
-                    400,
-                    json={
-                        "error": {
-                            "message": (
-                                f"Unsupported value: '{path}' does not support {effort!r} "
-                                f"with this model. Supported values are: "
-                                f"{', '.join(repr(e) for e in self.reasoning_efforts)}."
-                            ),
-                            "type": "invalid_request_error",
-                            "param": path,
-                            "code": "unsupported_value",
-                        }
-                    },
-                )
+                return self._refusal(path, effort)
             if not self.reasoning_collapse:
                 level = effort if effort is not None else self._default_level()
         tokens = 0
@@ -394,10 +484,11 @@ class MockServer:
              "thinking_ms": thinking_ms}
         )
         text = ""
-        if tokens and self.reasoning_visible == "raw":
+        shown = self.reasoning_visible if tokens and self.reasoning_visible != "none" else None
+        if shown == "raw":
             words = _REASONING_WORDS
             text = " ".join(words[i % len(words)] for i in range(tokens))
-        elif tokens and self.reasoning_visible == "summary":
+        elif shown == "summary":
             text = REASONING_SUMMARY
         reasoning_model = self.reasoning_efforts is not None
         phantom = self.phantom_reasoning_tokens
@@ -405,9 +496,10 @@ class MockServer:
             phantom = phantom.get(sent, 0) if isinstance(sent, str) else 0
         return {
             "tokens": tokens + phantom,
-            # completion_tokens_details only for a reasoning model or phantom tokens
+            # reasoning tokens itemized only for a reasoning model or phantom tokens
             "reported": reasoning_model or phantom > 0,
             "text": text,
+            "shown": shown,
         }
 
     def _think(self, ms: float) -> None:
@@ -422,7 +514,7 @@ class MockServer:
         """Decide the assistant text for this request."""
         if self.reply_text is not None:
             return self.reply_text
-        messages = body.get("messages", [])
+        messages = self._messages(body)
         user = " ".join(
             m.get("content", "") for m in messages if isinstance(m.get("content"), str)
         ).lower()
@@ -460,17 +552,31 @@ class MockServer:
                 return token
         return "UNKNOWN"
 
+    def _text_pieces(self, text: str) -> list[str]:
+        """The answer's stream deltas (one buffered chunk when ``fake_stream``)."""
+        return [text] if self.fake_stream else _pieces(text, self.stream_chunk_words)
+
+    def _token_counts(
+        self, body: dict, visible_tokens: int, reasoning: dict | None
+    ) -> tuple[int, int, int]:
+        """(prompt, output, reasoning) tokens to report; the output tokens
+        include the reasoning tokens."""
+        # ~5 characters of the JSON messages per token: an English BPE tokenizer
+        # lands within the billing detector's slope tolerance of ekte's estimate.
+        prompt = max(1, len(json.dumps(self._messages(body))) // 5)
+        prompt = int(prompt * self.inflate_usage_factor)
+        reasoning_tokens = reasoning["tokens"] if reasoning else 0
+        completion = int((visible_tokens + reasoning_tokens) * self.inflate_usage_factor)
+        return prompt, completion, reasoning_tokens
+
+    # -- Chat Completions shapes -------------------------------------------- #
     def _usage(
         self, body: dict, completion_tokens: int, reasoning: dict | None = None
     ) -> dict | None:
         if not self.emit_usage:
             return None
-        # ~5 characters of the JSON messages per token: an English BPE tokenizer
-        # lands within the billing detector's slope tolerance of ekte's estimate.
-        prompt = max(1, len(json.dumps(body.get("messages", []))) // 5)
-        prompt = int(prompt * self.inflate_usage_factor)
-        reasoning_tokens = reasoning["tokens"] if reasoning else 0
-        completion = int((completion_tokens + reasoning_tokens) * self.inflate_usage_factor)
+        prompt, completion, reasoning_tokens = self._token_counts(
+            body, completion_tokens, reasoning)
         usage: dict[str, Any] = {
             "prompt_tokens": prompt,
             "completion_tokens": completion,
@@ -525,22 +631,11 @@ class MockServer:
         # role priming chunk
         chunks.append(event({"role": "assistant"}))
         if reasoning and reasoning["text"]:
-            r_words = reasoning["text"].split()
-            for i in range(0, len(r_words), _REASONING_CHUNK_WORDS):
-                piece = " ".join(r_words[i : i + _REASONING_CHUNK_WORDS])
-                if i + _REASONING_CHUNK_WORDS < len(r_words):
-                    piece += " "
+            for piece in _pieces(reasoning["text"], _REASONING_CHUNK_WORDS):
                 chunks.append(event({"reasoning_content": piece}))
-        if self.fake_stream:
-            # One buffered-then-dumped chunk: the fake-streaming tell.
-            chunks.append(event({"content": text}))
-        else:
-            step = max(1, self.stream_chunk_words)
-            for i in range(0, len(words), step):
-                piece = " ".join(words[i : i + step])
-                if i + step < len(words):
-                    piece += " "
-                chunks.append(event({"content": piece}))
+        # fake_stream: one buffered-then-dumped chunk, the fake-streaming tell
+        for piece in self._text_pieces(text):
+            chunks.append(event({"content": piece}))
         if self.tool_call is not None:
             chunks.append(event({"tool_calls": [self.tool_call]}))
         # final chunk with finish_reason
@@ -557,9 +652,158 @@ class MockServer:
             }
             chunks.append(f"data: {json.dumps(usage_event)}\n\n")
         chunks.append("data: [DONE]\n\n")
+        return _sse(chunks)
 
-        return httpx.Response(
-            200,
-            content="".join(chunks).encode("utf-8"),
-            headers={"content-type": "text/event-stream"},
-        )
+    # -- Anthropic Messages shapes ------------------------------------------ #
+    def _anthropic_blocks(self, text: str, reasoning: dict | None) -> list[dict]:
+        blocks: list[dict] = []
+        shown = reasoning["shown"] if reasoning else None
+        if shown in ("raw", "summary"):
+            blocks.append({"type": "thinking", "thinking": reasoning["text"],  # type: ignore[index]
+                           "signature": "sig-test"})
+        elif shown == "redacted":
+            blocks.append({"type": "redacted_thinking", "data": ENCRYPTED_REASONING})
+        blocks.append({"type": "text", "text": text})
+        return blocks
+
+    def _anthropic_usage(self, body: dict, text: str, reasoning: dict | None) -> dict | None:
+        """Messages usage: the thinking is inside ``output_tokens``, never itemized."""
+        if not self.emit_usage:
+            return None
+        prompt, completion, _ = self._token_counts(body, max(1, len(text.split())), reasoning)
+        return {"input_tokens": prompt, "output_tokens": completion}
+
+    def _anthropic_message(self, content: list[dict], stop: str | None) -> dict:
+        return {"id": "msg_test", "type": "message", "role": "assistant",
+                "model": self.served_model, "content": content,
+                "stop_reason": stop, "stop_sequence": None}
+
+    def _anthropic_json(self, body: dict, text: str, reasoning: dict | None) -> httpx.Response:
+        stop = _ANTHROPIC_STOP.get(self.finish_reason, self.finish_reason)
+        payload = self._anthropic_message(self._anthropic_blocks(text, reasoning), stop)
+        usage = self._anthropic_usage(body, text, reasoning)
+        if usage is not None:
+            payload["usage"] = usage
+        return httpx.Response(200, json=payload)
+
+    def _anthropic_sse(self, body: dict, text: str, reasoning: dict | None) -> httpx.Response:
+        chunks: list[str] = []
+
+        def event(name: str, **data: Any) -> None:
+            chunks.append(f"event: {name}\ndata: {json.dumps({'type': name, **data})}\n\n")
+
+        usage = self._anthropic_usage(body, text, reasoning) if self.usage_in_stream else None
+        start = self._anthropic_message([], None)
+        if usage is not None:
+            start["usage"] = {"input_tokens": usage["input_tokens"], "output_tokens": 1}
+        event("message_start", message=start)
+        for index, block in enumerate(self._anthropic_blocks(text, reasoning)):
+            if block["type"] == "thinking":
+                event("content_block_start", index=index,
+                      content_block={"type": "thinking", "thinking": ""})
+                for piece in _pieces(block["thinking"], _REASONING_CHUNK_WORDS):
+                    event("content_block_delta", index=index,
+                          delta={"type": "thinking_delta", "thinking": piece})
+                event("content_block_delta", index=index,
+                      delta={"type": "signature_delta", "signature": block["signature"]})
+            elif block["type"] == "text":
+                event("content_block_start", index=index,
+                      content_block={"type": "text", "text": ""})
+                for piece in self._text_pieces(text):
+                    event("content_block_delta", index=index,
+                          delta={"type": "text_delta", "text": piece})
+            else:  # redacted_thinking arrives whole
+                event("content_block_start", index=index, content_block=block)
+            event("content_block_stop", index=index)
+        delta: dict[str, Any] = {
+            "delta": {"stop_reason": _ANTHROPIC_STOP.get(self.finish_reason, self.finish_reason),
+                      "stop_sequence": None}}
+        if usage is not None:
+            delta["usage"] = {"output_tokens": usage["output_tokens"]}
+        event("message_delta", **delta)
+        event("message_stop")
+        return _sse(chunks)
+
+    # -- Responses shapes --------------------------------------------------- #
+    def _responses_reasoning_item(self, reasoning: dict | None) -> dict | None:
+        shown = reasoning["shown"] if reasoning else None
+        if shown is None:
+            return None
+        item: dict[str, Any] = {"type": "reasoning", "id": "rs_test", "summary": []}
+        if shown == "raw":
+            item["content"] = [{"type": "reasoning_text", "text": reasoning["text"]}]  # type: ignore[index]
+        elif shown == "summary":
+            item["summary"] = [{"type": "summary_text", "text": reasoning["text"]}]  # type: ignore[index]
+        else:  # redacted: encrypted only
+            item["encrypted_content"] = ENCRYPTED_REASONING
+        return item
+
+    @staticmethod
+    def _responses_message(text: str) -> dict:
+        return {"type": "message", "id": "msg_test", "role": "assistant", "status": "completed",
+                "content": [{"type": "output_text", "text": text, "annotations": []}]}
+
+    def _responses_payload(
+        self, body: dict, text: str, reasoning: dict | None, *, usage: bool = True
+    ) -> dict:
+        item = self._responses_reasoning_item(reasoning)
+        output = [item] if item else []
+        output.append(self._responses_message(text))
+        payload: dict[str, Any] = {
+            "id": "resp_test", "object": "response", "created_at": 1767225600,
+            "model": self.served_model, "status": "completed", "output": output,
+        }
+        if self.finish_reason == "length":
+            payload["status"] = "incomplete"
+            payload["incomplete_details"] = {"reason": "max_output_tokens"}
+        if usage and self.emit_usage:
+            prompt, completion, reasoning_tokens = self._token_counts(
+                body, max(1, len(text.split())), reasoning)
+            payload["usage"] = {"input_tokens": prompt, "output_tokens": completion,
+                                "total_tokens": prompt + completion}
+            if reasoning and reasoning["reported"]:
+                payload["usage"]["output_tokens_details"] = {"reasoning_tokens": reasoning_tokens}
+        return payload
+
+    def _responses_json(self, body: dict, text: str, reasoning: dict | None) -> httpx.Response:
+        return httpx.Response(200, json=self._responses_payload(body, text, reasoning))
+
+    def _responses_sse(self, body: dict, text: str, reasoning: dict | None) -> httpx.Response:
+        chunks: list[str] = []
+
+        def event(name: str, **data: Any) -> None:
+            chunks.append(f"event: {name}\ndata: {json.dumps({'type': name, **data})}\n\n")
+
+        final = self._responses_payload(body, text, reasoning, usage=self.usage_in_stream)
+        event("response.created", response={"id": "resp_test", "model": self.served_model,
+                                            "status": "in_progress", "output": []})
+        index = 0
+        item = self._responses_reasoning_item(reasoning)
+        if item is not None and reasoning is not None:
+            event("response.output_item.added", output_index=index,
+                  item={"type": "reasoning", "id": item["id"], "summary": []})
+            if reasoning["shown"] in ("raw", "summary"):
+                name = ("response.reasoning_text.delta" if reasoning["shown"] == "raw"
+                        else "response.reasoning_summary_text.delta")
+                for piece in _pieces(reasoning["text"], _REASONING_CHUNK_WORDS):
+                    event(name, item_id=item["id"], output_index=index, delta=piece)
+            event("response.output_item.done", output_index=index, item=item)
+            index += 1
+        message = self._responses_message(text)
+        event("response.output_item.added", output_index=index,
+              item={**message, "status": "in_progress", "content": []})
+        for piece in self._text_pieces(text):
+            event("response.output_text.delta", item_id=message["id"], output_index=index,
+                  content_index=0, delta=piece)
+        event("response.output_item.done", output_index=index, item=message)
+        event("response.completed" if final["status"] == "completed" else "response.incomplete",
+              response=final)
+        return _sse(chunks)
+
+
+def _sse(chunks: list[str]) -> httpx.Response:
+    return httpx.Response(
+        200,
+        content="".join(chunks).encode("utf-8"),
+        headers={"content-type": "text/event-stream"},
+    )

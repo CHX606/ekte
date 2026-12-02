@@ -1,7 +1,7 @@
 # ekte knowledge base — OpenAI
 # Auto-generated from web-verified research (2026-10-25). Edit freely.
 provider: openai
-last_verified: '2026-10-25'
+last_verified: '2026-12-02'
 display_name: OpenAI
 openai_compatible: true
 base_url_hints:
@@ -300,11 +300,14 @@ models:
   - mistral
   unsupported_params:
   - max_tokens
+  - temperature
+  - top_p
+  - logprobs
   fingerprints:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
-    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
+    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
     expect_contains_any:
@@ -312,7 +315,18 @@ models:
     max_tokens: 128
     temperature: 0
     weight: 1
-  notes: 'Flagship as of 2026-10 (announced/limited preview 2026-09-03, GA 2026-09-04). 1,050,000 context (922K input + 128K output), 128K max output; requests above 272K input tokens are billed at a higher rate. Reasoning model: reasoning.effort low|medium|high|xhigh|max — ''none'' is NOT supported (low is the floor). Knowledge cutoff 2026-04-30. Pricing $10/$50 per MTok, $1 cached input, $12.50 cache writes. Text+image in, text out; Responses and Chat Completions. Tokenizer not published for GPT-6 (o200k_base used here as an estimate).'
+  reasoning_control:
+    efforts:
+    - low
+    - medium
+    - high
+    - xhigh
+    - max
+    default: null
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-6-astra
+    verified: 2026-12
+  notes: Flagship as of 2026-10 (announced/limited preview 2026-09-03, GA 2026-09-04). 1,050,000 context (922K input + 128K output), 128K max output; requests above 272K input tokens are billed at a higher rate. Reasoning model. Knowledge cutoff 2026-04-30. Pricing $10/$50 per MTok, $1 cached input, $12.50 cache writes. Text+image in, text out; Responses and Chat Completions. Tokenizer not published for GPT-6 (o200k_base used here as an estimate).
 - id: gpt-6.1-sol
   aliases: []
   family: gpt-6
@@ -347,11 +361,14 @@ models:
   - mistral
   unsupported_params:
   - max_tokens
+  - temperature
+  - top_p
+  - logprobs
   fingerprints:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
-    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
+    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
     expect_contains_any:
@@ -359,7 +376,18 @@ models:
     max_tokens: 128
     temperature: 0
     weight: 1
-  notes: 'Released 2026-09-29: complex coding and professional work at a lower cost than GPT-6 Astra. 1.05M context, 128K max output. reasoning.effort low|medium (default)|high|xhigh|max — ''none''/''minimal'' NOT supported (unlike GPT-6 Sol). Knowledge cutoff reported 2026-04-30. Pricing $2/$10 per MTok. Tokenizer unpublished (o200k_base as estimate).'
+  reasoning_control:
+    efforts:
+    - low
+    - medium
+    - high
+    - xhigh
+    - max
+    default: medium
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-6.1-sol
+    verified: 2026-12
+  notes: 'Released 2026-09-29: complex coding and professional work at a lower cost than GPT-6 Astra. 1.05M context, 128K max output. Knowledge cutoff reported 2026-04-30. Pricing $2/$10 per MTok. Tokenizer unpublished (o200k_base as estimate).'
 - id: gpt-6-sol
   aliases: []
   family: gpt-6
@@ -394,7 +422,34 @@ models:
   - mistral
   unsupported_params:
   - max_tokens
-  notes: Released 2026-09-22 with GPT-6 Luna. Mid tier of GPT-6; reasoning model with text+image input via Responses and Chat Completions. 1.05M context, 128K max output. Supports reasoning.effort 'none' (unlike Astra / 6.1 Sol) through max; default medium. Pricing ~$2/$10 per MTok. Knowledge cutoff not confirmed for this tier. Tokenizer unpublished (o200k_base as estimate).
+  - temperature
+  - top_p
+  - logprobs
+  fingerprints:
+  - id: knowledge-cutoff
+    signal: knowledge-cutoff capability (factual, not self-report)
+    prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
+    downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
+    pure_code_checkable: false
+    expect_contains_any:
+    - trump
+    max_tokens: 128
+    temperature: 0
+    weight: 1
+  reasoning_control:
+    efforts:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
+    - max
+    default: medium
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-6-sol
+    verified: 2026-12
+  notes: Released 2026-09-22 with GPT-6 Luna. Mid tier of GPT-6; reasoning model with text+image input via Responses and Chat Completions. 1.05M context, 128K max output. Pricing ~$2/$10 per MTok. Knowledge cutoff 2026-04-20 per the model page (checked 2026-12). Tokenizer unpublished (o200k_base as estimate).
 - id: gpt-6-luna
   aliases: []
   family: gpt-6
@@ -429,7 +484,34 @@ models:
   - mistral
   unsupported_params:
   - max_tokens
-  notes: 'Released 2026-09-22. Cheapest GPT-6 tier: $0.10/$0.50 per MTok, $0.01 cache reads, $0.125 cache writes. 1.05M context, 128K max output. Reasoning model accepting ''none'' effort. Also backs the Decisions API (GA 2026-10-22, bounded-answer choices, ~10x faster than Luna via Responses). Prime downgrade target behind pricier GPT-6 claims. Knowledge cutoff not confirmed. Tokenizer unpublished (o200k_base as estimate).'
+  - temperature
+  - top_p
+  - logprobs
+  fingerprints:
+  - id: knowledge-cutoff
+    signal: knowledge-cutoff capability (factual, not self-report)
+    prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
+    downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
+    pure_code_checkable: false
+    expect_contains_any:
+    - trump
+    max_tokens: 128
+    temperature: 0
+    weight: 1
+  reasoning_control:
+    efforts:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
+    - max
+    default: medium
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-6-luna
+    verified: 2026-12
+  notes: 'Released 2026-09-22. Cheapest GPT-6 tier: $0.10/$0.50 per MTok, $0.01 cache reads, $0.125 cache writes. 1.05M context, 128K max output. Also backs the Decisions API (GA 2026-10-22, bounded-answer choices, ~10x faster than Luna via Responses). Prime downgrade target behind pricier GPT-6 claims. Knowledge cutoff 2026-05-18 per the model page (checked 2026-12). Tokenizer unpublished (o200k_base as estimate).'
 - id: gpt-5.6-sol
   aliases:
   - gpt-5.6
@@ -465,11 +547,14 @@ models:
   - mistral
   unsupported_params:
   - max_tokens
+  - temperature
+  - top_p
+  - logprobs
   fingerprints:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
-    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
+    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
     expect_contains_any:
@@ -477,7 +562,19 @@ models:
     max_tokens: 128
     temperature: 0
     weight: 1
-  notes: GPT-5.6 family top tier (limited preview 2026-06-26, GA 2026-07-09); alias gpt-5.6. 1.05M context, 128K max output. reasoning.effort none|low|medium|high|xhigh|max — 'max' (and an 'ultra' mode) exclusive to Sol. Knowledge cutoff 2026-02-16. Pricing reported $4/$20 per MTok (some sources $5/$30). Named replacement for the retired o1 / o3-mini.
+  reasoning_control:
+    efforts:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
+    - max
+    default: medium
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-5.6-sol
+    verified: 2026-12
+  notes: GPT-5.6 family top tier (limited preview 2026-06-26, GA 2026-07-09); alias gpt-5.6. 1.05M context, 128K max output. The Responses API also takes reasoning.mode standard|pro, separate from effort. Knowledge cutoff 2026-02-16. Pricing reported $4/$20 per MTok (some sources $5/$30). Named replacement for the retired o1 / o3-mini.
 - id: gpt-5.6-terra
   aliases: []
   family: gpt-5
@@ -512,11 +609,14 @@ models:
   - mistral
   unsupported_params:
   - max_tokens
+  - temperature
+  - top_p
+  - logprobs
   fingerprints:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
-    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
+    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
     expect_contains_any:
@@ -524,7 +624,19 @@ models:
     max_tokens: 128
     temperature: 0
     weight: 1
-  notes: GPT-5.6 mid tier (GA 2026-07-09). 1.05M context, 128K max output. reasoning.effort none..xhigh (no 'max'). Knowledge cutoff 2026-02-16. Pricing ~$2/$12 per MTok (some sources $2.50/$15). Named replacement for the retired o4-mini.
+  reasoning_control:
+    efforts:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
+    - max
+    default: medium
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-5.6-terra
+    verified: 2026-12
+  notes: GPT-5.6 mid tier (GA 2026-07-09). 1.05M context, 128K max output. Knowledge cutoff 2026-02-16. Pricing ~$2/$12 per MTok (some sources $2.50/$15). Named replacement for the retired o4-mini.
 - id: gpt-5.6-luna
   aliases: []
   family: gpt-5
@@ -559,11 +671,14 @@ models:
   - mistral
   unsupported_params:
   - max_tokens
+  - temperature
+  - top_p
+  - logprobs
   fingerprints:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
-    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
+    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
     expect_contains_any:
@@ -571,7 +686,19 @@ models:
     max_tokens: 128
     temperature: 0
     weight: 1
-  notes: GPT-5.6 cheap tier (GA 2026-07-09). 1.05M context, 128K max output. reasoning.effort none..xhigh, default medium. Knowledge cutoff 2026-02-16. ~$0.20/$1.20 per MTok. Named replacement for the retired gpt-4.1-nano.
+  reasoning_control:
+    efforts:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
+    - max
+    default: medium
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-5.6-luna
+    verified: 2026-12
+  notes: GPT-5.6 cheap tier (GA 2026-07-09). 1.05M context, 128K max output. Knowledge cutoff 2026-02-16. ~$0.20/$1.20 per MTok. Named replacement for the retired gpt-4.1-nano.
 - id: gpt-5.5
   aliases:
   - gpt-5.5-2026-04-23
@@ -591,6 +718,9 @@ models:
   usage_in_stream: true
   unsupported_params:
   - max_tokens
+  - temperature
+  - top_p
+  - logprobs
   identity_keywords:
   - openai
   - gpt
@@ -611,7 +741,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
-    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
+    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
     expect_contains_any:
@@ -619,7 +749,18 @@ models:
     max_tokens: 128
     temperature: 0
     weight: 1
-  notes: 'Previous flagship (released 2026-04-23), still available. $5/$30 per MTok, $0.50 cached input. Reasoning effort levels: none, low, medium, high, xhigh. Verbosity param low/medium/high. Supports Chat Completions and Responses API, function calling, structured outputs, web/file search, code interpreter, computer use, MCP. 1.05M context advertised; some downstream tools observe a ~272K input cap with 128K reserved for output.'
+  reasoning_control:
+    efforts:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
+    default: medium
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-5.5
+    verified: 2026-12
+  notes: Previous flagship (released 2026-04-23), still available. $5/$30 per MTok, $0.50 cached input. Verbosity param low/medium/high. Supports Chat Completions and Responses API, function calling, structured outputs, web/file search, code interpreter, computer use, MCP. 1.05M context advertised; some downstream tools observe a ~272K input cap with 128K reserved for output.
 - id: gpt-5.5-pro
   aliases: []
   family: gpt-5
@@ -656,7 +797,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
-    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
+    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
     expect_contains_any:
@@ -664,6 +805,19 @@ models:
     max_tokens: 128
     temperature: 0
     weight: 1
+  reasoning_control:
+    efforts:
+    - medium
+    - high
+    - xhigh
+    default: high
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-5.5-pro
+    verified: 2026-12
+  unsupported_params:
+  - temperature
+  - top_p
+  - logprobs
   notes: Highest-precision variant, ~ $30/$180 per MTok. Heavy reasoning, slow, expensive. Responses API recommended.
 - id: gpt-5.4
   aliases: []
@@ -683,6 +837,9 @@ models:
   usage_in_stream: true
   unsupported_params:
   - max_tokens
+  - temperature
+  - top_p
+  - logprobs
   identity_keywords:
   - openai
   - gpt
@@ -703,7 +860,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
-    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
+    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
     expect_contains_any:
@@ -711,7 +868,18 @@ models:
     max_tokens: 128
     temperature: 0
     weight: 1
-  notes: Older generation, still available on the API (retired from Codex for ChatGPT-signed-in users 2026-08-31). Strong general-purpose frontier, $2.50/$15 per MTok. Reasoning effort none/low/medium/high/xhigh.
+  reasoning_control:
+    efforts:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
+    default: none
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-5.4
+    verified: 2026-12
+  notes: Older generation, still available on the API (retired from Codex for ChatGPT-signed-in users 2026-08-31). Strong general-purpose frontier, $2.50/$15 per MTok.
 - id: gpt-5.4-pro
   aliases: []
   family: gpt-5
@@ -748,7 +916,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
-    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
+    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
     expect_contains_any:
@@ -756,6 +924,19 @@ models:
     max_tokens: 128
     temperature: 0
     weight: 1
+  reasoning_control:
+    efforts:
+    - medium
+    - high
+    - xhigh
+    default: medium
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-5.4-pro
+    verified: 2026-12
+  unsupported_params:
+  - temperature
+  - top_p
+  - logprobs
   notes: High-precision Responses-API reasoning variant of the 5.4 tier, ~$30/$180 per MTok. 1.05M context, 128K max output. Served on the Responses API. Source developers.openai.com/api/docs/models/gpt-5.4-pro.
 - id: gpt-5.4-mini
   aliases: []
@@ -775,6 +956,9 @@ models:
   usage_in_stream: true
   unsupported_params:
   - max_tokens
+  - temperature
+  - top_p
+  - logprobs
   identity_keywords:
   - openai
   - gpt
@@ -795,7 +979,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
-    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
+    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
     expect_contains_any:
@@ -803,6 +987,17 @@ models:
     max_tokens: 128
     temperature: 0
     weight: 1
+  reasoning_control:
+    efforts:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
+    default: none
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-5.4-mini
+    verified: 2026-12
   notes: $0.75/$4.50 per MTok. Note smaller 400K context vs full GPT-5.4's 1M — a common downgrade target.
 - id: gpt-5.4-nano
   aliases: []
@@ -822,6 +1017,9 @@ models:
   usage_in_stream: true
   unsupported_params:
   - max_tokens
+  - temperature
+  - top_p
+  - logprobs
   identity_keywords:
   - openai
   - gpt
@@ -842,7 +1040,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
-    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
+    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
     expect_contains_any:
@@ -850,6 +1048,17 @@ models:
     max_tokens: 128
     temperature: 0
     weight: 1
+  reasoning_control:
+    efforts:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
+    default: none
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-5.4-nano
+    verified: 2026-12
   notes: Shutdown scheduled 2027-04-01. ~ $0.20/$1.25 per MTok. Cheapest GPT-5.4 tier.
 - id: gpt-5.3-codex
   aliases: []
@@ -869,6 +1078,9 @@ models:
   usage_in_stream: true
   unsupported_params:
   - max_tokens
+  - temperature
+  - top_p
+  - logprobs
   identity_keywords:
   - openai
   - gpt
@@ -890,7 +1102,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
-    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
+    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
     expect_contains_any:
@@ -898,7 +1110,17 @@ models:
     max_tokens: 128
     temperature: 0
     weight: 1
-  notes: Shutdown scheduled 2027-04-01. Agentic coding model for Codex. Reasoning effort low/medium/high/xhigh. Function calling + structured outputs. Optimized for tool-heavy coding loops.
+  reasoning_control:
+    efforts:
+    - low
+    - medium
+    - high
+    - xhigh
+    default: null
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-5.3-codex
+    verified: 2026-12
+  notes: Shutdown scheduled 2027-04-01. Agentic coding model for Codex. Function calling + structured outputs. Optimized for tool-heavy coding loops.
 - id: gpt-5.2
   aliases:
   - gpt-5.2-chat-latest
@@ -919,6 +1141,9 @@ models:
   usage_in_stream: true
   unsupported_params:
   - max_tokens
+  - temperature
+  - top_p
+  - logprobs
   identity_keywords:
   - openai
   - gpt
@@ -939,7 +1164,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
-    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
+    native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
     expect_contains_any:
@@ -947,6 +1172,17 @@ models:
     max_tokens: 128
     temperature: 0
     weight: 1
+  reasoning_control:
+    efforts:
+    - none
+    - low
+    - medium
+    - high
+    - xhigh
+    default: none
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-5.2
+    verified: 2026-12
   notes: gpt-5.2-chat-latest was shut down 2026-08-10; the reasoning gpt-5.2 remains. Prior frontier gen. Chat variant (gpt-5.2-chat-latest) is 128K context / 16384 max output, non-reasoning-optimized. Pro variant is high-effort reasoning.
 - id: gpt-5.1
   aliases:
@@ -968,6 +1204,9 @@ models:
   usage_in_stream: true
   unsupported_params:
   - max_tokens
+  - temperature
+  - top_p
+  - logprobs
   identity_keywords:
   - openai
   - gpt
@@ -984,6 +1223,16 @@ models:
   - meta
   - deepseek
   - mistral
+  reasoning_control:
+    efforts:
+    - none
+    - low
+    - medium
+    - high
+    default: none
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-5.1
+    verified: 2026-12
   notes: Shutdown scheduled 2027-04-01; gpt-5.1-chat-latest and the gpt-5.1-codex models were shut down 2026-07-23. Earlier GPT-5 gen. Chat-latest variant 128K/16384.
 - id: gpt-5
   aliases:
@@ -1023,6 +1272,16 @@ models:
   - meta
   - deepseek
   - mistral
+  reasoning_control:
+    efforts:
+    - minimal
+    - low
+    - medium
+    - high
+    default: null
+    visible: none
+    source: https://developers.openai.com/api/docs/models/gpt-5
+    verified: 2026-12
   notes: gpt-5-chat-latest and gpt-5-codex were shut down 2026-07-23; base gpt-5 remains. Original GPT-5 (Aug 2025). 400K context advertised, ~272K real input cap. Introduced reasoning_effort=minimal and verbosity params and custom (plaintext/CFG-grammar) tools. gpt-5-chat-latest is 128K/16384 non-reasoning. Retired from ChatGPT UI Feb 2026 but API snapshots remained. On Chat Completions requires max_completion_tokens (max_tokens 400) and, at its default reasoning effort, rejects temperature!=1, top_p and logprobs.
 - id: gpt-4.1
   aliases:
@@ -1233,7 +1492,7 @@ models:
   - meta
   - deepseek
   - mistral
-  notes: Dated snapshots o3-2025-04-16 / o3-pro-2025-06-10 shut down 2026-12-11. Reasoning model (Apr 2025). 200K context / 100K max output. Emits reasoning tokens; on Chat Completions requires max_completion_tokens, rejects temperature!=1, reasoning_effort low/medium/high. o3-pro is higher-compute variant via Responses API. json_schema structured outputs supported.
+  notes: 'Dated snapshots o3-2025-04-16 / o3-pro-2025-06-10 shut down 2026-12-11. Reasoning model (Apr 2025). 200K context / 100K max output. Emits reasoning tokens; on Chat Completions requires max_completion_tokens, rejects temperature!=1, reasoning_effort low/medium/high. o3-pro is higher-compute variant via Responses API. json_schema structured outputs supported. No reasoning_control block: deprecated (its snapshot shuts down 2026-12-11) and its model page, checked 2026-12, lists no effort values.'
 - id: o4-mini
   aliases:
   - o4-mini-2025-04-16
@@ -1273,7 +1532,7 @@ models:
   - meta
   - deepseek
   - mistral
-  notes: SHUT DOWN 2026-10-23 (replacement gpt-5.6-terra); o3-mini went the same day (replacement gpt-5.6-sol). Was a small fast reasoning model, 200K/100K, reasoning tokens, max_completion_tokens only, rejected temperature!=1. A relay still serving it is fronting something else.
+  notes: 'SHUT DOWN 2026-10-23 (replacement gpt-5.6-terra); o3-mini went the same day (replacement gpt-5.6-sol). Was a small fast reasoning model, 200K/100K, reasoning tokens, max_completion_tokens only, rejected temperature!=1. A relay still serving it is fronting something else. No reasoning_control block: the id is retired or routed to another model, so there is no native effort behaviour to check against.'
 - id: o1
   aliases:
   - o1-2024-12-17
@@ -1313,7 +1572,7 @@ models:
   - meta
   - deepseek
   - mistral
-  notes: SHUT DOWN 2026-10-23 together with o1-pro (replacements gpt-5.6-sol / gpt-5.6-sol pro mode). Was the first-gen reasoning model, 200K/100K, developer role, $15/$60 per MTok. Any relay still answering as o1 is not OpenAI.
+  notes: 'SHUT DOWN 2026-10-23 together with o1-pro (replacements gpt-5.6-sol / gpt-5.6-sol pro mode). Was the first-gen reasoning model, 200K/100K, developer role, $15/$60 per MTok. Any relay still answering as o1 is not OpenAI. No reasoning_control block: the id is retired or routed to another model, so there is no native effort behaviour to check against.'
 - id: gpt-oss-120b
   aliases:
   - openai/gpt-oss-120b
@@ -1346,7 +1605,7 @@ models:
   - meta
   - deepseek
   - mistral
-  notes: 'Open-weight reasoning model, released 2025-08-05 under Apache-2.0 (model card; GitHub README). Mixture of experts: 117B total / 5.1B active parameters. MoE weights post-trained in MXFP4, fits one 80GB GPU. Harmony response format (o200k_harmony tokenizer, open-sourced by OpenAI). Reasoning effort low|medium|high only (no none/minimal/max in the sources). 128K context (131072, dense layers extended with YaRN per the model card). Max output 131072 per the OpenAI model page (a HF discussion reports the model sometimes refuses very long single outputs, unverified as a hard limit). Knowledge cutoff 2024-06-01 per the OpenAI model page and model card. Vendor API status is conflicting: the OpenAI model page lists Chat Completions and Responses endpoints, while the OpenAI help centre says the models are not served through the OpenAI API; the id is the plain name (openai/gpt-oss-120b, the Hugging Face repo, is an alias) until that is settled. Served by OpenRouter (23 providers), AWS Bedrock (openai.gpt-oss-120b), Vercel and Ollama. A relay answering gpt-oss-120b with a 4o-style 16K output cap or a non-harmony tokenizer is suspect.'
+  notes: 'Open-weight reasoning model, released 2025-08-05 under Apache-2.0 (model card; GitHub README). Mixture of experts: 117B total / 5.1B active parameters. MoE weights post-trained in MXFP4, fits one 80GB GPU. Harmony response format (o200k_harmony tokenizer, open-sourced by OpenAI). Reasoning effort low|medium|high only (no none/minimal/max in the sources). 128K context (131072, dense layers extended with YaRN per the model card). Max output 131072 per the OpenAI model page (a HF discussion reports the model sometimes refuses very long single outputs, unverified as a hard limit). Knowledge cutoff 2024-06-01 per the OpenAI model page and model card. Vendor API status is conflicting: the OpenAI model page lists Chat Completions and Responses endpoints, while the OpenAI help centre says the models are not served through the OpenAI API; the id is the plain name (openai/gpt-oss-120b, the Hugging Face repo, is an alias) until that is settled. Served by OpenRouter (23 providers), AWS Bedrock (openai.gpt-oss-120b), Vercel and Ollama. A relay answering gpt-oss-120b with a 4o-style 16K output cap or a non-harmony tokenizer is suspect. No reasoning_control block: OpenAI''s model page (checked 2026-12) lists effort low/medium/high and full chain-of-thought, but which first-party endpoint serves it, and so the native default and reasoning channel, is still unsettled in the records; hosts differ.'
 - id: gpt-oss-20b
   aliases:
   - openai/gpt-oss-20b
@@ -1379,7 +1638,7 @@ models:
   - meta
   - deepseek
   - mistral
-  notes: 'Smaller open-weight sibling of gpt-oss-120b, released 2025-08-05 under Apache-2.0. Mixture of experts: 21B total / 3.6B active parameters. Runs within 16GB of memory (MXFP4 MoE weights). Harmony response format, o200k_harmony tokenizer. Reasoning effort low|medium|high. 128K context (131072) per the OpenAI model page. Max output not confirmed for this size (-1, unverified; OpenRouter''s 32768 is a host figure). Knowledge cutoff 2024-06-01 per the OpenAI model page. Id is the plain name (the Hugging Face repo name is an alias); vendor-hosted API status not settled (see gpt-oss-120b). A claimed gpt-oss-20b that answers at 120b depth or with 120b-level speed mismatch is a size-substitution tell.'
+  notes: 'Smaller open-weight sibling of gpt-oss-120b, released 2025-08-05 under Apache-2.0. Mixture of experts: 21B total / 3.6B active parameters. Runs within 16GB of memory (MXFP4 MoE weights). Harmony response format, o200k_harmony tokenizer. Reasoning effort low|medium|high. 128K context (131072) per the OpenAI model page. Max output not confirmed for this size (-1, unverified; OpenRouter''s 32768 is a host figure). Knowledge cutoff 2024-06-01 per the OpenAI model page. Id is the plain name (the Hugging Face repo name is an alias); vendor-hosted API status not settled (see gpt-oss-120b). A claimed gpt-oss-20b that answers at 120b depth or with 120b-level speed mismatch is a size-substitution tell. No reasoning_control block: OpenAI''s model page (checked 2026-12) lists effort low/medium/high and full chain-of-thought, but which first-party endpoint serves it, and so the native default and reasoning channel, is still unsettled in the records; hosts differ.'
 - id: gpt-oss-safeguard-20b
   aliases:
   - openai/gpt-oss-safeguard-20b
@@ -1412,7 +1671,7 @@ models:
   - meta
   - deepseek
   - mistral
-  notes: 'Safety-reasoning classifier fine-tuned from gpt-oss-20b (21B total / 3.6B active). Takes a developer-written policy in the prompt and returns a decision with reasoning. Apache-2.0; released 2025-10-29 as a research preview. Context, tokenizer and tool support not stated by the vendor page checked, so left unknown (-1/null/false); OpenRouter lists 131072 context and tool calling, but host catalogs are not used for limits. A relay serving this id as a general chat model, or a plain gpt-oss-20b answering as a safety classifier, is a mismatch to check. Context 131072 from max_position_embeddings in the vendor''s Hugging Face config.json (openai/gpt-oss-safeguard-20b), checked 2026-11-05.'
+  notes: 'Safety-reasoning classifier fine-tuned from gpt-oss-20b (21B total / 3.6B active). Takes a developer-written policy in the prompt and returns a decision with reasoning. Apache-2.0; released 2025-10-29 as a research preview. Context, tokenizer and tool support not stated by the vendor page checked, so left unknown (-1/null/false); OpenRouter lists 131072 context and tool calling, but host catalogs are not used for limits. A relay serving this id as a general chat model, or a plain gpt-oss-20b answering as a safety classifier, is a mismatch to check. Context 131072 from max_position_embeddings in the vendor''s Hugging Face config.json (openai/gpt-oss-safeguard-20b), checked 2026-11-05. No reasoning_control block: OpenAI does not host it per the records, and no effort levels are recorded for it.'
 - id: gpt-oss-safeguard-120b
   aliases:
   - openai/gpt-oss-safeguard-120b
@@ -1446,7 +1705,7 @@ models:
   - meta
   - deepseek
   - mistral
-  notes: 'Larger safety-reasoning variant fine-tuned from gpt-oss-120b (117B total / 5.1B active, fits one 80GB GPU). Policy-driven content classification with reasoning; Apache-2.0; released 2025-10-29 as a research preview. Context, tokenizer and tool support not confirmed from the vendor page, so left unknown. Hosted by AWS Bedrock (openai.gpt-oss-safeguard-120b, Chat Completions, Converse and Invoke) and other third parties; OpenAI does not host it on its own API per the sources. Bedrock pricing ~$0.15/$0.60 per MTok (not used). Context 131072 from max_position_embeddings in the vendor''s Hugging Face config.json (openai/gpt-oss-safeguard-120b), checked 2026-11-05.'
+  notes: 'Larger safety-reasoning variant fine-tuned from gpt-oss-120b (117B total / 5.1B active, fits one 80GB GPU). Policy-driven content classification with reasoning; Apache-2.0; released 2025-10-29 as a research preview. Context, tokenizer and tool support not confirmed from the vendor page, so left unknown. Hosted by AWS Bedrock (openai.gpt-oss-safeguard-120b, Chat Completions, Converse and Invoke) and other third parties; OpenAI does not host it on its own API per the sources. Bedrock pricing ~$0.15/$0.60 per MTok (not used). Context 131072 from max_position_embeddings in the vendor''s Hugging Face config.json (openai/gpt-oss-safeguard-120b), checked 2026-11-05. No reasoning_control block: OpenAI does not host it per the records, and no effort levels are recorded for it.'
 fingerprints:
 - id: self-id
   signal: self-identification style
@@ -1487,7 +1746,7 @@ relay_red_flags:
 - Claims gpt-5.x/4.1/o-series but the response top-level 'model' field is a bare alias with no YYYY-MM-DD snapshot suffix, or a wrong/foreign id (Llama/Qwen/DeepSeek string)
 - Accepts temperature!=1 and max_tokens on a claimed o3/o4-mini/GPT-5-reasoning model (genuine reasoning models reject both) — dedicated parameter-rejection detector
 - reasoning_tokens always 0 / completion_tokens_details absent on a claimed reasoning model — dedicated reasoning-token-accounting detector
-- Rejects or ignores reasoning_effort/verbosity values the claimed model takes ('xhigh' on GPT-5.4+, 'max' on GPT-5.6 Sol / GPT-6, 'none' on GPT-6 Sol/Luna), or ACCEPTS effort 'none' on a claimed gpt-6-astra / gpt-6.1-sol (genuine models start at 'low')
+- Rejects or ignores reasoning_effort/verbosity values the claimed model takes ('xhigh' on GPT-5.2+, 'max' on every GPT-5.6 tier and GPT-6, 'none' on GPT-6 Sol/Luna and GPT-5.x), or ACCEPTS effort 'none' on a claimed gpt-6-astra / gpt-6.1-sol (genuine models start at 'low')
 - Output silently hard-caps near 16384 tokens while claiming a GPT-5.x/4.1 model (128K output) — actually a gpt-4o-class backend
 - Context request near 200K-1M tokens returns context_length_exceeded while claiming GPT-4.1 (1,047,576) or GPT-5.x (400K-1M) — secret truncation; dedicated needle-in-haystack detector
 - function_call/tool_calls returns arguments as a raw object instead of a JSON string, or tool-call id lacks the 'call_' prefix
@@ -1541,3 +1800,16 @@ sources:
 - https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-safeguard-120b.html
 - https://developers.openai.com/api/docs/models/gpt-6-sol
 - https://developers.openai.com/api/docs/models/gpt-6-luna
+- https://developers.openai.com/api/docs/guides/reasoning
+- https://developers.openai.com/api/docs/models/gpt-6.1-sol
+- https://developers.openai.com/api/docs/models/gpt-5.6-sol
+- https://developers.openai.com/api/docs/models/gpt-5.6-terra
+- https://developers.openai.com/api/docs/models/gpt-5.5-pro
+- https://developers.openai.com/api/docs/models/gpt-5.4
+- https://developers.openai.com/api/docs/models/gpt-5.4-pro
+- https://developers.openai.com/api/docs/models/gpt-5.4-mini
+- https://developers.openai.com/api/docs/models/gpt-5.4-nano
+- https://developers.openai.com/api/docs/models/gpt-5.2
+- https://developers.openai.com/api/docs/models/gpt-5.1
+- https://developers.openai.com/api/docs/guides/latest-model?model=gpt-5.4
+- https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6-astra

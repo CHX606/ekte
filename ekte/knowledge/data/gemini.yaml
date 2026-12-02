@@ -1,7 +1,7 @@
 # ekte knowledge base — Google (Gemini API / Google AI for Developers; also Vertex AI / Gemini Enterprise Agent Platform)
 # Auto-generated from web-verified research (2026-10-25). Edit freely.
 provider: gemini
-last_verified: '2026-10-25'
+last_verified: '2026-12-02'
 display_name: Google (Gemini API / Google AI for Developers; also Vertex AI / Gemini Enterprise Agent Platform)
 openai_compatible: true
 base_url_hints:
@@ -74,7 +74,7 @@ models:
     max_tokens: 64
     temperature: 0
     weight: 1
-  notes: 'Flagship as of 2026-10: announced 2026-09-30 (first for trusted cyber defenders), GA to developers 2026-10-13. Unified 1,048,576-token window SHARED by input, thinking and output; synchronous responses default to 65,536 thinking+output tokens, with ''long decode'' allowing generation up to ~1M. Thinking levels low/medium/high (default medium); ''minimal'' not supported. Introductory pricing $2/$10 per MTok through 2026-11-30, then $4/$20. Text/image/audio/video/PDF in, text out.'
+  notes: 'Flagship as of 2026-10: announced 2026-09-30 (first for trusted cyber defenders), GA to developers 2026-10-13. Unified 1,048,576-token window SHARED by input, thinking and output; synchronous responses default to 65,536 thinking+output tokens, with ''long decode'' allowing generation up to ~1M. Thinking levels low/medium/high (default medium); ''minimal'' not supported. Introductory pricing $2/$10 per MTok through 2026-11-30, then $4/$20. Text/image/audio/video/PDF in, text out. No reasoning_control block: the OpenAI-compatibility docs (2026-12) map reasoning_effort minimal/low/medium/high onto this model''s thinking levels (no xhigh: only Gemini 4 Neon/Hydrogen take it) but only say thinking cannot be turned off on Gemini 3/4, not whether reasoning_effort none is rejected or accepted (the red flag above says Pro tiers accept it), so the accepted set is not settled.'
 - id: gemini-3.1-pro-preview
   aliases:
   - gemini-3.1-pro
@@ -157,7 +157,7 @@ models:
     max_tokens: 64
     temperature: 0
     weight: 1
-  notes: Latest 3.x Pro (released 2026-02-19), superseded as flagship by Gemini 4 Argon (GA 2026-10-13); Gemini 3.5 Pro was announced but has not shipped. Preview status. ~2x reasoning boost over Gemini 3 Pro. Reasoning-first MoE; reasoning cannot be fully disabled. Enforces thought_signature on function-call turns (strict 400 if omitted).
+  notes: 'Latest 3.x Pro (released 2026-02-19), superseded as flagship by Gemini 4 Argon (GA 2026-10-13); Gemini 3.5 Pro was announced but has not shipped. Preview status. ~2x reasoning boost over Gemini 3 Pro. Reasoning-first MoE; reasoning cannot be fully disabled. Enforces thought_signature on function-call turns (strict 400 if omitted). No reasoning_control block: the OpenAI-compatibility docs (2026-12) map reasoning_effort minimal/low/medium/high onto this model''s thinking levels but only say thinking cannot be turned off on Gemini 3/4, not whether reasoning_effort none is rejected or accepted (the red flag above says Pro tiers accept it), so the accepted set is not settled.'
 - id: gemini-3-pro-preview
   aliases:
   - gemini-3-pro
@@ -240,7 +240,7 @@ models:
     max_tokens: 64
     temperature: 0
     weight: 1
-  notes: 'SHUT DOWN 2026-03-09 — the gemini-3-pro-preview id now points to gemini-3.1-pro-preview, so a ''Gemini 3 Pro'' answer today is really 3.1 Pro. Released 2025-11-18. Sparse MoE, reasoning-first. Adjustable thinking_level (low/high). Strict thought_signature enforcement on multi-turn tool use (missing -> 400). Benchmarks: GPQA Diamond high-80s/90s.'
+  notes: 'SHUT DOWN 2026-03-09 — the gemini-3-pro-preview id now points to gemini-3.1-pro-preview, so a ''Gemini 3 Pro'' answer today is really 3.1 Pro. Released 2025-11-18. Sparse MoE, reasoning-first. Adjustable thinking_level (low/high). Strict thought_signature enforcement on multi-turn tool use (missing -> 400). Benchmarks: GPQA Diamond high-80s/90s. No reasoning_control block: the id is retired or routed to another model, so there is no native effort behaviour to check against.'
 - id: gemini-3.8-flash
   aliases:
   - Gemini 3.8 Flash
@@ -280,7 +280,7 @@ models:
   - deepseek
   - mistral
   - cohere
-  notes: Current Flash (released 2026-09-02, GA day one). gemini-3.7-flash (2026-08-13) is deprecated and its id now routes here. 1M context, 65,536 max output. Thinking levels low/medium/high (default medium); 'minimal' reported to error. Introductory pricing $0.75/$3.75 per MTok, doubling to $1.50/$7.50 on 2027-01-01; Batch/Flex half price.
+  notes: 'Current Flash (released 2026-09-02, GA day one). gemini-3.7-flash (2026-08-13) is deprecated and its id now routes here. 1M context, 65,536 max output. Thinking levels low/medium/high (default medium); ''minimal'' reported to error. Introductory pricing $0.75/$3.75 per MTok, doubling to $1.50/$7.50 on 2027-01-01; Batch/Flex half price. No reasoning_control block: the OpenAI-compatibility docs (2026-12) map reasoning_effort minimal/low/medium/high onto this model''s thinking levels but only say thinking cannot be turned off on Gemini 3/4, not whether reasoning_effort none is rejected or accepted (the red flag above says Pro tiers accept it), so the accepted set is not settled.'
 - id: gemini-3.6-flash
   aliases:
   - Gemini 3.6 Flash
@@ -319,7 +319,7 @@ models:
   - deepseek
   - mistral
   - cohere
-  notes: Released 2026-07-21. gemini-3.5-flash is deprecated and its id now routes here. 1M context, 65,536 max output, thinking model. ~$0.75/$3.75 per MTok.
+  notes: 'Released 2026-07-21. gemini-3.5-flash is deprecated and its id now routes here. 1M context, 65,536 max output, thinking model. ~$0.75/$3.75 per MTok. No reasoning_control block: the OpenAI-compatibility docs (2026-12) map reasoning_effort minimal/low/medium/high onto this model''s thinking levels but only say thinking cannot be turned off on Gemini 3/4, not whether reasoning_effort none is rejected or accepted (the red flag above says Pro tiers accept it), so the accepted set is not settled.'
 - id: gemini-3.5-flash
   aliases:
   - gemini-3.5-flash-05-2026
@@ -377,7 +377,7 @@ models:
     max_tokens: 32
     temperature: 0
     weight: 1
-  notes: 'DEPRECATED 2026-10: requests to gemini-3.5-flash are now routed to gemini-3.6-flash (no shutdown date yet). GA 2026-05-19. Internal version 3.5-flash-05-2026. Pricing ~$1.50 in / $9.00 out per 1M (notably higher-tier Flash). ''Most intelligent model for sustained frontier agentic/coding''. Thinking model with adjustable levels; thought_signature enforced.'
+  notes: 'DEPRECATED 2026-10: requests to gemini-3.5-flash are now routed to gemini-3.6-flash (no shutdown date yet). GA 2026-05-19. Internal version 3.5-flash-05-2026. Pricing ~$1.50 in / $9.00 out per 1M (notably higher-tier Flash). ''Most intelligent model for sustained frontier agentic/coding''. Thinking model with adjustable levels; thought_signature enforced. No reasoning_control block: the id is retired or routed to another model, so there is no native effort behaviour to check against.'
 - id: gemini-3-flash-preview
   aliases:
   - google/gemini-3-flash-preview
@@ -435,7 +435,7 @@ models:
     max_tokens: 32
     temperature: 0
     weight: 1
-  notes: 'Superseded by the 3.6/3.8 Flash models; still listed. Released 2025-12-17. Configurable thinking levels: minimal/low/medium/high. Pricing $0.50 in / $3.00 out per 1M (audio in $1.00). Uses ~30% fewer tokens than 2.5 Pro at highest thinking. thought_signature enforced even at minimal thinking.'
+  notes: 'Superseded by the 3.6/3.8 Flash models; still listed. Released 2025-12-17. Configurable thinking levels: minimal/low/medium/high. Pricing $0.50 in / $3.00 out per 1M (audio in $1.00). Uses ~30% fewer tokens than 2.5 Pro at highest thinking. thought_signature enforced even at minimal thinking. No reasoning_control block: the OpenAI-compatibility docs (2026-12) map reasoning_effort minimal/low/medium/high onto this model''s thinking levels but only say thinking cannot be turned off on Gemini 3/4, not whether reasoning_effort none is rejected or accepted (the red flag above says Pro tiers accept it), so the accepted set is not settled.'
 - id: gemini-3.5-flash-lite
   aliases:
   - Gemini 3.5 Flash-Lite
@@ -474,7 +474,7 @@ models:
   - deepseek
   - mistral
   - cohere
-  notes: Released 2026-07-21; replacement for gemini-3.1-flash-lite. Cheapest current 3.x tier, 1M context, 65,536 max output, thinking-capable. ~$0.30/$2.50 per MTok.
+  notes: 'Released 2026-07-21; replacement for gemini-3.1-flash-lite. Cheapest current 3.x tier, 1M context, 65,536 max output, thinking-capable. ~$0.30/$2.50 per MTok. No reasoning_control block: the OpenAI-compatibility docs (2026-12) map reasoning_effort minimal/low/medium/high onto this model''s thinking levels but only say thinking cannot be turned off on Gemini 3/4, not whether reasoning_effort none is rejected or accepted (the red flag above says Pro tiers accept it), so the accepted set is not settled.'
 - id: gemini-3.1-flash-lite
   aliases:
   - Gemini 3.1 Flash-Lite
@@ -531,7 +531,7 @@ models:
     max_tokens: 32
     temperature: 0
     weight: 1
-  notes: Superseded by gemini-3.5-flash-lite (2026-07-21); the -preview variant was shut down 2026-05-25. Stable. Cheapest/fastest frontier-class tier of the 3.x line. Thinking-capable.
+  notes: 'Superseded by gemini-3.5-flash-lite (2026-07-21); the -preview variant was shut down 2026-05-25. Stable. Cheapest/fastest frontier-class tier of the 3.x line. Thinking-capable. No reasoning_control block: the OpenAI-compatibility docs (2026-12) map reasoning_effort minimal/low/medium/high onto this model''s thinking levels but only say thinking cannot be turned off on Gemini 3/4, not whether reasoning_effort none is rejected or accepted (the red flag above says Pro tiers accept it), so the accepted set is not settled.'
 - id: gemini-2.5-pro
   aliases:
   - Gemini 2.5 Pro
@@ -612,7 +612,18 @@ models:
     max_tokens: 64
     temperature: 0
     weight: 1
-  notes: Still available (no shutdown date announced as of 2026-10). Legacy-but-still-available flagship of 2.5 line. Thinking model; reasoning cannot be disabled. Does NOT strictly enforce thought_signature (optional) — key behavioral split vs Gemini 3.x. PDF support via file input.
+  reasoning_control:
+    efforts:
+    - none
+    - minimal
+    - low
+    - medium
+    - high
+    default: null
+    visible: none
+    source: https://aistudio.google.com/docs/openai
+    verified: 2026-12
+  notes: Still available (no shutdown date announced as of 2026-10). Legacy-but-still-available flagship of 2.5 line. Thinking model; reasoning cannot be disabled (reasoning_effort none is accepted on the compatibility layer, which documents none for 2.5 models, but thoughts remain). Does NOT strictly enforce thought_signature (optional) — key behavioral split vs Gemini 3.x. PDF support via file input.
 - id: gemini-2.5-flash
   aliases:
   - Gemini 2.5 Flash
@@ -668,6 +679,17 @@ models:
     max_tokens: 32
     temperature: 0
     weight: 1
+  reasoning_control:
+    efforts:
+    - none
+    - minimal
+    - low
+    - medium
+    - high
+    default: null
+    visible: none
+    source: https://aistudio.google.com/docs/openai
+    verified: 2026-12
   notes: Workhorse, native tool use. Thinking can be toggled/budgeted (thinking_budget incl. 0 to disable) unlike Pro. thought_signature optional (not strictly enforced).
 - id: gemini-2.5-flash-lite
   aliases:
@@ -724,7 +746,18 @@ models:
     max_tokens: 32
     temperature: 0
     weight: 1
-  notes: Lowest-latency 2.5 tier. Thinking optional. Same 1M context.
+  reasoning_control:
+    efforts:
+    - none
+    - minimal
+    - low
+    - medium
+    - high
+    default: none
+    visible: none
+    source: https://aistudio.google.com/docs/openai
+    verified: 2026-12
+  notes: Lowest-latency 2.5 tier. Thinking off by default; levels low/medium/high (thinking docs, 2026-12). Same 1M context.
 - id: gemini-embedding-2
   aliases:
   - gemini-embedding-2-preview
@@ -1181,3 +1214,5 @@ sources:
 - https://deepmind.google/models/model-cards/gemini-3-5-flash-lite/
 - https://huggingface.co/google/gemma-4-31B-it
 - https://ai.google.dev/gemma/docs/gemma-3n/model_card
+- https://aistudio.google.com/docs/openai
+- https://aistudio.google.com/docs/thinking

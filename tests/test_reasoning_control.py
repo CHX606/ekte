@@ -113,16 +113,57 @@ def test_unknown_effort_names_are_allowed_by_the_schema():
 
 
 # ----- packaged data -------------------------------------------------------- #
-def test_no_packaged_profile_has_a_block_yet():
+# Where a reasoning profile's notes say why it has no block (#347).
+NO_BLOCK_REASON = "No reasoning_control block: "
+# Hosts that are never a vendor's documentation: relay listings, aggregators, blogs.
+NOT_VENDOR_DOCS = ("openrouter.ai", "litellm", "github.com/BerriAI", "llm-stats.com", "medium.com",
+                   "substack.com", "vercel.com", "wikipedia.org", "simonwillison.net")
+
+
+# Effort names outside KNOWN_EFFORTS that a vendor documents (each one makes
+# the importer warn): DeepSeek's thinking-mode guide accepts "ultra" (mapped to max).
+JUSTIFIED_EFFORTS = {"deepseek": {"ultra"}}
+
+
+def _packaged_reasoning_models():
     kb = load_knowledge_base(include_user=False)
-    assert all(m.reasoning_control is None for p in kb.providers.values() for m in p.models)
+    return [(p, m) for p in kb.providers.values() for m in p.models if m.reasoning]
+
+
+def test_every_packaged_reasoning_profile_has_a_block_or_says_why_not():
+    """#347: a future reasoning profile without either fails here."""
+    missing = [f"{p.provider}/{m.id}" for p, m in _packaged_reasoning_models()
+               if m.reasoning_control is None and NO_BLOCK_REASON not in m.notes]
+    assert missing == []
+
+
+def test_a_packaged_block_and_a_no_block_reason_never_meet():
+    both = [m.id for _, m in _packaged_reasoning_models()
+            if m.reasoning_control is not None and NO_BLOCK_REASON in m.notes]
+    assert both == []
+
+
+def test_packaged_blocks_cite_a_vendor_source_and_a_date():
+    blocks = [(p, m) for p, m in _packaged_reasoning_models() if m.reasoning_control is not None]
+    assert blocks
+    for p, m in blocks:
+        rc = m.reasoning_control
+        assert rc.verified, m.id
+        assert rc.source.startswith("https://"), m.id
+        # the URL the research recorded for the provider, never a relay listing
+        assert rc.source in p.sources, m.id
+        assert not any(host in rc.source for host in NOT_VENDOR_DOCS), m.id
+        # no importer warning for an unknown effort name, except the justified ones
+        assert set(rc.efforts) <= set(KNOWN_EFFORTS) | JUSTIFIED_EFFORTS.get(p.provider, set()), m.id
 
 
 # ----- snapshot ------------------------------------------------------------- #
-# content_hash of the packaged gpt-4o-mini profile, taken before the block
-# existed. If an edit to openai.yaml changes it, re-pin from main: the point is
-# that adding the field to the schema left the hash alone.
-GPT_4O_MINI_HASH = "sha256:6ab0d162c3c0239ede597dd77cd3c4c1a41d4df450b78f24af7f70a83cdfdb36"
+# content_hash of the packaged gpt-4o-mini profile as main's code (before the
+# block existed) computes it. If an edit to openai.yaml changes it, re-pin from
+# main with the current openai.yaml minus its reasoning_control blocks: the
+# point is that adding the field to the schema left the hash alone. Re-pinned
+# for #347 (the provider's last_verified, sources and a red flag changed).
+GPT_4O_MINI_HASH = "sha256:8894793b6e4f4a23ff49191f5657641c1dc79dfeba8a10a02de01f3552963486"
 
 
 def test_snapshot_without_the_block_keeps_its_hash():
@@ -133,12 +174,12 @@ def test_snapshot_without_the_block_keeps_its_hash():
     assert content_hash(snap) == GPT_4O_MINI_HASH
 
 
-def test_every_packaged_snapshot_matches_the_dump_without_the_field():
+def test_every_packaged_snapshot_without_the_block_matches_the_dump_without_the_field():
     kb = load_knowledge_base(include_user=False)
     for p in kb.providers.values():
         for m in p.models:
             r = kb.resolve(m.id, p.provider)
-            if r is None or r.model.id != m.id:
+            if r is None or r.model.id != m.id or m.reasoning_control is not None:
                 continue
             legacy = {
                 "provider": r.provider.model_dump(mode="json", exclude={"models"}),

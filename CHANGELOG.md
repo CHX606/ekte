@@ -66,9 +66,29 @@ ekte has three eras:
     the request path of the effort parameter. The research prompt explains it,
     the import checks it (errors name the field path; an unknown effort name is
     a warning), and profiles without it keep their profile hash, so Monitors
-    and Analytics history is not split. No packaged profile has the block yet
-    ([#347](https://github.com/mn567250/ekte/issues/347) fills them before the
-    release).
+    and Analytics history is not split. 46 packaged profiles have the block
+    (see the next entry).
+  - **Knowledge base: `reasoning_control` for the packaged profiles**
+    ([#347](https://github.com/mn567250/ekte/issues/347)), checked against
+    the vendors' documentation in 2026-12: 46 of the 128 reasoning profiles
+    have the block (OpenAI 17, Anthropic 13, GLM 3, Mistral 3, Gemini 3, xAI 3,
+    DeepSeek 2, Moonshot 2). The other 82 say in their notes why they have none (only an
+    on/off thinking switch or a token budget, no first-party effort control,
+    a retired id, or docs that leave the accepted values open, as for Gemini
+    3.x/4 and grok-4.3), so their
+    reasoning checks still report "no reference". A test fails CI for a
+    reasoning profile with neither. Corrections found on the way: Sonnet 4.6
+    takes `max` and Opus 4.5 does not; GPT-5.6 Terra and Luna take `max`;
+    GPT-5.4/5.2/5.1 default to `none`; `mistral-medium-3-5` is a reasoning
+    model; qwen3.7-plus and qwen3.6-plus think by default; the GPT-5.x/6
+    reasoning models and Kimi K3 / K3.1 Pro list the sampling parameters they
+    refuse in `unsupported_params`. The Anthropic effort path
+    `output_config.effort` is confirmed. Knowledge base follow-ups from
+    [#104](https://github.com/mn567250/ekte/issues/104): Command R context,
+    output and cutoff, the Arcee and Nous base URLs, and the knowledge-cutoff
+    probe for GPT-6 Sol and Luna. Every packaged reasoning profile's notes
+    changed, so did its profile hash: Monitors and Analytics start a new
+    group for them.
   - **Clients:** a request can name an effort level, which each protocol's
     client sends where that API expects it (or where `reasoning_control` says),
     never dropped when a relay refuses it; every call records how many

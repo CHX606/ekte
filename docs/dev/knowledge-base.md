@@ -125,6 +125,17 @@ is the vocabulary `reasoning_support` probes refused levels from; an `efforts`
 entry outside it is accepted, but the import warns about it. Import errors name
 the path, e.g. `models[3].reasoning_control.default`.
 
+Every packaged profile with `reasoning: true` has either the block or a
+sentence in its `notes` that starts with `No reasoning_control block:` and says
+why (no named effort levels, only an on/off switch, levels recorded without
+`visible`, conflicting sources, a retired id). Fill a block only from what the
+research recorded; when that is missing or ambiguous, write the sentence
+instead: a wrong block raises false HIGH findings. A packaged block's `source`
+is one of the provider's `sources` (official vendor documentation, never a
+relay listing or aggregator), its `verified` the month of that research, and
+its `efforts` use only `KNOWN_EFFORTS`. `tests/test_reasoning_control.py`
+enforces all of this, so a new reasoning profile with neither fails CI.
+
 `snapshot()` (`ekte/knowledge/snapshot.py`) leaves `reasoning_control` out while
 it is `None`, so the `profile_hash` of every profile without the block stays
 what it was: Monitors and Analytics group runs by that hash. Add any later
@@ -150,14 +161,18 @@ they do not hold):
   `reasoning_effort.billing` uses `BILLING_CEILING_TPS` (1,500 tokens/s) as the
   fastest plausible reasoning rate; a fast real model must stay below it.
 - **Anthropic effort path.** `DEFAULT_EFFORT_PARAMS["anthropic"]` is
-  `output_config.effort`, taken from the API reference, not from a live call.
-  Some Anthropic models reject `thinking: {type: disabled}` or
-  `budget_tokens`, so for them `extra` should usually stay empty.
+  `output_config.effort`, confirmed against the effort guide and the Messages
+  API reference (2026-12), not yet against a live call. The 5.x models think
+  by default and reject `thinking: {type: enabled}` (and some `disabled`), so
+  their `extra` stays empty; Opus 4.8, 4.7, 4.6 and Sonnet 4.6 think only with
+  `thinking: {type: adaptive}`, which their blocks send in `extra`.
 
-Filling `reasoning_control` for every packaged reasoning profile
-([#347](https://github.com/mn567250/ekte/issues/347)) is the natural moment to
-run `ekte check --suite full` against the official APIs and record what these
-checks see.
+[#347](https://github.com/mn567250/ekte/issues/347) filled the blocks from the
+vendors' documentation (2026-12); every other reasoning profile says in its
+notes what is missing (for Gemini 3.x/4, whether the OpenAI-compatible layer
+rejects `reasoning_effort: none` is not documented). Running `ekte check --suite full`
+against the official APIs of the models with a block is the natural next step
+to record what these checks see.
 
 ## Tokenizer factors
 

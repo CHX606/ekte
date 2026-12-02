@@ -169,8 +169,8 @@ they do not hold):
 
 [#347](https://github.com/mn567250/ekte/issues/347) filled the blocks from the
 vendors' documentation (2026-12); every other reasoning profile says in its
-notes what is missing. Gemini and xAI are still open: their documentation had
-moved to hosts that could not be reached. Running `ekte check --suite full`
+notes what is missing (for Gemini 3.x/4, whether the OpenAI-compatible layer
+rejects `reasoning_effort: none` is not documented). Running `ekte check --suite full`
 against the official APIs of the models with a block is the natural next step
 to record what these checks see.
 

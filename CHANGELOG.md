@@ -66,15 +66,16 @@ ekte has three eras:
     the request path of the effort parameter. The research prompt explains it,
     the import checks it (errors name the field path; an unknown effort name is
     a warning), and profiles without it keep their profile hash, so Monitors
-    and Analytics history is not split. 40 packaged profiles have the block
+    and Analytics history is not split. 46 packaged profiles have the block
     (see the next entry).
   - **Knowledge base: `reasoning_control` for the packaged profiles**
     ([#347](https://github.com/mn567250/ekte/issues/347)), checked against
-    the vendors' documentation in 2026-12: 40 of the 128 reasoning profiles
-    have the block (OpenAI 17, Anthropic 13, GLM 3, Mistral 3, DeepSeek 2,
-    Moonshot 2). The other 88 say in their notes why they have none (only an
+    the vendors' documentation in 2026-12: 46 of the 128 reasoning profiles
+    have the block (OpenAI 17, Anthropic 13, GLM 3, Mistral 3, Gemini 3, xAI 3,
+    DeepSeek 2, Moonshot 2). The other 82 say in their notes why they have none (only an
     on/off thinking switch or a token budget, no first-party effort control,
-    a retired id, or docs that could not be reached: Gemini and xAI), so their
+    a retired id, or docs that leave the accepted values open, as for Gemini
+    3.x/4 and grok-4.3), so their
     reasoning checks still report "no reference". A test fails CI for a
     reasoning profile with neither. Corrections found on the way: Sonnet 4.6
     takes `max` and Opus 4.5 does not; GPT-5.6 Terra and Luna take `max`;

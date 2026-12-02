@@ -163,7 +163,9 @@ def _fit_client(client: Client, profile: ResolvedProfile | None) -> None:
     on short probes (a reasoning model), and the request parameters it refuses
     (``unsupported_params``, left out or renamed by the client), and where a
     requested reasoning effort goes (``reasoning_control``: its path for the
-    client's protocol and the ``extra`` fields sent along)."""
+    client's protocol, and the ``extra`` fields sent along, only on the
+    vendor's own protocol: Anthropic's ``thinking`` must not reach an
+    OpenAI-compatible relay, #369)."""
     model = profile.model if profile is not None else None
     client.reasoning_room = bool(model and model.reasoning)
     client.unsupported_params = set(model.unsupported_params) if model else set()
@@ -172,7 +174,8 @@ def _fit_client(client: Client, profile: ResolvedProfile | None) -> None:
     client.effort_param = (
         control.effort_param(protocol) if control else DEFAULT_EFFORT_PARAMS[protocol]
     )
-    client.effort_extra = dict(control.extra) if control else {}
+    native = protocol in profile.native_protocols() if profile is not None else False
+    client.effort_extra = dict(control.extra) if control and native else {}
 
 
 async def run_audit(

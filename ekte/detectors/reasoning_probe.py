@@ -33,6 +33,21 @@ def levels_to_probe(control: ReasoningControl) -> list[str]:
     return [*KNOWN_EFFORTS, *extra]
 
 
+def output_limit(chat: bool, unsupported: set[str], limit: int) -> tuple[int | None, dict[str, int]]:
+    """``(max_tokens, extra_body)`` for a reasoning probe's output limit.
+
+    Chat Completions takes it as ``max_completion_tokens`` only where the
+    model is known to refuse ``max_tokens`` (its profile's or the client's
+    learned ``unsupported_params``, e.g. OpenAI's reasoning models); every
+    other chat vendor, and a relay that translates for one, gets the standard
+    ``max_tokens`` a strict schema accepts (#369). The other protocols name
+    their own limit field from ``max_tokens``.
+    """
+    if chat and "max_tokens" in unsupported and "max_completion_tokens" not in unsupported:
+        return None, {"max_completion_tokens": limit}
+    return limit, {}
+
+
 # Statuses that say "not now", not "not this value": rate limits, timeouts and
 # early-data refusals are retried by any client and prove nothing about the
 # effort value, so they count as no response (#363).

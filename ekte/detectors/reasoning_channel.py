@@ -30,6 +30,7 @@ from ekte.detectors.base import Detector, register
 from ekte.detectors.reasoning_probe import (
     Puzzle,
     make_puzzle,
+    output_limit,
     output_tokens,
     probe_level,
     puzzle_correct,
@@ -204,6 +205,9 @@ class ReasoningChannelDetector(Detector):
         async def send(client: Any, chat: bool) -> CompletionOutcome:
             nonlocal calls
             calls += 1
+            # The output limit in the field this vendor takes (#369).
+            limit, limit_body = output_limit(
+                chat, getattr(client, "unsupported_params", set()), _OUTPUT_LIMIT)
             return await client.complete(
                 RequestSpec(
                     messages=[{"role": "user", "content": puzzle.prompt}],
@@ -211,9 +215,8 @@ class ReasoningChannelDetector(Detector):
                     reasoning_retry=False,
                     reasoning_effort=level,
                     stream=False,
-                    # Chat Completions reasoning models refuse max_tokens.
-                    max_tokens=None if chat else _OUTPUT_LIMIT,
-                    extra_body={"max_completion_tokens": _OUTPUT_LIMIT} if chat else {},
+                    max_tokens=limit,
+                    extra_body=limit_body,
                 )
             )
 

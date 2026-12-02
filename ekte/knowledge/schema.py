@@ -152,7 +152,9 @@ class ReasoningControl(BaseModel):
     visible: Literal["raw", "summary", "none"]
     # Dotted body path per protocol, only where DEFAULT_EFFORT_PARAMS does not fit.
     params: dict[EffortProtocol, str] = Field(default_factory=dict)
-    # Body fields sent with every effort probe, e.g. {"thinking": {"type": "enabled"}}.
+    # Body fields sent with every effort probe, e.g. {"thinking": {"type": "enabled"}},
+    # only on the vendor's own protocol (ResolvedProfile.native_protocols):
+    # another protocol is a translation layer that may reject them (#369).
     extra: dict[str, Any] = Field(default_factory=dict)
     # Whether the native API rejects an effort value outside ``efforts`` with a
     # 4xx. False when the vendor documents (or was seen) accepting any value:

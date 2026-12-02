@@ -34,6 +34,7 @@ from ekte.detectors.reasoning_probe import (
     ladder,
     make_puzzle,
     median,
+    output_limit,
     puzzle_correct,
     reasoning_amount,
     spearman,
@@ -213,6 +214,9 @@ class ReasoningEffortDetector(Detector):
             time (concurrent requests would distort the latencies)."""
             nonlocal calls
             out: dict[str, list[CompletionOutcome]] = {lv: [] for lv in levels}
+            # The output limit in the field this vendor takes (#369).
+            limit, limit_body = output_limit(
+                chat, getattr(client, "unsupported_params", set()), _OUTPUT_LIMIT)
             for puzzle in puzzles:
                 for lv in levels:
                     calls += 1
@@ -222,9 +226,8 @@ class ReasoningEffortDetector(Detector):
                         reasoning_retry=False,
                         reasoning_effort=lv,
                         stream=False,
-                        # Chat Completions reasoning models refuse max_tokens.
-                        max_tokens=None if chat else _OUTPUT_LIMIT,
-                        extra_body={"max_completion_tokens": _OUTPUT_LIMIT} if chat else {},
+                        max_tokens=limit,
+                        extra_body=limit_body,
                     )))
             return out
 

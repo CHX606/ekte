@@ -36,6 +36,7 @@ from ekte.detectors.reasoning_probe import (
     is_candidate,
     is_refusal,
     levels_to_probe,
+    output_limit,
 )
 from ekte.detectors.scale import Scale, outcome
 from ekte.models import (
@@ -189,6 +190,9 @@ class ReasoningSupportDetector(Detector):
         async def send(client: Any, effort: str) -> CompletionOutcome:
             nonlocal calls
             calls += 1
+            # The output limit in the field this vendor takes (#369).
+            limit, limit_body = output_limit(
+                chat, getattr(client, "unsupported_params", set()), _OUTPUT_LIMIT)
             spec = RequestSpec(
                 messages=[{"role": "user", "content": prompt}],
                 temperature=None,
@@ -196,8 +200,8 @@ class ReasoningSupportDetector(Detector):
                 exact_params=True,
                 reasoning_retry=False,
                 reasoning_effort=effort,
-                max_tokens=None if chat else _OUTPUT_LIMIT,
-                extra_body={"max_completion_tokens": _OUTPUT_LIMIT} if chat else {},
+                max_tokens=limit,
+                extra_body=limit_body,
             )
             async with sem:
                 return await client.complete(spec)

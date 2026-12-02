@@ -37,10 +37,14 @@ def _spec(**kw: Any) -> RequestSpec:
     return RequestSpec(messages=MESSAGES, max_tokens=16, **kw)
 
 
-def _fit(client: BaseHTTPClient, **control: Any) -> None:
+def _fit(client: BaseHTTPClient, *, native: bool = True, **control: Any) -> None:
+    """Fit ``client`` to a profile with ``control``; ``native``: the client's
+    protocol is the vendor's own (``extra`` is sent only there, #369)."""
     rc = ReasoningControl(**{"efforts": ["low", "high"], "visible": "summary", **control})
     model = ModelProfile(id="m", reasoning=True, reasoning_control=rc)
-    _fit_client(client, SimpleNamespace(model=model))  # type: ignore[arg-type]
+    protocols = frozenset({client.effort_protocol}) if native else frozenset()
+    profile = SimpleNamespace(model=model, native_protocols=lambda: protocols)
+    _fit_client(client, profile)  # type: ignore[arg-type]
 
 
 # Bodies without any effort, per protocol (as sent before #341).
@@ -113,6 +117,17 @@ def test_extra_is_merged_into_effort_requests_only(cls):
     assert body == {**PLAIN[cls], **DEFAULT_EFFORT[cls],
                     "thinking": {"type": "enabled", "budget_tokens": 1024}}
     assert client._build_body(_spec()) == PLAIN[cls]
+
+
+@pytest.mark.parametrize("cls", CLIENTS)
+def test_extra_stays_off_a_foreign_protocol(cls):
+    """``extra`` belongs to the vendor's own protocol: over another one (a
+    translation layer) the effort goes out alone (#369)."""
+    client = _client(cls)
+    _fit(client, native=False, extra={"thinking": {"type": "adaptive"}})
+    assert client.effort_extra == {}
+    body = client._build_body(_spec(reasoning_effort="high"))
+    assert body == {**PLAIN[cls], **DEFAULT_EFFORT[cls]}
 
 
 def test_the_requests_own_extra_body_wins_over_extra():

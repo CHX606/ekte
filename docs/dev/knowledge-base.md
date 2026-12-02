@@ -104,7 +104,7 @@ provider's official documentation.
     visible: summary                           # raw | summary | none (reasoning text returned by default)
     params:                                    # optional, only where the protocol default does not fit
       openai: reasoning_effort
-    extra: {}                                  # optional body fields sent with every effort probe
+    extra: {}                                  # optional body fields sent with every effort probe (native protocol only)
     validates: true                            # optional; false = the native API accepts any effort value
     source: https://docs.example.test/reasoning
     verified: 2026-11                          # YYYY-MM the block was checked against source
@@ -113,7 +113,9 @@ provider's official documentation.
 `ReasoningControl` in `ekte/knowledge/schema.py` enforces the rules: `efforts`
 non-empty, unique and lower-case; `default` one of `efforts`; `params` keys
 `openai`, `responses` or `anthropic` with dotted paths of plain identifiers;
-`extra` must not contain the effort path itself; `source` an http(s) URL or
+`extra` must not contain the effort path itself and is sent only on the
+vendor's native protocol (`ResolvedProfile.native_protocols()`), never through
+a translation layer on another one (#369); `source` an http(s) URL or
 empty; `verified` `YYYY-MM`; the whole block only with `reasoning: true`.
 Unknown fields are errors.
 

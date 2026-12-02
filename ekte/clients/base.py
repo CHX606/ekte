@@ -296,7 +296,8 @@ class BaseHTTPClient:
         self.unsupported_params: set[str] = set()
         # Where ``RequestSpec.reasoning_effort`` goes: set by the runner from the
         # profile's ``reasoning_control`` (its path for this protocol, and the
-        # ``extra`` fields sent with every effort request); without a profile
+        # ``extra`` fields sent with every effort request when this protocol is
+        # the vendor's own, ``ResolvedProfile.native_protocols``); without a profile
         # the protocol's default path (``DEFAULT_EFFORT_PARAMS``) and no extra.
         self.effort_param: str = DEFAULT_EFFORT_PARAMS[self.effort_protocol]
         self.effort_extra: dict[str, Any] = {}

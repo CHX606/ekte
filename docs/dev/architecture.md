@@ -59,7 +59,13 @@ client writes it to its protocol's dotted body path (`effort_param`: Chat
 and merging with what the body already holds there, and merges the profile's
 `reasoning_control.extra` into the same request only (`ekte/clients/reasoning.py`).
 The runner seeds `effort_param` and `effort_extra` from the profile's
-`reasoning_control` next to `unsupported_params`. The adaptation above never
+`reasoning_control` next to `unsupported_params`; `effort_extra` stays empty
+unless the client's protocol is one of the profile's `native_protocols()`, so a
+vendor's own fields (Anthropic's `thinking`) never reach a translation layer.
+The reasoning probes put their output limit in the field the vendor takes
+(`reasoning_probe.output_limit`): `max_completion_tokens` on Chat Completions
+only when `max_tokens` is in the client's `unsupported_params`, else
+`max_tokens` (#369). The adaptation above never
 drops or renames the effort parameter; `None` sends nothing. In the other
 direction every client sums the reasoning text a response carried, streamed or
 not, into `CompletionOutcome.reasoning_chars` and names its channels in

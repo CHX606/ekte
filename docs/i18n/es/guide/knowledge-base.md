@@ -54,7 +54,7 @@ el nivel que se usa cuando una solicitud no indica ninguno (`default`), el texto
 de razonamiento que devuelve la API nativa (`visible`: `raw`, `summary` o
 `none`), la documentación con la que se comprobó (`source`, y `verified` como
 `YYYY-MM`) y, solo cuando el parámetro de esfuerzo habitual del protocolo no
-sirve, `params` y `extra`. El bloque solo se admite con `reasoning: true`; un
+sirve, `params` y `extra`. `params` indica una ruta por protocolo; `extra` (como `thinking` de Anthropic) solo se envía en el protocolo nativo del proveedor, nunca a través de una capa de traducción en otro. El bloque solo se admite con `reasoning: true`; un
 nombre de esfuerzo que ekte no conoce se acepta con una advertencia. Las
 comprobaciones de razonamiento lo usan como referencia, así que tómelo de la
 documentación oficial del proveedor.

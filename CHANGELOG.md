@@ -109,6 +109,14 @@ ekte has three eras:
     characters of reasoning text came back and on which channels. Requests that
     name no level are sent exactly as before. The `performance` detector still
     sends no effort level.
+    Protocol-specific fields stay on their protocol
+    ([#369](https://github.com/mn567250/ekte/issues/369)): the profile's
+    `extra` fields (Anthropic's `thinking`, DeepSeek's) go out only on the
+    vendor's native protocol, never through a translation layer, and the
+    reasoning probes send their output limit as `max_completion_tokens` on Chat
+    Completions only for a model that refuses `max_tokens` (OpenAI's reasoning
+    models), otherwise as `max_tokens`, so a strict non-OpenAI vendor no longer
+    rejects every probe.
   - `ekte check --dry-run` counts `reasoning_effort` as 4 calls on `deep` and
     14 on `full`. Re-scoring a run recorded before these detectors leaves them
     inconclusive (`replay.missing`) and every other result unchanged.
@@ -118,7 +126,9 @@ ekte has three eras:
     effort or serves a non-reasoning substitute, on Chat Completions,
     Anthropic Messages and Responses alike
     ([#358](https://github.com/mn567250/ekte/issues/358)); the three
-    reasoning detectors are tested end to end on each protocol.
+    reasoning detectors are tested end to end on each protocol. With
+    `known_fields` it is a strict relay that answers an unknown request field
+    with a 422 (#369).
   - **Known limitations, to verify against live models:** the puzzle's
     reasoning cost at low and high effort is not calibrated on a real model
     (the 128-token floor for a usable top level and the 1.5× effect ratio are

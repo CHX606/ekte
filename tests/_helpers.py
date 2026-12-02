@@ -137,6 +137,10 @@ def reasoning_profile(
     ``reasoning_control=None`` in ``model_fields`` gives a reasoning model
     without the block (the "no reference" case)."""
     fields: dict[str, Any] = {"id": model_id, "reasoning": True, **model_fields}
+    if provider == "openai":
+        # As OpenAI's reasoning models in the knowledge base: Chat Completions
+        # takes their output limit only as max_completion_tokens.
+        fields.setdefault("unsupported_params", ["max_tokens"])
     fields.setdefault("reasoning_control", control or reasoning_control())
     model = ModelProfile(**fields)
     return ResolvedProfile(
@@ -251,6 +255,8 @@ class MockServer:
       still validated, but no tokens, text or time: ``mock.reasoning_collapse = True``
     - ``real_time_scale`` share of the thinking time really slept when the
       virtual clock is not installed: ``mock.real_time_scale = 0``
+    - ``known_fields`` a strict schema: a request with any other top-level
+      field gets a 422 naming it (#369): ``mock.known_fields = {"model", ...}``
 
     Latency: the thinking time is added to the clients' clock, not slept, when
     the virtual clock is installed (``virtual_clock`` / ``reasoning_server``
@@ -314,6 +320,11 @@ class MockServer:
     reasoning_collapse: bool = False
     real_time_scale: float = 0.001
 
+    # Strict schema (#369): top-level request fields the endpoint knows; any
+    # other gets a 422 naming it, as a strict vendor validator would. None:
+    # unknown fields are ignored.
+    known_fields: set[str] | None = None
+
     # Bookkeeping for assertions.
     requests: list[dict] = field(default_factory=list)
     reasoning_log: list[dict] = field(default_factory=list)
@@ -350,6 +361,11 @@ class MockServer:
         if request.method == "POST" and path.endswith(_ROUTES[self.protocol]):
             body = json.loads(request.content.decode("utf-8")) if request.content else {}
             self.requests.append(body)
+            unknown = sorted(set(body) - self.known_fields) if self.known_fields is not None else []
+            if unknown:
+                return httpx.Response(422, json={"error": {
+                    "message": f"Extra inputs are not permitted: {', '.join(unknown)}",
+                    "type": "invalid_request_error", "param": unknown[0]}})
             return self._chat_response(body)
         return httpx.Response(404, json={"error": {"message": f"no route for {path}"}})
 

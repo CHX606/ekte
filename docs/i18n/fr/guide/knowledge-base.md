@@ -55,7 +55,7 @@ haut), le niveau utilisé quand une requête n'en indique aucun (`default`), le
 texte de raisonnement renvoyé par l'API native (`visible` : `raw`, `summary` ou
 `none`), la documentation qui a servi à le vérifier (`source`, et `verified` au
 format `YYYY-MM`) et, seulement si le paramètre d'effort habituel du protocole
-ne convient pas, `params` et `extra`. Le bloc n'est permis qu'avec
+ne convient pas, `params` et `extra`. `params` donne un chemin par protocole ; `extra` (comme `thinking` d'Anthropic) n'est envoyé que sur le protocole natif du fournisseur, jamais à travers une couche de traduction sur un autre. Le bloc n'est permis qu'avec
 `reasoning: true` ; un nom d'effort inconnu d'ekte est accepté avec un
 avertissement. Les contrôles du raisonnement s'en servent comme référence :
 reprenez-le de la documentation officielle du fournisseur.

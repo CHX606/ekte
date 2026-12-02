@@ -50,7 +50,7 @@ levels its native API accepts (`efforts`, lowest to highest), the level used
 when a request names none (`default`), the reasoning text the native API returns
 (`visible`: `raw`, `summary` or `none`), the documentation it was checked
 against (`source`, and `verified` as `YYYY-MM`) and, only where the protocol's
-usual effort parameter does not fit, `params` and `extra`. The block is allowed
+usual effort parameter does not fit, `params` and `extra`. `params` holds a path per protocol; `extra` (such as Anthropic's `thinking`) is sent only on the vendor's native protocol, never through a translation layer on another one. The block is allowed
 only with `reasoning: true`; an effort name ekte does not know is accepted with
 a warning. The reasoning checks use it as their reference, so take it from the
 provider's official documentation.

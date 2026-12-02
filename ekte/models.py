@@ -142,7 +142,8 @@ class RequestSpec(BaseModel):
     exact_params: bool = False
     # The reasoning effort level to ask for ("low", "high", ...), written to the
     # protocol's wire path (the profile's ``reasoning_control.params``, else
-    # ``DEFAULT_EFFORT_PARAMS``) together with ``reasoning_control.extra``; the
+    # ``DEFAULT_EFFORT_PARAMS``) together with ``reasoning_control.extra`` (on
+    # the vendor's own protocol only); the
     # client never drops or renames it. None sends nothing.
     reasoning_effort: str | None = None
 

@@ -941,23 +941,37 @@ T es más larga; en full, además, la correlación de rangos de Spearman entre e
 orden de los niveles y la mediana de R debe ser al menos 0,6 (los niveles
 intermedios son evidencia, no puntúan por sí mismos). Una mediana de R por
 debajo de 128 tokens en el nivel más alto significa que el acertijo no necesitó
-razonamiento: no evaluado, nunca flat. Facturación: ΔR y ΔT son las diferencias
-de las medianas entre el nivel más alto y el más bajo; `phantom` cuando cada
-muestra desglosa sus tokens de razonamiento, ΔR es al menos 256 y ΔT no es
-positivo o ΔR/ΔT supera el límite: 3 × el extremo alto de
-`performance.decode_tps` del perfil o, si no, 1.500 tokens/s. En modo de
-comparación la referencia recibe la misma escala: un objetivo plano frente a una
-referencia que escala es `ignored_by_relay`, ambos planos es no evaluado, y el
-límite pasa a ser 3 × la tasa implícita propia de la referencia. La evidencia
-lista por nivel R, T y la fuente de R de cada muestra, las medianas, la razón, ρ
-(full), ΔR, ΔT, la tasa implícita y el límite con su origen.
+razonamiento: no evaluado, nunca flat. El razonamiento que crece sin una mediana
+de T más larga no se evalúa: con dos muestras por nivel, la fluctuación de las
+colas decide el tiempo, y si los tokens son reales es la pregunta de la
+comprobación de facturación. Sin una referencia que escale, `flat` y `weak`
+necesitan una mediana de R de al menos 512 tokens en el nivel más alto, ya que
+un modelo de pensamiento adaptativo puede decidir que el acertijo necesita poca
+reflexión con cualquier esfuerzo (por debajo: no evaluado); un nivel más alto de
+al menos 1,2 veces el más bajo que no cumple la regla anterior (en full también
+1,5 veces fuera del orden de niveles) es `weak`, una advertencia, y menos es
+`flat`. Facturación: ΔR y ΔT son las diferencias de las medianas entre el nivel
+más alto y el más bajo; `phantom` cuando cada muestra desglosa sus tokens de
+razonamiento, ΔR es al menos 256 (el mínimo de tokens de la comprobación de
+tiempo por solicitud de `reasoning_channel`) y el tiempo que ΔR necesita al
+límite supera ΔT en más que el ruido de latencia: el mayor rango de latencia
+entre las muestras de un nivel, al menos 1 s. El límite es 3 × el extremo alto
+de `performance.decode_tps` del perfil o, si no, 1.500 tokens/s. Estos umbrales
+(128, 512, 1,2, 1,5, 0,6, 256, 1 s) son primeras estimaciones sin calibrar. En
+modo de comparación la referencia recibe la misma escala: un objetivo plano
+frente a una referencia que escala es `ignored_by_relay`, ambos planos es no
+evaluado, y el límite pasa a ser 3 × la tasa implícita propia de la referencia.
+La evidencia lista por nivel R, T y la fuente de R de cada muestra, las
+medianas, la razón, ρ (full), ΔR, ΔT, la tasa implícita y el límite con su
+origen.
 
 | Comprobación | Resultado | Estado | Efecto |
 |---|---|---|---|
 | `reasoning_effort.effect` (Efecto del esfuerzo de razonamiento) | Un esfuerzo mayor hace que el modelo razone más y tarde más. | Correcto | 100 pts |
 |  | Un esfuerzo mayor no añade razonamiento: el parámetro de esfuerzo se elimina o se fija. | Fallo · Media | 30 pts |
+|  | Un esfuerzo mayor añade solo un poco de razonamiento, o lo añade fuera del orden de niveles, sin referencia con la que comparar: el parámetro puede estar fijado, o el modelo consideró fácil el acertijo. | Advertencia · Baja | 60 pts |
 |  | Un esfuerzo mayor no añade razonamiento en el relay mientras la referencia sí escala: el relay ignora el parámetro de esfuerzo. | Fallo · Media | 15 pts |
-|  | Un solo nivel de esfuerzo, una muestra fallida, un acertijo que necesitó poco razonamiento o una referencia que tampoco escala; no se cuenta. | No concluyente · Baja | No computa |
+|  | Solo un nivel de esfuerzo, una muestra fallida, un acertijo que necesitó poco razonamiento, razonamiento que creció sin tardar más, o una referencia que tampoco escala; no se cuenta. | No concluyente · Baja | No computa |
 | `reasoning_effort.billing` | Los tokens de razonamiento informados no crecen más rápido que el tiempo necesario para producirlos. | Correcto | 100 pts |
 |  | Los tokens de razonamiento crecen sin el tiempo necesario para producirlos: el uso informado está inflado. | Fallo · Media | 30 pts |
 |  | No hay tokens de razonamiento informados o no hay contraste entre los niveles de esfuerzo; no se cuenta. | No concluyente · Baja | No computa |

@@ -930,23 +930,35 @@ a do nível mais baixo e a mediana de T é maior; em full, a correlação de pos
 de Spearman entre a ordem dos níveis e a mediana de R também tem de ser pelo
 menos 0,6 (os níveis intermédios são evidência, não pontuam sozinhos). Uma
 mediana de R abaixo de 128 tokens no nível mais alto significa que o enigma não
-precisou de raciocínio: não avaliado, nunca flat. Cobrança: ΔR e ΔT são as
+precisou de raciocínio: não avaliado, nunca flat. Raciocínio que cresce sem uma
+mediana de T mais longa não é avaliado: com duas amostras por nível, a variação
+das filas decide o tempo, e se os tokens são reais é a pergunta da verificação
+de cobrança. Sem uma referência que escale, `flat` e `weak` exigem uma mediana
+de R de pelo menos 512 tokens no nível mais alto, pois um modelo de pensamento
+adaptativo pode decidir que o enigma precisa de pouca reflexão em qualquer
+esforço (abaixo disso: não avaliado); um nível mais alto de pelo menos 1,2 vezes
+o mais baixo que falha a regra acima (no full também 1,5 vezes fora da ordem dos
+níveis) é `weak`, um aviso, e menos é `flat`. Cobrança: ΔR e ΔT são as
 diferenças das medianas entre o nível mais alto e o mais baixo; `phantom` quando
-cada amostra discrimina os seus tokens de raciocínio, ΔR é pelo menos 256 e ΔT
-não é positivo ou ΔR/ΔT está acima do teto: 3 × o extremo alto de
-`performance.decode_tps` do perfil, senão 1.500 tokens/s. No modo de comparação
-a referência recebe a mesma escala: um alvo plano diante de uma referência que
-escala é `ignored_by_relay`, ambos planos é não avaliado, e o teto passa a 3 × a
-taxa implícita da própria referência. A evidência lista por nível R, T e a fonte
-de R de cada amostra, as medianas, a razão, ρ (full), ΔR, ΔT, a taxa implícita e
-o teto com a sua origem.
+cada amostra discrimina os seus tokens de raciocínio, ΔR é pelo menos 256 (o
+mínimo de tokens da verificação de tempo por pedido de `reasoning_channel`) e o
+tempo de que ΔR precisa no teto excede ΔT em mais do que o ruído de latência: o
+maior intervalo de latência entre as amostras de um nível, pelo menos 1 s. O
+teto é 3 × o extremo alto de `performance.decode_tps` do perfil, senão 1.500
+tokens/s. Estes limiares (128, 512, 1,2, 1,5, 0,6, 256, 1 s) são primeiras
+estimativas não calibradas. No modo de comparação a referência recebe a mesma
+escala: um alvo plano diante de uma referência que escala é `ignored_by_relay`,
+ambos planos é não avaliado, e o teto passa a 3 × a taxa implícita da própria
+referência. A evidência lista por nível R, T e a fonte de R de cada amostra, as
+medianas, a razão, ρ (full), ΔR, ΔT, a taxa implícita e o teto com a sua origem.
 
 | Verificação | Resultado | Estado | Efeito |
 |---|---|---|---|
 | `reasoning_effort.effect` (Efeito do esforço de raciocínio) | Um esforço maior faz o modelo raciocinar mais e demorar mais. | Aprovado | 100 pts |
 |  | Um esforço maior não acrescenta raciocínio: o parâmetro de esforço é removido ou fixado. | Falha · Média | 30 pts |
+|  | Um esforço maior acrescenta apenas um pouco de raciocínio, ou acrescenta-o fora da ordem dos níveis, sem referência para comparar: o parâmetro pode estar fixado, ou o modelo julgou o enigma fácil. | Aviso · Baixa | 60 pts |
 |  | Um esforço maior não acrescenta raciocínio no relay enquanto a referência escala: o relay ignora o parâmetro de esforço. | Falha · Média | 15 pts |
-|  | Apenas um nível de esforço, uma amostra com falha, um enigma que exigiu pouco raciocínio ou uma referência que também não escala; não contabilizado. | Inconclusivo · Baixa | Não contabilizado |
+|  | Apenas um nível de esforço, uma amostra falhada, um enigma que precisou de pouco raciocínio, raciocínio que cresceu sem demorar mais, ou uma referência que também não escala; não contado. | Inconclusivo · Baixa | Não contabilizado |
 | `reasoning_effort.billing` | Os tokens de raciocínio informados não crescem mais depressa do que o tempo para produzi-los. | Aprovado | 100 pts |
 |  | Os tokens de raciocínio crescem sem o tempo para produzi-los: o uso informado está inflado. | Falha · Média | 30 pts |
 |  | Nenhum token de raciocínio informado ou nenhum contraste entre os níveis de esforço; não contabilizado. | Inconclusivo · Baixa | Não contabilizado |

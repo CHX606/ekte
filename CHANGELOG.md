@@ -77,8 +77,16 @@ ekte has three eras:
     is a medium failure, the parameter dropped or pinned. Reported reasoning
     tokens that grow without the time to produce them (faster than 3× the
     profile's decode rate, the baseline's rate, or 1,500 tokens/s) are a
-    medium billing failure. A puzzle answered with little reasoning at every
-    level is not assessed, never flat. It is the slowest of the three: 4
+    medium billing failure, but only when the missing time exceeds the latency
+    noise (the spread between a level's samples, at least 1 s), so a fast host
+    with queueing jitter is not called padded; reasoning that grows without
+    taking longer is not assessed rather than flat. A puzzle answered with
+    little reasoning at every level is not assessed, never flat, and `flat`
+    needs at least 512 reasoning tokens at the top level, since
+    adaptive-thinking models may think little at any effort; a small increase
+    (at least 1.2×, or out of order on `full`) without a baseline is only a
+    `weak` warning. These thresholds are uncalibrated first estimates
+    (#290, #366, #367). It is the slowest of the three: 4
     requests on `deep`, up to 14 on `full`, each allowed 8,192 output tokens.
   - In compare mode each detector repeats its decisive probes on the baseline
     and sets `baseline_compared`, so a stale reference cannot raise a HIGH.

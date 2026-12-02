@@ -948,11 +948,23 @@ quella del livello più basso e la mediana di T è più lunga; in full anche la
 correlazione di rango di Spearman tra l'ordine dei livelli e la mediana di R
 deve essere almeno 0,6 (i livelli intermedi sono indizi, non valutati da soli).
 Una mediana di R sotto i 128 token al livello più alto significa che l'enigma
-non richiedeva ragionamento: non valutato, mai flat. Fatturazione: ΔR e ΔT sono
-le differenze delle mediane tra il livello più alto e il più basso; `phantom`
-quando ogni campione dettaglia i propri token di ragionamento, ΔR è almeno 256 e
-ΔT non è positivo oppure ΔR/ΔT supera il tetto: 3 × l'estremo alto di
-`performance.decode_tps` del profilo, altrimenti 1.500 token/s. In modalità
+non richiedeva ragionamento: non valutato, mai flat. Un ragionamento che cresce
+senza una mediana di T più lunga non è valutato: con due campioni per livello,
+il jitter delle code decide il tempo, e se i token siano reali è la domanda del
+controllo di fatturazione. Senza un riferimento che scala, `flat` e `weak`
+richiedono una mediana di R di almeno 512 token al livello più alto, perché un
+modello a ragionamento adattivo può decidere che l'enigma richiede poca
+riflessione a qualsiasi sforzo (sotto: non valutato); un livello più alto di
+almeno 1,2 volte il più basso che manca la regola sopra (in full anche 1,5 volte
+fuori dall'ordine dei livelli) è `weak`, un avviso, e meno è `flat`.
+Fatturazione: ΔR e ΔT sono le differenze delle mediane tra il livello più alto e
+il più basso; `phantom` quando ogni campione dettaglia i propri token di
+ragionamento, ΔR è almeno 256 (la soglia di token del controllo dei tempi per
+richiesta di `reasoning_channel`) e il tempo che ΔR richiede al tetto supera ΔT
+di più del rumore di latenza: il più ampio intervallo di latenza tra i campioni
+di un livello, almeno 1 s. Il tetto è 3 × l'estremo alto di
+`performance.decode_tps` del profilo, altrimenti 1.500 token/s. Queste soglie
+(128, 512, 1,2, 1,5, 0,6, 256, 1 s) sono prime stime non calibrate. In modalità
 confronto il riferimento riceve la stessa scala: un target piatto contro un
 riferimento che scala è `ignored_by_relay`, entrambi piatti è non valutato, e il
 tetto diventa 3 × il tasso implicito del riferimento stesso. Le evidenze
@@ -964,8 +976,9 @@ provenienza.
 |---|---|---|---|
 | `reasoning_effort.effect` (Effetto dello sforzo di ragionamento) | Uno sforzo maggiore fa ragionare il modello di più e più a lungo. | Superato | 100 pt |
 |  | Uno sforzo maggiore non aggiunge ragionamento: il parametro di sforzo viene rimosso o fissato. | Fallito · Media | 30 pt |
+|  | Uno sforzo maggiore aggiunge solo poco ragionamento, o lo aggiunge fuori dall'ordine dei livelli, senza un riferimento con cui confrontare: il parametro potrebbe essere fissato, o il modello ha giudicato facile l'enigma. | Avviso · Bassa | 60 pt |
 |  | Uno sforzo maggiore non aggiunge ragionamento sul relay mentre il riferimento scala: il relay ignora il parametro di sforzo. | Fallito · Media | 15 pt |
-|  | Un solo livello di sforzo, un campione fallito, un enigma che ha richiesto poco ragionamento o un riferimento che non scala neppure lui; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
+|  | Un solo livello di sforzo, un campione fallito, un enigma che ha richiesto poco ragionamento, un ragionamento cresciuto senza richiedere più tempo, o un riferimento che non scala nemmeno lui; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
 | `reasoning_effort.billing` | I token di ragionamento dichiarati non crescono più in fretta del tempo necessario a produrli. | Superato | 100 pt |
 |  | I token di ragionamento crescono senza il tempo necessario a produrli: l'uso dichiarato è gonfiato. | Fallito · Media | 30 pt |
 |  | Nessun token di ragionamento dichiarato o nessun contrasto tra i livelli di sforzo; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |

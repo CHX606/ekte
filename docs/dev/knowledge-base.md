@@ -176,10 +176,18 @@ they do not hold):
   did not need to reason, so the effect is not assessed) and `EFFECT_RATIO`
   (1.5: the top level must reason at least that much more than the lowest)
   depend on that cost; `EFFECT_MIN_RHO` (0.6, `full` only) on how monotonic
-  real models are.
+  real models are. `EFFECT_FLAT_MIN_TOP_TOKENS` (512: without a scaling
+  baseline, `flat` or `weak` needs the top level to reason at least this much,
+  as adaptive-thinking models may think little at any effort) and
+  `EFFECT_WEAK_RATIO` (1.2: a smaller increase is `flat`, a larger one that
+  misses the rule `weak`) follow from how much adaptive models vary (#367).
 - **Billing ceiling.** Without a baseline or a profile `performance.decode_tps`,
   `reasoning_effort.billing` uses `BILLING_CEILING_TPS` (1,500 tokens/s) as the
   fastest plausible reasoning rate; a fast real model must stay below it.
+  `BILLING_NOISE_FLOOR_MS` (1 s) is the least latency noise granted before the
+  time the extra tokens need at the ceiling contradicts the extra time spent
+  (the samples' own spread raises it); `BILLING_MIN_DELTA` is the timing
+  check's `TIMING_MIN_TOKENS` (256) (#366).
 - **Anthropic effort path.** `DEFAULT_EFFORT_PARAMS["anthropic"]` is
   `output_config.effort`, confirmed against the effort guide and the Messages
   API reference (2026-12), not yet against a live call. The 5.x models think

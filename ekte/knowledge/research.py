@@ -9,7 +9,8 @@ prompt cannot drift from what the importer accepts.
 
 from __future__ import annotations
 
-from typing import Any
+from types import UnionType
+from typing import Any, Union, get_origin
 
 import yaml
 from pydantic import BaseModel
@@ -99,7 +100,12 @@ _RC_HELP: dict[str, str] = {
 
 
 def _type_name(annotation: Any) -> str:
-    text = getattr(annotation, "__name__", None) or str(annotation)
+    # A union is written out in full: Python 3.14 gives ``X | None`` the
+    # ``__name__`` "Union".
+    if get_origin(annotation) in (Union, UnionType):
+        text = str(annotation)
+    else:
+        text = getattr(annotation, "__name__", None) or str(annotation)
     return text.replace("typing.", "").replace("ekte.knowledge.schema.", "")
 
 

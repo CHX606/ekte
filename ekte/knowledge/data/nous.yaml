@@ -1,7 +1,7 @@
 # ekte knowledge base — Nous Research
 # Auto-generated from web-verified research (2026-11-05). Edit freely.
 provider: nous
-last_verified: '2026-11-05'
+last_verified: '2026-12-02'
 display_name: Nous Research
 openai_compatible: true
 # Nous Portal inference API (OpenAI-compatible). The Portal docs page lists
@@ -9,7 +9,6 @@ openai_compatible: true
 # Both are kept as hints until one is confirmed as the canonical host.
 base_url_hints:
 - https://inference-api.nousresearch.com/v1
-- https://inference.nousresearch.com/v1
 default_tool_format: openai_function
 models:
 - id: NousResearch/Hermes-4-70B
@@ -47,7 +46,7 @@ models:
   - alibaba
   - mistral
   fingerprints: []
-  notes: 'Hermes 4 70B (repo NousResearch/Hermes-4-70B on the NousResearch HF org page, ~71B params, updated 2025-09-02; technical report arXiv 2508.18255 dated 2025-08-25, both via search). Hybrid reasoning (answers directly or emits an explicit reasoning trace; toggled by the reasoning-enabled boolean on OpenRouter). Fine-tune of Meta-Llama-3.1-70B, so llama and meta are deliberately NOT in identity_forbidden. Served on OpenRouter as nousresearch/hermes-4-70b (released 2025-08-26 per the OpenRouter listing) and listed as the default model on the Nous Portal API (Langertha integration page). Context window (listed as 131K by OpenRouter, a host figure) is not used: -1. Tool support is mixed across sources (one OpenRouter endpoint rejects tools), so supports_tools is left true as a Hermes trait; verify before relying on it. Hugging Face repo name NousResearch/Hermes-4-70B was not opened directly. Context 131072 from max_position_embeddings in the vendor''s Hugging Face config.json (NousResearch/Hermes-4-70B), checked 2026-11-05. No reasoning_control block: hybrid reasoning is a boolean switch (on OpenRouter, the host); the records name no effort levels.'
+  notes: 'Hermes 4 70B (repo NousResearch/Hermes-4-70B on the NousResearch HF org page, ~71B params, updated 2025-09-02; technical report arXiv 2508.18255 dated 2025-08-25, both via search). Hybrid reasoning (answers directly or emits an explicit reasoning trace; toggled by the reasoning-enabled boolean on OpenRouter). Fine-tune of Meta-Llama-3.1-70B, so llama and meta are deliberately NOT in identity_forbidden. Served on OpenRouter as nousresearch/hermes-4-70b (released 2025-08-26 per the OpenRouter listing) and listed as the default model on the Nous Portal API (Langertha integration page). Context window (listed as 131K by OpenRouter, a host figure) is not used: -1. Tool support is mixed across sources (one OpenRouter endpoint rejects tools), so supports_tools is left true as a Hermes trait; verify before relying on it. Hugging Face repo name NousResearch/Hermes-4-70B was not opened directly. Context 131072 from max_position_embeddings in the vendor''s Hugging Face config.json (NousResearch/Hermes-4-70B), checked 2026-11-05. No reasoning_control block: the Nous inference API spec (portal.nousresearch.com/api/openapi, 2026-12) has no effort control; Hermes 4 reasons only when a fixed system prompt asks for it, with the thoughts in <think> tags.'
 - id: NousResearch/Hermes-4-405B
   aliases:
   - nousresearch/hermes-4-405b
@@ -83,7 +82,7 @@ models:
   - alibaba
   - mistral
   fingerprints: []
-  notes: 'Hermes 4 405B, large reasoning model; fine-tune of Meta-Llama-3.1-405B, so llama is its base brand (in identity_keywords) and llama/meta are NOT forbidden. Hugging Face repo NousResearch/Hermes-4-405B not confirmed in this session (unverified; search budget ran out). Served on OpenRouter as nousresearch/hermes-4-405b (listing seen via a mirror of the OpenRouter page; pricing and context not confirmed) and listed on the Nous Portal API (Langertha integration page). Limits unknown (-1). Hugging Face repo name NousResearch/Hermes-4-405B not opened directly. Context 131072 from max_position_embeddings in the vendor''s Hugging Face config.json (NousResearch/Hermes-4-405B), checked 2026-11-05. No reasoning_control block: hybrid reasoning is a boolean switch (on OpenRouter, the host); the records name no effort levels.'
+  notes: 'Hermes 4 405B, large reasoning model; fine-tune of Meta-Llama-3.1-405B, so llama is its base brand (in identity_keywords) and llama/meta are NOT forbidden. Hugging Face repo NousResearch/Hermes-4-405B not confirmed in this session (unverified; search budget ran out). Served on OpenRouter as nousresearch/hermes-4-405b (listing seen via a mirror of the OpenRouter page; pricing and context not confirmed) and listed on the Nous Portal API (Langertha integration page). Limits unknown (-1). Hugging Face repo name NousResearch/Hermes-4-405B not opened directly. Context 131072 from max_position_embeddings in the vendor''s Hugging Face config.json (NousResearch/Hermes-4-405B), checked 2026-11-05. No reasoning_control block: the Nous inference API spec (portal.nousresearch.com/api/openapi, 2026-12) has no effort control; Hermes 4 reasons only when a fixed system prompt asks for it, with the thoughts in <think> tags.'
 - id: NousResearch/Hermes-4.3-36B
   aliases:
   - Hermes-4.3-36B
@@ -119,7 +118,7 @@ models:
   - alibaba
   - mistral
   fingerprints: []
-  notes: 'Hermes 4.3 36B, hybrid-mode reasoning model built on the ByteDance Seed 36B base (official card at NousResearch/Hermes-4.3-36B, read via search). Base is Seed, not Llama, so bytedance / seed are NOT forbidden either. Card states it is not deployed by any Hugging Face Inference Provider; it is listed as available on the Nous Portal API (Langertha integration page). Release reported as December 2025 by secondary sources. Context is reported inconsistently (512K vs 524K) by secondary sources, so left unknown (-1). Benchmark numbers from secondary reproductions are not used. Context 524288 from max_position_embeddings in the vendor''s Hugging Face config.json (NousResearch/Hermes-4.3-36B), checked 2026-11-05. No reasoning_control block: hybrid reasoning is a boolean switch (on OpenRouter, the host); the records name no effort levels.'
+  notes: 'Hermes 4.3 36B, hybrid-mode reasoning model built on the ByteDance Seed 36B base (official card at NousResearch/Hermes-4.3-36B, read via search). Base is Seed, not Llama, so bytedance / seed are NOT forbidden either. Card states it is not deployed by any Hugging Face Inference Provider; it is listed as available on the Nous Portal API (Langertha integration page). Release reported as December 2025 by secondary sources. Context is reported inconsistently (512K vs 524K) by secondary sources, so left unknown (-1). Benchmark numbers from secondary reproductions are not used. Context 524288 from max_position_embeddings in the vendor''s Hugging Face config.json (NousResearch/Hermes-4.3-36B), checked 2026-11-05. No reasoning_control block: the Nous inference API spec (portal.nousresearch.com/api/openapi, 2026-12) has no effort control; Hermes 4 reasons only when a fixed system prompt asks for it, with the thoughts in <think> tags.'
 - id: NousResearch/Hermes-3-Llama-3.1-405B
   aliases:
   - nousresearch/hermes-3-llama-3.1-405b
@@ -174,3 +173,5 @@ sources:
 - https://cloudprice.net/models/nousresearch/hermes-3-llama-3.1-405b
 - https://www.getmaxim.ai/bifrost/model-library/compare/openrouter/hermes-3-llama-3.1-405b
 - https://portal.nousresearch.com/api-docs
+- https://portal.nousresearch.com/api/openapi
+- https://portal.nousresearch.com/llms.txt

@@ -167,13 +167,12 @@ they do not hold):
   their `extra` stays empty; Opus 4.8, 4.7, 4.6 and Sonnet 4.6 think only with
   `thinking: {type: adaptive}`, which their blocks send in `extra`.
 
-[#347](https://github.com/mn567250/ekte/issues/347) filled the blocks the
-recorded research supports (`claude-opus-4-8`, `kimi-k3.1-pro`); every other
-reasoning profile says in its notes what is missing. Checking those gaps
-against the official documentation, especially `visible` for the OpenAI and
-Anthropic models whose effort levels are already recorded, is the natural
-moment to run `ekte check --suite full` against the official APIs and record
-what these checks see.
+[#347](https://github.com/mn567250/ekte/issues/347) filled the blocks from the
+vendors' documentation (2026-12); every other reasoning profile says in its
+notes what is missing. Gemini and xAI are still open: their documentation had
+moved to hosts that could not be reached. Running `ekte check --suite full`
+against the official APIs of the models with a block is the natural next step
+to record what these checks see.
 
 ## Tokenizer factors
 

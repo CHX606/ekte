@@ -120,6 +120,11 @@ NOT_VENDOR_DOCS = ("openrouter.ai", "litellm", "github.com/BerriAI", "llm-stats.
                    "substack.com", "vercel.com", "wikipedia.org", "simonwillison.net")
 
 
+# Effort names outside KNOWN_EFFORTS that a vendor documents (each one makes
+# the importer warn): DeepSeek's thinking-mode guide accepts "ultra" (mapped to max).
+JUSTIFIED_EFFORTS = {"deepseek": {"ultra"}}
+
+
 def _packaged_reasoning_models():
     kb = load_knowledge_base(include_user=False)
     return [(p, m) for p in kb.providers.values() for m in p.models if m.reasoning]
@@ -148,8 +153,8 @@ def test_packaged_blocks_cite_a_vendor_source_and_a_date():
         # the URL the research recorded for the provider, never a relay listing
         assert rc.source in p.sources, m.id
         assert not any(host in rc.source for host in NOT_VENDOR_DOCS), m.id
-        # no importer warning for an unknown effort name
-        assert set(rc.efforts) <= set(KNOWN_EFFORTS), m.id
+        # no importer warning for an unknown effort name, except the justified ones
+        assert set(rc.efforts) <= set(KNOWN_EFFORTS) | JUSTIFIED_EFFORTS.get(p.provider, set()), m.id
 
 
 # ----- snapshot ------------------------------------------------------------- #

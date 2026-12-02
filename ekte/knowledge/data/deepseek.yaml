@@ -1,7 +1,7 @@
 # ekte knowledge base — DeepSeek (DeepSeek-AI / Hangzhou DeepSeek)
 # Auto-generated from web-verified research (2026-10-25). Edit freely.
 provider: deepseek
-last_verified: '2026-10-25'
+last_verified: '2026-12-02'
 display_name: DeepSeek (DeepSeek-AI / Hangzhou DeepSeek)
 openai_compatible: true
 base_url_hints:
@@ -121,7 +121,23 @@ models:
   - alibaba
   - llama
   - meta
-  notes: 'Current cheap model: DeepSeek-V4.1-Flash, launched 2026-09-10 with native visual understanding (smallest model of DeepSeek''s new architecture family). Served under the rolling id deepseek-flash; the 2026-10-17 snapshot DeepSeek-V4.1-Flash-1017 (a minor update that shortens task execution and output) replaced it in place at unchanged price. The retired V4-Flash ids deepseek-v4-flash / deepseek-v4-flash-vision-exp are temporarily routed here. 1M context, 393,216 max output. Thinking on by default (OpenAI-compatible thinking toggle as on V4). Peak/off-peak pricing ~$0.30/$1.20 per MTok peak, $0.15/$0.60 off-peak, $0.003 cache hit. Open weights (MIT). No reasoning_control block: the research did not record which effort levels this model accepts.'
+  reasoning_control:
+    efforts:
+    - minimal
+    - low
+    - medium
+    - high
+    - xhigh
+    - max
+    - ultra
+    default: high
+    visible: raw
+    extra:
+      thinking:
+        type: enabled
+    source: https://api-docs.deepseek.com/guides/thinking_mode
+    verified: 2026-12
+  notes: 'Current cheap model: DeepSeek-V4.1-Flash, launched 2026-09-10 with native visual understanding (smallest model of DeepSeek''s new architecture family). Served under the rolling id deepseek-flash; the 2026-10-17 snapshot DeepSeek-V4.1-Flash-1017 (a minor update that shortens task execution and output) replaced it in place at unchanged price. The retired V4-Flash ids deepseek-v4-flash / deepseek-v4-flash-vision-exp are temporarily routed here. 1M context, 393,216 max output. Thinking on by default (thinking={type:enabled/disabled}); reasoning_effort low|high|max natively, other values mapped per the thinking-mode guide. Peak/off-peak pricing ~$0.30/$1.20 per MTok peak, $0.15/$0.60 off-peak, $0.003 cache hit. Open weights (MIT).'
 - id: deepseek-v4-flash
   aliases:
   - DeepSeek-V4-Flash
@@ -205,7 +221,23 @@ models:
     decode_tps: [20, 60]
     source: https://benchlm.ai/llm-speed (Artificial Analysis output-speed medians)
     measured: 2026-09
-  notes: 'Still served (the planned 2026-09-14 shutdown was reversed; billing unchanged). Current high-end reasoning/coding/agentic model, released 2026-04-24. 1.6T total / 49B activated MoE, open weights (MIT). 1M context, 384K max output. Thinking mode supports tool calls. Supports json_object mode, not strict json_schema. Pricing approx $0.003625 cache-hit / $0.435 cache-miss input, $0.87 output per 1M. Lower concurrency limit (500) than flash (2500). Since 2026-08-13 the id serves the GA release DeepSeek-V4-Pro-0813 (api-docs news260813; open weights deepseek-ai/DeepSeek-V4-Pro-0813, MIT, with a DSpark speculative-decoding module); reasoning_effort low|high|max. Checked 2026-11-05. No reasoning_control block: the records give different reasoning_effort lists for V4 Flash (high/max) and V4 Pro (low|high|max) and do not say whether other values are rejected or mapped, so the levels need a check against the thinking-mode guide.'
+  reasoning_control:
+    efforts:
+    - minimal
+    - low
+    - medium
+    - high
+    - xhigh
+    - max
+    - ultra
+    default: high
+    visible: raw
+    extra:
+      thinking:
+        type: enabled
+    source: https://api-docs.deepseek.com/guides/thinking_mode
+    verified: 2026-12
+  notes: Still served (the planned 2026-09-14 shutdown was reversed; billing unchanged). Current high-end reasoning/coding/agentic model, released 2026-04-24. 1.6T total / 49B activated MoE, open weights (MIT). 1M context, 384K max output. Thinking mode supports tool calls. Supports json_object mode, not strict json_schema. Pricing approx $0.003625 cache-hit / $0.435 cache-miss input, $0.87 output per 1M. Lower concurrency limit (500) than flash (2500). Since 2026-08-13 the id serves the GA release DeepSeek-V4-Pro-0813 (api-docs news260813; open weights deepseek-ai/DeepSeek-V4-Pro-0813, MIT, with a DSpark speculative-decoding module). reasoning_effort takes low|high|max natively; the thinking-mode guide (2026-12) maps minimal to low, medium and xhigh to high and ultra to max, so all are accepted. Checked 2026-11-05.
 fingerprints:
 - id: tokenizer-special-char
   signal: tokenizer artifact — distinctive special-token delimiters

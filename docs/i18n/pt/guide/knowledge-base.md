@@ -61,6 +61,17 @@ As verificações de raciocínio (`reasoning_support`, `reasoning_channel`,
 `reasoning_effort`) só correm para um perfil com este bloco: um modelo de
 raciocínio sem ele recebe uma constatação informativa «sem referência», nenhuma
 sonda e nenhuma pontuação.
+O campo opcional `validates` (por omissão `true`) diz se a API nativa
+rejeita com um 4xx um valor de esforço fora de `efforts`; defina-o como `false`
+só quando o fornecedor documenta (ou foi visto) aceitar qualquer valor, e então
+`reasoning_support` reporta um valor inválido aceite como informativo. Um perfil
+que o omite mantém o seu hash de perfil.
+`reasoning_support` só levanta a sua constatação HIGH no protocolo nativo do
+fornecedor, que o ekte deriva do perfil em vez de o guardar: um modelo com o
+formato de ferramentas `anthropic_tool_use` fala Anthropic Messages; um
+fornecedor com `openai_function` e `openai_compatible: true` fala Chat
+Completions, e a OpenAI também a Responses API; qualquer outro formato (como
+`gemini_function`) não é nenhum dos protocolos do ekte.
 
 Cada relatório regista o perfil contra o qual auditou (`knowledge`: fornecedor,
 modelo, como o id foi resolvido, a sua origem e um instantâneo completo com o seu

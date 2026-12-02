@@ -705,30 +705,50 @@ actuelles.
 annonce un modèle de raisonnement avec un bloc `reasoning_control` dans la base
 de connaissances ; sinon rien n'est envoyé ni noté. Les niveaux d'effort
 qu'accepte un modèle diffèrent entre modèles d'un même fournisseur : c'est donc
-une preuve d'identité au niveau du modèle. Une valeur de contrôle invalide part
-d'abord : un 4xx montre que le paramètre d'effort atteint un point d'accès qui
-le valide. Puis chaque niveau connu (de `none` à `max`, plus tout autre niveau
-du profil) est envoyé une fois sur le chemin d'effort du protocole, sans
-adaptation des paramètres et avec de la place pour 1024 tokens de sortie. Un
-niveau que la base de connaissances liste doit être accepté, un niveau qu'elle
-ne liste pas doit être refusé. Un niveau à refuser qui est accepté est envoyé
-une seconde fois, et n'est HIGH que si les deux appels sont acceptés et que la
-valeur de contrôle a été rejetée. En mode comparaison, les niveaux ni acceptés
-ni refusés comme prévu partent aussi vers la référence, ce qui distingue un
-relais qui écarte un niveau d'une limite du modèle.
+une preuve d'identité au niveau du modèle. Une valeur de contrôle invalide et
+chaque niveau connu (`none` à `max`, plus tout autre niveau du profil) sont
+envoyés une fois sur le chemin d'effort du protocole, sans adaptation des
+paramètres et avec de la place pour 1024 tokens de sortie. Le contrôle n'est
+validé que s'il est rejeté avec un 4xx alors qu'au moins un niveau listé par la
+base de connaissances a été accepté avec le même corps : le rejet porte alors
+sur la valeur d'effort, pas sur la requête. Un 408, 425 ou 429 est une réponse
+temporaire, pas un rejet, et compte comme absence de réponse pour le contrôle et
+pour chaque niveau. Derrière un contrôle validé, un niveau listé doit être
+accepté et un niveau non listé refusé. Sans contrôle validé, l'acceptation ne
+prouve rien : aucun niveau accepté n'est compté et le score vient du seul
+contrôle. Quand la base de connaissances indique que le fournisseur ne valide pas
+la valeur (`validates: false`), ou que la référence l'accepte aussi, un contrôle
+accepté est informatif. Un niveau à refuser qui est accepté est renvoyé une
+seconde fois et n'est HIGH que si les deux appels sont acceptés, que le contrôle
+a été validé et que la sonde a tourné sur le protocole natif du fournisseur
+(Anthropic Messages pour les modèles Claude, Chat Completions pour les
+fournisseurs dont l'API le parle, plus la Responses API pour OpenAI ; voir le
+guide de la base de connaissances), ou si la référence sur le même protocole
+refuse le niveau. Sur un autre protocole, une couche de traduction peut valider
+selon son propre vocabulaire et convertir un niveau réel mais non pris en charge
+en un niveau que le modèle accepte : le résultat est alors plafonné à moyen. En
+mode comparaison, les niveaux rejetés ou acceptés hors du protocole natif sont
+aussi envoyés à la référence, ce qui distingue un relais qui abandonne un niveau
+d'une limite du modèle ; un contrôle accepté est aussi envoyé à la référence.
 
 | Contrôle | Résultat | Statut | Effet |
 |---|---|---|---|
-| `reasoning_support.control` | La valeur d'effort invalide a été rejetée avec un 4xx : le paramètre atteint un point d'accès qui le valide ; non compté. | Info | Non compté |
+| `reasoning_support.control` | La valeur d'effort invalide a été rejetée avec un 4xx alors qu'un niveau listé par la base de connaissances était accepté : le paramètre atteint un endpoint qui le valide ; non compté. | Info | Non compté |
 |  | La valeur d'effort invalide a été acceptée : le relais supprime le paramètre ou ne le valide pas. | Avertissement · Faible | 60 pts |
+|  | La valeur d'effort invalide a été acceptée, car selon la base de connaissances le fournisseur ne la valide pas ; non compté. | Info | Non compté |
+|  | La valeur d'effort invalide a été acceptée, et la référence l'accepte aussi ; non compté. | Info | Non compté |
+|  | La valeur d'effort invalide a été rejetée avec un 4xx, mais aucun niveau listé par la base de connaissances n'a été accepté, donc le rejet peut viser la requête et non la valeur ; non compté. | Non concluant · Faible | Non compté |
 |  | Erreur serveur ou pas de réponse ; non compté. | Non concluant · Faible | Non compté |
-| `reasoning_support.level` (Niveaux d'effort de raisonnement) | Un niveau que la base de connaissances liste a été accepté. | Réussi | 100 pts |
+| `reasoning_support.level` (Niveaux d'effort de raisonnement) | Un niveau listé par la base de connaissances a été accepté, alors que la valeur invalide était rejetée. | Réussi | 100 pts |
+|  | Un niveau listé par la base de connaissances a été accepté, mais le rejet de la valeur invalide n'est pas établi, donc l'acceptation ne prouve rien ; non compté. | Info | Non compté |
 |  | Un niveau que la base de connaissances ne liste pas a été refusé avec un 4xx. | Réussi | 100 pts |
+|  | Un niveau non listé par la base de connaissances a été refusé, mais tous les niveaux listés aussi, donc le refus peut viser la requête ; non compté. | Non concluant · Faible | Non compté |
 |  | Un niveau que la base de connaissances liste a été rejeté avec un 4xx, sans référence pour comparer. | Avertissement · Moyenne | 30 pts |
 |  | Un niveau que la base de connaissances liste a été rejeté avec un 4xx, alors que la référence l'accepte. | Échec · Moyenne | 15 pts |
 |  | Un niveau que la base de connaissances liste a aussi été rejeté par la référence : une limite du modèle ; non compté. | Info | Non compté |
-|  | Un niveau que le modèle annoncé refuse a été accepté sur deux appels, alors que la valeur invalide a été rejetée : un autre modèle est servi. | Échec · Élevée | 0 pts |
-|  | Un niveau que la base de connaissances ne liste pas a été accepté, mais la valeur invalide aussi, donc cela ne prouve rien ; non compté. | Non concluant · Faible | Non compté |
+|  | Un niveau que le modèle annoncé refuse a été accepté sur deux appels, alors que la valeur invalide était rejetée, sur le protocole natif du fournisseur ou avec une référence qui le refuse : un autre modèle est servi. | Échec · Élevée | 0 pts |
+|  | Un niveau que le modèle annoncé refuse a été accepté sur deux appels, alors que la valeur invalide était rejetée, mais pas sur le protocole natif du fournisseur : une couche de traduction peut convertir le niveau en un niveau que le modèle accepte. | Avertissement · Moyenne | 30 pts |
+|  | Un niveau non listé par la base de connaissances a été accepté, mais le rejet de la valeur invalide n'est pas établi, donc cela ne prouve rien ; non compté. | Non concluant · Faible | Non compté |
 |  | Un niveau que le modèle annoncé refuse a été accepté une fois, mais pas à la répétition ; non compté. | Non concluant · Faible | Non compté |
 |  | Erreur serveur ou pas de réponse ; non compté. | Non concluant · Faible | Non compté |
 | `reasoning_support.applicable` | Le profil n'annonce pas de modèle de raisonnement, aucun niveau d'effort n'a donc été envoyé. | Info | Non compté |
@@ -737,8 +757,10 @@ relais qui écarte un niveau d'une limite du modèle.
 **Mises en garde.** Le verdict vaut ce que vaut la liste de niveaux de la
 base de connaissances ; un fournisseur qui ajoute un niveau à un modèle le fait
 paraître accepté sans prise en charge jusqu'à la mise à jour du profil. Un
-relais qui supprime le paramètre rend chaque niveau à refuser invérifiable
-plutôt que suspect.
+relais qui supprime le paramètre rend chaque niveau invérifiable plutôt que
+suspect, et seul le contrôle est noté. Un fournisseur dont l'API native n'est
+aucun des protocoles d'ekte (p. ex. Gemini) n'obtient jamais HIGH sans
+référence.
 
 ### `reasoning_channel` — Canal de raisonnement
 

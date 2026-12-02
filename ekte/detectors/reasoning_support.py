@@ -4,13 +4,18 @@ the claimed model accepts?
 Which effort levels a reasoning model takes differs between models of the same
 vendor, so sending every level and comparing accepted against refused with the
 knowledge base (``reasoning_control.efforts``) is cheap, near-deterministic
-model-level identity evidence. An invalid control value first tells a relay
-that forwards the parameter to a validating endpoint from one that strips it:
-only behind a validating endpoint does an accepted level prove anything.
+model-level identity evidence. An invalid control value tells a relay that
+forwards the parameter to a validating endpoint from one that strips it: only
+behind a validating endpoint does an accepted level prove anything, so without
+one no level is counted (#368). The control counts as validated only when a
+supported level sent with the same body was accepted, and transient statuses
+(429, 408) are no response (#363). An accepted unsupported level is HIGH only
+on the vendor's native protocol or when the baseline refuses it (#364).
 
 Each level is one subject of the parametrized check ``reasoning_support.level``;
 the judgement lives in :mod:`ekte.detectors.reasoning_probe`. HIGH needs the
-knowledge-base reference, a validated control and a reproduced 2xx.
+knowledge-base reference, a validated control, a reproduced 2xx and the
+native protocol (or a refusing baseline).
 """
 
 from __future__ import annotations
@@ -29,10 +34,10 @@ from ekte.detectors.reasoning_probe import (
     classify_control,
     classify_level,
     is_candidate,
+    is_refusal,
     levels_to_probe,
 )
 from ekte.detectors.scale import Scale, outcome
-from ekte.detectors.wire_attrs import is_rejection
 from ekte.models import (
     CompletionOutcome,
     DetectorResult,
@@ -52,17 +57,35 @@ _NO_RESPONSE = "Server error or no response; not counted."
 
 SCALE = Scale(
     outcome(CONTROL, "validated", None, Status.INFO,
-            label="The invalid effort value was rejected with a 4xx: the parameter reaches "
-            "a validating endpoint; not counted."),
+            label="The invalid effort value was rejected with a 4xx while a level the "
+            "knowledge base lists was accepted: the parameter reaches a validating "
+            "endpoint; not counted."),
     outcome(CONTROL, "not_validated", 60.0, Status.WARN, Severity.LOW,
             label="The invalid effort value was accepted: the relay strips the parameter "
             "or does not validate it."),
+    outcome(CONTROL, "not_validated_vendor", None, Status.INFO,
+            label="The invalid effort value was accepted, as the knowledge base says the "
+            "vendor does not validate it; not counted."),
+    outcome(CONTROL, "not_validated_baseline", None, Status.INFO,
+            label="The invalid effort value was accepted, and the baseline accepts it "
+            "too; not counted."),
+    outcome(CONTROL, "request_refused", None, Status.INCONCLUSIVE, Severity.LOW,
+            label="The invalid effort value was rejected with a 4xx, but no level the "
+            "knowledge base lists was accepted, so the rejection may concern the request, "
+            "not the value; not counted."),
     outcome(CONTROL, "no_response", None, Status.INCONCLUSIVE, Severity.LOW,
             label=_NO_RESPONSE),
     outcome(LEVEL, "accepted", 100.0, Status.PASS,
-            label="A level the knowledge base lists was accepted."),
+            label="A level the knowledge base lists was accepted, while the invalid value "
+            "was rejected."),
+    outcome(LEVEL, "accepted_unverified", None, Status.INFO,
+            label="A level the knowledge base lists was accepted, but the invalid value was "
+            "not shown to be rejected, so acceptance proves nothing; not counted."),
     outcome(LEVEL, "refused", 100.0, Status.PASS,
             label="A level the knowledge base does not list was refused with a 4xx."),
+    outcome(LEVEL, "refused_unverified", None, Status.INCONCLUSIVE, Severity.LOW,
+            label="A level the knowledge base does not list was refused, but so was every "
+            "level it lists, so the refusal may concern the request; not counted."),
     outcome(LEVEL, "rejected", 30.0, Status.WARN, Severity.MEDIUM,
             label="A level the knowledge base lists was rejected with a 4xx, with no "
             "baseline to compare."),
@@ -74,10 +97,15 @@ SCALE = Scale(
             "limit of the model; not counted."),
     outcome(LEVEL, "accepted_unsupported", 0.0, Status.FAIL, Severity.HIGH,
             label="A level the claimed model refuses was accepted on two calls, while the "
-            "invalid value was rejected: another model is served."),
+            "invalid value was rejected, on the vendor's native protocol or with the "
+            "baseline refusing it: another model is served."),
+    outcome(LEVEL, "accepted_unsupported_translated", 30.0, Status.WARN, Severity.MEDIUM,
+            label="A level the claimed model refuses was accepted on two calls, while the "
+            "invalid value was rejected, but not on the vendor's native protocol: a "
+            "translation layer may map the level to one the model takes."),
     outcome(LEVEL, "unverifiable", None, Status.INCONCLUSIVE, Severity.LOW,
-            label="A level the knowledge base does not list was accepted, but so was the "
-            "invalid value, so this proves nothing; not counted."),
+            label="A level the knowledge base does not list was accepted, but the invalid "
+            "value was not shown to be rejected, so this proves nothing; not counted."),
     outcome(LEVEL, "unstable", None, Status.INCONCLUSIVE, Severity.LOW,
             label="A level the claimed model refuses was accepted once, but not on the "
             "repeat; not counted."),
@@ -95,6 +123,9 @@ SCALE = Scale(
 _CONTROL_TITLES = {
     "validated": "Effort parameter validated",
     "not_validated": "Effort parameter not validated",
+    "not_validated_vendor": "Effort parameter not validated by the vendor",
+    "not_validated_baseline": "Effort parameter not validated by the baseline either",
+    "request_refused": "Effort parameter check refused for another reason",
     "no_response": "Effort parameter check got no response",
 }
 _APPLICABLE_TITLES = {
@@ -172,39 +203,53 @@ class ReasoningSupportDetector(Detector):
                 return await client.complete(spec)
 
         control_out = await send(ctx.client, CONTROL_VALUE)
-        control = classify_control(control_out)
         levels = levels_to_probe(control_ref)
         supported = set(control_ref.efforts)
         outs = dict(zip(levels, await asyncio.gather(*(send(ctx.client, lv) for lv in levels)),
                         strict=True))
+        # The control is judged once the levels are in: its 4xx proves
+        # validation only when a supported level got through with the same body.
+        control = classify_control(
+            control_out, supported_ok=any(outs[lv].ok for lv in levels if lv in supported)
+        )
+        native = ctx.profile is not None and protocol in ctx.profile.native_protocols()
 
         candidates = [lv for lv in levels if is_candidate(lv in supported, outs[lv], control)]
         repeats = dict(zip(candidates,
                            await asyncio.gather(*(send(ctx.client, lv) for lv in candidates)),
                            strict=True))
 
+        def classify(lv: str, base: CompletionOutcome | None = None) -> str:
+            return classify_level(lv in supported, outs[lv], control=control,
+                                  repeat=repeats.get(lv), baseline=base, native=native)
+
         # A trusted baseline on the same protocol tells a relay that drops a
-        # level from a model that never took it.
+        # level from a model that never took it, a translation layer from
+        # another model, and a vendor that does not validate the control.
         baseline: dict[str, CompletionOutcome] = {}
-        open_levels = [
-            lv for lv in levels
-            if classify_level(lv in supported, outs[lv], control=control,
-                              repeat=repeats.get(lv)) not in ("accepted", "refused")
-        ]
-        if open_levels and ctx.baseline_client is not None and ctx.baseline is not None \
-                and detect_api(ctx.baseline) == protocol:
-            base_outs = await asyncio.gather(
-                *(send(ctx.baseline_client, lv) for lv in open_levels)
-            )
-            baseline = dict(zip(open_levels, base_outs, strict=True))
-            result.baseline_compared = any(o.ok or is_rejection(o) for o in base_outs)
+        base_control: CompletionOutcome | None = None
+        open_levels = [lv for lv in levels
+                       if classify(lv) in ("rejected", "accepted_unsupported_translated")]
+        check_control = control == "not_validated" and control_ref.validates
+        if (open_levels or check_control) and ctx.baseline_client is not None \
+                and ctx.baseline is not None and detect_api(ctx.baseline) == protocol:
+            probes = [*open_levels, *([CONTROL_VALUE] if check_control else [])]
+            base_outs = await asyncio.gather(*(send(ctx.baseline_client, v) for v in probes))
+            base_map = dict(zip(probes, base_outs, strict=True))
+            base_control = base_map.pop(CONTROL_VALUE, None)
+            baseline = base_map
+            result.baseline_compared = any(o.ok or is_refusal(o) for o in base_outs)
+        if control == "not_validated":
+            if not control_ref.validates:
+                control = "not_validated_vendor"
+            elif base_control is not None and base_control.ok:
+                control = "not_validated_baseline"
 
         secrets_: list[str | None] = [ctx.target.api_key]
-        result.findings.append(self._control_finding(control, control_out, secrets_))
+        result.findings.append(self._control_finding(control, control_out, base_control, secrets_))
         table: dict[str, str] = {}
         for lv in levels:
-            key = classify_level(lv in supported, outs[lv], control=control,
-                                 repeat=repeats.get(lv), baseline=baseline.get(lv))
+            key = classify(lv, baseline.get(lv))
             table[lv] = key
             result.findings.append(self._level_finding(
                 lv, key, lv in supported, outs[lv], repeats.get(lv), baseline.get(lv), secrets_
@@ -213,16 +258,20 @@ class ReasoningSupportDetector(Detector):
             "levels_probed": table,
             "control": control,
             "protocol": protocol,
+            "native_protocol": native,
             "param_path": param_path,
             "calls": calls,
         })
         return _finish(result)
 
     @staticmethod
-    def _control_finding(key: str, out: CompletionOutcome, secrets_: list[str | None]) -> Finding:
+    def _control_finding(key: str, out: CompletionOutcome, base_out: CompletionOutcome | None,
+                         secrets_: list[str | None]) -> Finding:
         evidence: dict[str, Any] = {"value": CONTROL_VALUE, "status_code": out.status_code}
         if out.error_message and not out.ok:
             evidence["error"] = redact_text(out.error_message, extra_secrets=secrets_)[:_PREVIEW]
+        if base_out is not None:
+            evidence["baseline_status_code"] = base_out.status_code
         recommendation: str | None = None
         if key == "not_validated":
             recommendation = ("A relay that forwards the effort parameter unchanged lets the "
@@ -265,6 +314,10 @@ class ReasoningSupportDetector(Detector):
         if key == "accepted_unsupported":
             recommendation = ("The served model accepts an effort level the claimed model "
                               "refuses: ask the relay which model it serves.")
+        elif key == "accepted_unsupported_translated":
+            recommendation = ("Run the check on the vendor's native protocol, or in compare "
+                              "mode against the vendor's API, to tell a translation layer "
+                              "from another model.")
         elif key in ("rejected", "dropped_by_relay"):
             recommendation = ("A conformant relay forwards every effort level the claimed "
                               "model supports.")

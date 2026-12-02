@@ -17,7 +17,9 @@ from ekte.knowledge.schema import (
     DEFAULT_EFFORT_PARAMS,
     KNOWN_EFFORTS,
     ModelProfile,
+    ProviderProfile,
     ReasoningControl,
+    ResolvedProfile,
 )
 from ekte.knowledge.snapshot import content_hash, resolved_from_snapshot, snapshot
 
@@ -199,6 +201,67 @@ def test_snapshot_with_the_block_round_trips():
     assert back.model.reasoning_control == model.reasoning_control
     assert content_hash(snapshot(back)) == content_hash(snap)
     assert content_hash(snap) != content_hash(snapshot(base))
+
+
+def test_validates_defaults_to_true_and_keeps_the_hash():
+    # #368: the new field is left out of the snapshot at its default, so every
+    # profile that does not set it keeps its profile hash
+    kb = load_knowledge_base(include_user=False)
+    for p in kb.providers.values():
+        for m in p.models:
+            rc = m.reasoning_control
+            if rc is None:
+                continue
+            assert rc.validates is True
+            r = kb.resolve(m.id, p.provider)
+            if r is None or r.model.id != m.id:
+                continue
+            legacy = {
+                "provider": r.provider.model_dump(mode="json", exclude={"models"}),
+                "model": r.model.model_dump(mode="json",
+                                            exclude={"reasoning_control": {"validates"}}),
+            }
+            assert json.dumps(snapshot(r), sort_keys=True) == json.dumps(legacy, sort_keys=True)
+
+
+def test_validates_false_is_part_of_the_snapshot():
+    base = load_knowledge_base(include_user=False).resolve("o3")
+    assert base is not None
+    snaps = []
+    for validates in (True, False):
+        rc = ReasoningControl(**VALID, validates=validates)
+        model = base.model.model_copy(update={"reasoning_control": rc})
+        snaps.append(snapshot(base.model_copy(update={"model": model})))
+    assert "validates" not in snaps[0]["model"]["reasoning_control"]
+    assert snaps[1]["model"]["reasoning_control"]["validates"] is False
+    assert content_hash(snaps[0]) != content_hash(snaps[1])
+    back = resolved_from_snapshot(json.loads(json.dumps(snaps[1])))
+    assert back.model.reasoning_control is not None
+    assert back.model.reasoning_control.validates is False
+
+
+@pytest.mark.parametrize(
+    ("provider", "fmt", "compatible", "native"),
+    [
+        ("anthropic", "anthropic_tool_use", True, {"anthropic"}),
+        ("openai", "openai_function", True, {"openai", "responses"}),
+        ("deepseek", "openai_function", True, {"openai"}),
+        ("gemini", "gemini_function", True, set()),
+        ("acme", "openai_function", False, set()),
+    ],
+)
+def test_native_protocols_derive_from_tool_format(provider, fmt, compatible, native):
+    model = ModelProfile(id="m", reasoning=True)
+    prof = ProviderProfile(provider=provider, default_tool_format=fmt,
+                           openai_compatible=compatible, models=[model])
+    assert ResolvedProfile(provider=prof, model=model).native_protocols() == native
+
+
+def test_native_protocols_of_packaged_reasoning_vendors():
+    kb = load_knowledge_base(include_user=False)
+    for model_id, native in (("claude-opus-4-5", {"anthropic"}), ("o3", {"openai", "responses"})):
+        r = kb.resolve(model_id)
+        assert r is not None and r.native_protocols() == native, model_id
 
 
 # ----- research prompt ------------------------------------------------------ #

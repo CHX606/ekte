@@ -1,15 +1,11 @@
 {
  "strings": {
   "Reasoning effort support": "Suporte ao esforço de raciocínio",
-  "The invalid effort value was rejected with a 4xx: the parameter reaches a validating endpoint; not counted.": "O valor de esforço inválido foi rejeitado com um 4xx: o parâmetro chega a um endpoint que o valida; não contado.",
   "The invalid effort value was accepted: the relay strips the parameter or does not validate it.": "O valor de esforço inválido foi aceite: o relay remove o parâmetro ou não o valida.",
-  "A level the knowledge base lists was accepted.": "Um nível que a base de conhecimento lista foi aceite.",
   "A level the knowledge base does not list was refused with a 4xx.": "Um nível que a base de conhecimento não lista foi recusado com um 4xx.",
   "A level the knowledge base lists was rejected with a 4xx, with no baseline to compare.": "Um nível que a base de conhecimento lista foi rejeitado com um 4xx, sem referência para comparar.",
   "A level the knowledge base lists was rejected with a 4xx, while the baseline accepts it.": "Um nível que a base de conhecimento lista foi rejeitado com um 4xx, enquanto a referência o aceita.",
   "A level the knowledge base lists was rejected by the baseline too: a limit of the model; not counted.": "Um nível que a base de conhecimento lista também foi rejeitado pela referência: um limite do modelo; não contado.",
-  "A level the claimed model refuses was accepted on two calls, while the invalid value was rejected: another model is served.": "Um nível que o modelo declarado recusa foi aceite em duas chamadas, enquanto o valor inválido foi rejeitado: é servido outro modelo.",
-  "A level the knowledge base does not list was accepted, but so was the invalid value, so this proves nothing; not counted.": "Um nível que a base de conhecimento não lista foi aceite, mas o valor inválido também, por isso isto não prova nada; não contado.",
   "A level the claimed model refuses was accepted once, but not on the repeat; not counted.": "Um nível que o modelo declarado recusa foi aceite uma vez, mas não na repetição; não contado.",
   "The profile does not claim a reasoning model, so no effort level was sent.": "O perfil não declara um modelo de raciocínio, por isso nenhum nível de esforço foi enviado.",
   "The knowledge base has no reasoning control reference for this model, so no effort level was sent.": "A base de conhecimento não tem referência de controlo do raciocínio para este modelo, por isso nenhum nível de esforço foi enviado.",
@@ -22,6 +18,20 @@
   "Effort level {1}": "Nível de esforço {1}",
   "A relay that forwards the effort parameter unchanged lets the model validate it; one that strips it hides which model answers.": "Um relay que reencaminha o parâmetro de esforço sem alterações deixa o modelo validá-lo; um que o remove oculta que modelo responde.",
   "The served model accepts an effort level the claimed model refuses: ask the relay which model it serves.": "O modelo servido aceita um nível de esforço que o modelo declarado recusa: pergunte ao relay que modelo serve.",
-  "A conformant relay forwards every effort level the claimed model supports.": "Um relay conforme reencaminha cada nível de esforço que o modelo declarado suporta."
+  "A conformant relay forwards every effort level the claimed model supports.": "Um relay conforme reencaminha cada nível de esforço que o modelo declarado suporta.",
+  "The invalid effort value was rejected with a 4xx while a level the knowledge base lists was accepted: the parameter reaches a validating endpoint; not counted.": "O valor de esforço inválido foi rejeitado com um 4xx enquanto um nível que a base de conhecimento lista era aceite: o parâmetro chega a um endpoint que o valida; não contado.",
+  "The invalid effort value was accepted, as the knowledge base says the vendor does not validate it; not counted.": "O valor de esforço inválido foi aceite, pois segundo a base de conhecimento o fornecedor não o valida; não contado.",
+  "The invalid effort value was accepted, and the baseline accepts it too; not counted.": "O valor de esforço inválido foi aceite, e a linha de base também o aceita; não contado.",
+  "The invalid effort value was rejected with a 4xx, but no level the knowledge base lists was accepted, so the rejection may concern the request, not the value; not counted.": "O valor de esforço inválido foi rejeitado com um 4xx, mas nenhum nível que a base de conhecimento lista foi aceite, por isso a rejeição pode dizer respeito ao pedido e não ao valor; não contado.",
+  "A level the knowledge base lists was accepted, while the invalid value was rejected.": "Um nível que a base de conhecimento lista foi aceite, enquanto o valor inválido era rejeitado.",
+  "A level the knowledge base lists was accepted, but the invalid value was not shown to be rejected, so acceptance proves nothing; not counted.": "Um nível que a base de conhecimento lista foi aceite, mas não está demonstrado que o valor inválido é rejeitado, por isso a aceitação não prova nada; não contado.",
+  "A level the knowledge base does not list was refused, but so was every level it lists, so the refusal may concern the request; not counted.": "Um nível que a base de conhecimento não lista foi recusado, mas também todos os que lista, por isso a recusa pode dizer respeito ao pedido; não contado.",
+  "A level the claimed model refuses was accepted on two calls, while the invalid value was rejected, on the vendor's native protocol or with the baseline refusing it: another model is served.": "Um nível que o modelo declarado recusa foi aceite em duas chamadas, enquanto o valor inválido era rejeitado, no protocolo nativo do fornecedor ou com a linha de base a recusá-lo: é servido outro modelo.",
+  "A level the claimed model refuses was accepted on two calls, while the invalid value was rejected, but not on the vendor's native protocol: a translation layer may map the level to one the model takes.": "Um nível que o modelo declarado recusa foi aceite em duas chamadas, enquanto o valor inválido era rejeitado, mas não no protocolo nativo do fornecedor: uma camada de tradução pode converter o nível num que o modelo aceita.",
+  "A level the knowledge base does not list was accepted, but the invalid value was not shown to be rejected, so this proves nothing; not counted.": "Um nível que a base de conhecimento não lista foi aceite, mas não está demonstrado que o valor inválido é rejeitado, por isso isto não prova nada; não contado.",
+  "Effort parameter not validated by the vendor": "Parâmetro de esforço não validado pelo fornecedor",
+  "Effort parameter not validated by the baseline either": "Parâmetro de esforço também não validado pela linha de base",
+  "Effort parameter check refused for another reason": "Verificação do parâmetro de esforço recusada por outro motivo",
+  "Run the check on the vendor's native protocol, or in compare mode against the vendor's API, to tell a translation layer from another model.": "Execute a verificação no protocolo nativo do fornecedor, ou em modo de comparação com a API do fornecedor, para distinguir uma camada de tradução de outro modelo."
  }
 }

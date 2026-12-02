@@ -63,6 +63,17 @@ Les contrôles du raisonnement (`reasoning_support`, `reasoning_channel`,
 `reasoning_effort`) ne s'exécutent que pour un profil doté de ce bloc : un
 modèle de raisonnement sans lui reçoit un constat informatif « aucune référence
 », aucune sonde et aucun score.
+Le champ optionnel `validates` (par défaut `true`) indique si l'API native
+rejette avec un 4xx une valeur d'effort hors de `efforts` ; ne le mettez à
+`false` que si le fournisseur documente (ou a été vu) accepter n'importe quelle
+valeur, et `reasoning_support` signale alors une valeur invalide acceptée comme
+informative. Un profil qui l'omet garde son hash de profil.
+`reasoning_support` ne lève son constat HIGH que sur le protocole natif du
+fournisseur, que ekte déduit du profil au lieu de le stocker : un modèle au
+format d'outils `anthropic_tool_use` parle Anthropic Messages ; un fournisseur
+avec `openai_function` et `openai_compatible: true` parle Chat Completions, et
+OpenAI aussi la Responses API ; tout autre format (comme `gemini_function`)
+n'est aucun des protocoles d'ekte.
 
 Chaque rapport consigne le profil utilisé pour l'audit (`knowledge` : fournisseur,
 modèle, manière dont l'id a été résolu, sa source et un instantané complet avec

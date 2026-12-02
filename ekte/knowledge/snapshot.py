@@ -25,6 +25,9 @@ from ekte.models import KnowledgeEntryRef, KnowledgeUsage
 # out while unset, so ``content_hash`` (the ``profile_hash`` that Monitors and
 # Analytics group runs by) stays the same for every profile without them.
 _OMIT_WHEN_NONE = ("reasoning_control",)
+# Optional ``reasoning_control`` fields added later, left out at their default
+# for the same reason.
+_RC_OMIT_WHEN_DEFAULT: dict[str, object] = {"validates": True}
 
 
 def snapshot(resolved: ResolvedProfile) -> dict[str, Any]:
@@ -32,6 +35,11 @@ def snapshot(resolved: ResolvedProfile) -> dict[str, Any]:
     for name in _OMIT_WHEN_NONE:
         if model.get(name) is None:
             model.pop(name, None)
+    rc = model.get("reasoning_control")
+    if isinstance(rc, dict):
+        for name, default in _RC_OMIT_WHEN_DEFAULT.items():
+            if name in rc and rc[name] == default:
+                rc.pop(name)
     return {
         "provider": resolved.provider.model_dump(mode="json", exclude={"models"}),
         "model": model,

@@ -656,7 +656,9 @@ is sent and nothing is scored. Which effort levels a model accepts differs
 between models of the same vendor, so this is model-level identity evidence.
 An invalid control value and every known level (`none` to `max`, plus any
 other level of the profile) are sent once on the protocol's effort path, with
-no parameter adaptation and room for 1024 output tokens. The control is
+no parameter adaptation and room for 1024 output tokens. The prompt is a short
+request in one of several wordings chosen by the run nonce, so no fixed text
+marks the probe; every call of a run sends the same text. The control is
 validated only when it is refused with a 4xx while at least one level the
 knowledge base lists was accepted with the same body: then the refusal is about
 the effort value, not the request. A 408, 425 or 429 is a temporary answer, not
@@ -713,29 +715,44 @@ without a baseline.
 **How it works.** Deep and full, and only when the profile claims a reasoning model with a
 `reasoning_control` block in the knowledge base; otherwise nothing is sent and
 nothing is scored. A small puzzle (the smallest number with three given
-remainders; its numbers change with every run) is sent twice at `high` effort,
-or the highest supported level below it, without streaming and with room for
-8192 output tokens. A sample shows reasoning when usage itemizes reasoning
-tokens, when reasoning text or blocks come back, or when the reported output
-tokens are at least 1.5 times the visible answer and at least 20 more.
-Presence: both samples answered and neither shows reasoning is HIGH, a
-non-reasoning substitute (`downgrade.reasoning-collapse`); a failed sample
-leaves it not assessed. Shape, judged only when reasoning is present: reasoning
-text from a model whose knowledge-base entry says `visible: none` is HIGH; no
-text where it says `raw` or `summary` is a low warning. Raw against summary
-text is not scored; the evidence records reasoning characters against
-reasoning tokens and whether the puzzle was solved (not scored). In compare
-mode the baseline gets the same two samples: a baseline without reasoning
-makes presence not assessed, and a baseline returning text in the same channel
-turns unexpected text into a match.
+remainders; its numbers, its wording and its answer keyword change with every
+run, so no fixed phrase marks the probe) is sent twice at `high` effort, or the
+highest supported level below it, without streaming and with room for 8192
+output tokens. A sample shows reasoning when usage itemizes reasoning tokens,
+when reasoning text or blocks come back, or when the reported output tokens
+are at least 1.5 times the visible answer and at least 20 more. Reasoning
+tokens the usage claims (256 or more) must fit the time the request took: at
+most 3 times the baseline's own rate in compare mode, else 3 times the
+profile's decode rate, else 1500 tokens per second. A sample that claims them
+faster is not credited and makes presence a medium warning, since a relay can
+write any number into the usage but not save the time. Presence: both samples
+answered and neither shows reasoning is HIGH, a non-reasoning substitute
+(`downgrade.reasoning-collapse`); a failed sample leaves it not assessed.
+Shape, judged only when reasoning is present: raw reasoning text in both
+samples from a model whose knowledge-base entry says `visible: none` is HIGH.
+Text is raw when its length (4 characters per token) is at least a quarter of
+the reasoning tokens the usage claims, or when it arrives on a raw-only
+channel of the vendor's native protocol (Responses `reasoning_text`).
+Summary-sized text, or text in one sample only, may come from a relay that
+adds summaries and is informational. No text where the entry says `raw` or
+`summary` is a low warning. Raw against summary text is not scored otherwise;
+the evidence records reasoning characters against reasoning tokens, the
+claimed tokens per second and whether the puzzle was solved. The answer is
+not scored: a strong non-reasoning model solves a small remainder puzzle too,
+and a genuine reasoning model may slip, so correctness separates the two in
+neither direction. In compare mode the baseline gets the same two samples: a
+baseline without reasoning makes presence not assessed, and a baseline
+returning text in the same channel turns unexpected text into a match.
 
 | Check | Outcome | Status | Effect |
 |---|---|---|---|
 | `reasoning_channel.presence` | The claimed reasoning model shows a reasoning signal at high effort. | Pass | 100 pts |
 |  | No reasoning signal in either sample at high effort: a non-reasoning model is served. | Fail · High | 0 pts |
+|  | Reasoning tokens were reported, but the answer came back too fast to have produced them: the reported reasoning is not credited. | Warning · Medium | 30 pts |
 |  | A sample failed, or the baseline shows no reasoning either; not counted. | Inconclusive · Low | Not counted |
 | `reasoning_channel.shape` | Reasoning text is returned or withheld as the claimed model's native API does. | Pass | 100 pts |
-|  | Reasoning text was returned where the claimed model's native API returns none: another model is served. | Fail · High | 0 pts |
+|  | Raw reasoning text was returned in both samples where the claimed model's native API returns none: another model is served. | Fail · High | 0 pts |
+|  | Reasoning text was returned where the claimed model's native API returns none, but only summary-sized or in one sample: a relay may add summaries; not counted. | Info | Not counted |
 |  | Reasoning text was expected but missing: a relay or protocol translation may drop it. | Warning · Low | 70 pts |
 |  | No reasoning was confirmed, so its shape was not judged; not counted. | Inconclusive · Low | Not counted |
 | `reasoning_channel.applicable` | The profile does not claim a reasoning model, so no reasoning probe was sent. | Info | Not counted |
@@ -745,7 +762,9 @@ turns unexpected text into a match.
 that starts returning reasoning text makes the claimed model look substituted
 until the profile is updated (a baseline catches this). Relays that translate
 between protocols may drop reasoning fields, which is why missing text is only
-a low warning.
+a low warning. The timing check catches made-up reasoning tokens, not padding
+backed by a matching delay, and a short made-up reasoning text alone still
+counts as a reasoning signal.
 
 ---
 

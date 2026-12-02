@@ -57,7 +57,18 @@ ekte has three eras:
     no output tokens far above the visible answer) is HIGH, a non-reasoning
     substitute; reasoning text from a model whose native API returns none is
     HIGH; expected text that is missing is a low warning. A failed sample is
-    never scored as a collapse.
+    never scored as a collapse. Review follow-ups
+    ([#365](https://github.com/mn567250/ekte/issues/365),
+    [#370](https://github.com/mn567250/ekte/issues/370)): unexpected text is
+    HIGH only when both samples return raw text (its length at least a quarter
+    of the claimed reasoning tokens, or a raw-only channel of the native
+    protocol); summary-sized text or text in one sample is informational
+    (`summary_text`). Reasoning tokens claimed faster than 3× the baseline's or
+    the profile's decode rate (else 1500 tokens/s) are not credited: presence
+    becomes a medium warning (`implausible`), never PASS or HIGH. The puzzle
+    and the `reasoning_support` probe vary their wording (and the puzzle its
+    answer keyword) with the run nonce, so no fixed text marks them. The
+    puzzle answer stays unscored, with the reason documented.
   - **`reasoning_effort`** (Capability claims, `deep` and up and
     `custom -D capability`): the run's puzzle is sent twice at the lowest
     supported effort and at `high` (every supported level on `full`), one

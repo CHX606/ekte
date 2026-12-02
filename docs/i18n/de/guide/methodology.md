@@ -709,7 +709,8 @@ unterscheidet sich zwischen Modellen desselben Anbieters, daher ist dies ein
 Identitätsbeleg auf Modellebene. Ein ungültiger Kontrollwert und jede bekannte
 Stufe (`none` bis `max`, dazu jede weitere Stufe des Profils) werden einmal auf
 dem Aufwandspfad des Protokolls gesendet, ohne Parameteranpassung und mit Platz
-für 1024 Ausgabe-Token. Der Kontrollwert gilt nur als validiert, wenn er mit
+für 1024 Ausgabe-Token. Der Prompt ist eine kurze Anfrage in einer von mehreren Formulierungen, gewählt über die Run-Nonce, sodass kein fester Text die Probe kennzeichnet; jeder Aufruf eines Laufs sendet denselben Text.
+Der Kontrollwert gilt nur als validiert, wenn er mit
 4xx abgelehnt wird, während mindestens eine Stufe, die die Wissensbasis nennt,
 mit demselben Body akzeptiert wurde: Dann betrifft die Ablehnung den
 Aufwandswert, nicht die Anfrage. Ein 408, 425 oder 429 ist eine vorübergehende
@@ -771,20 +772,36 @@ HIGH.
 **Vorgehen.** Deep und full, und nur wenn das Profil ein Reasoning-Modell mit einem
 `reasoning_control`-Block in der Wissensbasis angibt; sonst wird nichts gesendet
 und nichts gewertet. Ein kleines Rätsel (die kleinste Zahl mit drei gegebenen
-Divisionsresten; die Zahlen ändern sich mit jedem Lauf) wird zweimal mit dem
-Aufwand `high` gesendet, oder der höchsten unterstützten Stufe darunter, ohne
-Streaming und mit Platz für 8192 Ausgabe-Tokens. Eine Stichprobe zeigt
+Divisionsresten; Zahlen, Wortlaut und Antwort-Schlüsselwort ändern sich mit
+jedem Lauf, sodass keine feste Formulierung die Probe kennzeichnet) wird zweimal
+mit dem Aufwand `high` gesendet, oder der höchsten unterstützten Stufe darunter,
+ohne Streaming und mit Platz für 8192 Ausgabe-Tokens. Eine Stichprobe zeigt
 Reasoning, wenn die Usage Reasoning-Tokens ausweist, wenn Reasoning-Text oder
 -Blöcke zurückkommen oder wenn die gemeldeten Ausgabe-Tokens mindestens das
-1,5-Fache der sichtbaren Antwort und mindestens 20 mehr betragen. Präsenz:
+1,5-Fache der sichtbaren Antwort und mindestens 20 mehr betragen.
+Reasoning-Tokens, die die Usage angibt (256 oder mehr), müssen zur Dauer der
+Anfrage passen: höchstens das Dreifache der eigenen Rate der Baseline im
+Vergleichsmodus, sonst das Dreifache der Decode-Rate des Profils, sonst 1500
+Tokens pro Sekunde. Eine Stichprobe, die sie schneller angibt, wird nicht
+angerechnet und macht die Präsenz zu einer mittleren Warnung, denn ein Relay
+kann jede Zahl in die Usage schreiben, aber nicht die Zeit einsparen. Präsenz:
 Beide Stichproben beantwortet und keine zeigt Reasoning ist HIGH, ein Ersatz
 ohne Reasoning (`downgrade.reasoning-collapse`); eine fehlgeschlagene
 Stichprobe lässt sie unbeurteilt. Form, nur beurteilt, wenn Reasoning vorhanden
-ist: Reasoning-Text von einem Modell, dessen Wissensbasis-Eintrag
-`visible: none` sagt, ist HIGH; kein Text, wo er `raw` oder `summary` sagt, ist
-eine niedrige Warnung. Roh- gegen Zusammenfassungstext wird nicht gewertet; die
-Evidenz hält Reasoning-Zeichen gegen Reasoning-Tokens fest und ob das Rätsel
-gelöst wurde (nicht gewertet). Im Vergleichsmodus erhält die Baseline dieselben
+ist: Roher Reasoning-Text in beiden Stichproben von einem Modell, dessen
+Wissensbasis-Eintrag `visible: none` sagt, ist HIGH. Text gilt als roh, wenn
+seine Länge (4 Zeichen pro Token) mindestens ein Viertel der angegebenen
+Reasoning-Tokens beträgt oder wenn er auf einem reinen Rohtext-Kanal des
+nativen Protokolls des Anbieters ankommt (Responses `reasoning_text`). Text in
+Zusammenfassungsgröße oder Text in nur einer Stichprobe kann von einem Relay
+stammen, das Zusammenfassungen hinzufügt, und ist informativ. Kein Text, wo der
+Eintrag `raw` oder `summary` sagt, ist eine niedrige Warnung. Roh- gegen
+Zusammenfassungstext wird sonst nicht gewertet; die Evidenz hält
+Reasoning-Zeichen gegen Reasoning-Tokens fest, die angegebenen Tokens pro
+Sekunde und ob das Rätsel gelöst wurde. Die Antwort wird nicht gewertet: Ein
+starkes Modell ohne Reasoning löst ein kleines Restklassen-Rätsel ebenfalls,
+und ein echtes Reasoning-Modell kann sich irren, daher trennt die Richtigkeit
+die beiden in keiner Richtung. Im Vergleichsmodus erhält die Baseline dieselben
 zwei Stichproben: Eine Baseline ohne Reasoning lässt die Präsenz unbeurteilt,
 und eine Baseline, die Text im selben Kanal liefert, macht aus unerwartetem
 Text eine Übereinstimmung.
@@ -793,9 +810,11 @@ Text eine Übereinstimmung.
 |---|---|---|---|
 | `reasoning_channel.presence` | Das angegebene Reasoning-Modell zeigt bei hohem Aufwand ein Reasoning-Signal. | Bestanden | 100 Pkt. |
 |  | Kein Reasoning-Signal in beiden Stichproben bei hohem Aufwand: Ein Modell ohne Reasoning wird ausgeliefert. | Fehlgeschlagen · Hoch | 0 Pkt. |
+|  | Reasoning-Tokens wurden gemeldet, aber die Antwort kam zu schnell, um sie erzeugt zu haben: Das gemeldete Reasoning wird nicht angerechnet. | Warnung · Mittel | 30 Pkt. |
 |  | Eine Stichprobe ist fehlgeschlagen, oder auch die Baseline zeigt kein Reasoning; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
 | `reasoning_channel.shape` | Reasoning-Text wird so zurückgegeben oder zurückgehalten, wie es die native API des angegebenen Modells tut. | Bestanden | 100 Pkt. |
-|  | Reasoning-Text wurde zurückgegeben, wo die native API des angegebenen Modells keinen liefert: Ein anderes Modell wird ausgeliefert. | Fehlgeschlagen · Hoch | 0 Pkt. |
+|  | Roher Reasoning-Text wurde in beiden Stichproben zurückgegeben, wo die native API des angegebenen Modells keinen liefert: Ein anderes Modell wird ausgeliefert. | Fehlgeschlagen · Hoch | 0 Pkt. |
+|  | Reasoning-Text wurde zurückgegeben, wo die native API des angegebenen Modells keinen liefert, aber nur in Zusammenfassungsgröße oder in einer Stichprobe: Ein Relay fügt möglicherweise Zusammenfassungen hinzu; nicht gewertet. | Info | Nicht gewertet |
 |  | Reasoning-Text wurde erwartet, fehlt aber: Ein Relay oder eine Protokollübersetzung entfernt ihn möglicherweise. | Warnung · Niedrig | 70 Pkt. |
 |  | Es wurde kein Reasoning bestätigt, daher wurde seine Form nicht beurteilt; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
 | `reasoning_channel.applicable` | Das Profil gibt kein Reasoning-Modell an, daher wurde keine Reasoning-Probe gesendet. | Info | Nicht gewertet |
@@ -805,7 +824,7 @@ Text eine Übereinstimmung.
 Anbieter, Reasoning-Text zu liefern, sieht das angegebene Modell bis zur
 Aktualisierung des Profils ersetzt aus (eine Baseline fängt das ab). Relays,
 die zwischen Protokollen übersetzen, können Reasoning-Felder verwerfen; deshalb
-ist fehlender Text nur eine niedrige Warnung.
+ist fehlender Text nur eine niedrige Warnung. Die Zeitprüfung erkennt erfundene Reasoning-Tokens, nicht aber Auffüllung mit passender Verzögerung, und ein kurzer erfundener Reasoning-Text allein zählt weiterhin als Reasoning-Signal.
 
 ---
 

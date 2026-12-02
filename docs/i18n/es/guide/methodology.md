@@ -700,7 +700,8 @@ modelo difieren entre modelos del mismo proveedor, así que esto es evidencia de
 identidad a nivel de modelo. Un valor de control no válido y cada nivel conocido
 (`none` a `max`, más cualquier otro nivel del perfil) se envían una vez por la
 ruta de esfuerzo del protocolo, sin adaptar parámetros y con margen para 1024
-tokens de salida. El control solo cuenta como validado cuando se rechaza con un
+tokens de salida. El prompt es una petición breve en una de varias redacciones, elegida por el nonce de la ejecución, de modo que ningún texto fijo delata la prueba; todas las llamadas de una ejecución envían el mismo texto.
+El control solo cuenta como validado cuando se rechaza con un
 4xx mientras al menos un nivel que la base de conocimiento lista se aceptó con
 el mismo cuerpo: entonces el rechazo se refiere al valor de esfuerzo, no a la
 solicitud. Un 408, 425 o 429 es una respuesta temporal, no un rechazo, y cuenta
@@ -756,32 +757,50 @@ Gemini) nunca obtiene HIGH sin línea base.
 ### `reasoning_channel` — Canal de razonamiento
 
 **Cómo funciona.** Deep y full, y solo cuando el perfil declara un modelo de razonamiento con un
-bloque `reasoning_control` en la base de conocimiento; si no, no se envía nada
-ni se puntúa nada. Un pequeño acertijo (el menor número con tres restos dados;
-sus números cambian en cada ejecución) se envía dos veces con esfuerzo `high`,
-o el nivel admitido más alto por debajo, sin streaming y con espacio para 8192
-tokens de salida. Una muestra muestra razonamiento cuando el uso detalla tokens
-de razonamiento, cuando vuelven texto o bloques de razonamiento, o cuando los
-tokens de salida informados son al menos 1,5 veces la respuesta visible y al
-menos 20 más. Presencia: ambas muestras respondidas y ninguna con razonamiento
-es HIGH, un sustituto sin razonamiento (`downgrade.reasoning-collapse`); una
-muestra fallida la deja sin evaluar. Forma, evaluada solo si hay razonamiento:
-texto de razonamiento de un modelo cuya entrada en la base de conocimiento dice
-`visible: none` es HIGH; ningún texto donde dice `raw` o `summary` es una
-advertencia baja. Texto bruto frente a resumen no puntúa; la evidencia registra
-los caracteres de razonamiento frente a los tokens de razonamiento y si se
-resolvió el acertijo (no puntúa). En modo comparación la referencia recibe las
-mismas dos muestras: una referencia sin razonamiento deja la presencia sin
+bloque `reasoning_control` en la base de conocimiento; si no, no se envía ni se
+puntúa nada. Un pequeño acertijo (el menor número con tres restos dados; sus
+números, su redacción y su palabra clave de respuesta cambian en cada ejecución,
+de modo que ninguna frase fija delata la prueba) se envía dos veces con esfuerzo
+`high`, o el nivel admitido más alto por debajo, sin streaming y con margen para
+8192 tokens de salida. Una muestra muestra razonamiento cuando el uso desglosa
+tokens de razonamiento, cuando vuelven texto o bloques de razonamiento, o cuando
+los tokens de salida informados son al menos 1,5 veces la respuesta visible y
+al menos 20 más. Los tokens de razonamiento que declara el uso (256 o más)
+deben caber en el tiempo que tardó la petición: como mucho 3 veces la tasa
+propia de la referencia en modo comparación, si no 3 veces la tasa de
+decodificación del perfil, si no 1500 tokens por segundo. Una muestra que los
+declara más rápido no se acredita y convierte la presencia en un aviso medio,
+porque un relay puede escribir cualquier número en el uso, pero no ahorrarse el
+tiempo. Presencia: ambas muestras respondidas y ninguna con razonamiento es
+HIGH, un sustituto sin razonamiento (`downgrade.reasoning-collapse`); una
+muestra fallida la deja sin evaluar. Forma, evaluada solo cuando hay
+razonamiento: texto de razonamiento en bruto en ambas muestras de un modelo
+cuya entrada en la base de conocimiento dice `visible: none` es HIGH. El texto
+es en bruto cuando su longitud (4 caracteres por token) es al menos una cuarta
+parte de los tokens de razonamiento declarados, o cuando llega por un canal
+solo de texto en bruto del protocolo nativo del proveedor (Responses
+`reasoning_text`). Un texto del tamaño de un resumen, o texto en una sola
+muestra, puede venir de un relay que añade resúmenes y es informativo. Sin
+texto donde la entrada dice `raw` o `summary` es un aviso bajo. Bruto frente a
+resumen no se puntúa en otros casos; la evidencia registra los caracteres de
+razonamiento frente a los tokens de razonamiento, los tokens por segundo
+declarados y si el acertijo se resolvió. La respuesta no se puntúa: un modelo
+fuerte sin razonamiento también resuelve un pequeño acertijo de restos, y un
+modelo de razonamiento genuino puede equivocarse, así que la corrección no
+separa a ambos en ninguna dirección. En modo comparación la referencia recibe
+las mismas dos muestras: una referencia sin razonamiento deja la presencia sin
 evaluar, y una referencia que devuelve texto en el mismo canal convierte el
-texto inesperado en coincidencia.
+texto inesperado en una coincidencia.
 
 | Comprobación | Resultado | Estado | Efecto |
 |---|---|---|---|
 | `reasoning_channel.presence` | El modelo de razonamiento declarado muestra una señal de razonamiento con esfuerzo alto. | Correcto | 100 pts |
 |  | Ninguna señal de razonamiento en ninguna de las dos muestras con esfuerzo alto: se sirve un modelo sin razonamiento. | Fallo · Alta | 0 pts |
+|  | Se informaron tokens de razonamiento, pero la respuesta llegó demasiado rápido para haberlos producido: el razonamiento informado no se acredita. | Advertencia · Media | 30 pts |
 |  | Una muestra falló, o la referencia tampoco muestra razonamiento; no se cuenta. | No concluyente · Baja | No computa |
 | `reasoning_channel.shape` | El texto de razonamiento se devuelve u omite como lo hace la API nativa del modelo declarado. | Correcto | 100 pts |
-|  | Se devolvió texto de razonamiento donde la API nativa del modelo declarado no devuelve ninguno: se sirve otro modelo. | Fallo · Alta | 0 pts |
+|  | Se devolvió texto de razonamiento en bruto en ambas muestras donde la API nativa del modelo declarado no devuelve ninguno: se sirve otro modelo. | Fallo · Alta | 0 pts |
+|  | Se devolvió texto de razonamiento donde la API nativa del modelo declarado no devuelve ninguno, pero solo del tamaño de un resumen o en una sola muestra: un relay puede añadir resúmenes; no se cuenta. | Info | No computa |
 |  | Se esperaba texto de razonamiento pero falta: un relay o una traducción de protocolo puede eliminarlo. | Advertencia · Baja | 70 pts |
 |  | No se confirmó razonamiento, así que no se evaluó su forma; no se cuenta. | No concluyente · Baja | No computa |
 | `reasoning_channel.applicable` | El perfil no declara un modelo de razonamiento, así que no se envió ninguna sonda de razonamiento. | Info | No computa |
@@ -791,7 +810,7 @@ texto inesperado en coincidencia.
 un proveedor que empiece a devolver texto de razonamiento hace que el modelo
 declarado parezca sustituido hasta que se actualice el perfil (una referencia
 lo detecta). Los relays que traducen entre protocolos pueden eliminar campos de
-razonamiento; por eso la falta de texto es solo una advertencia baja.
+razonamiento; por eso la falta de texto es solo una advertencia baja. La comprobación de tiempos detecta tokens de razonamiento inventados, no el relleno respaldado por un retraso equivalente, y un texto de razonamiento breve e inventado por sí solo sigue contando como señal de razonamiento.
 
 ---
 

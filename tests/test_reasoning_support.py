@@ -8,14 +8,17 @@ own; the detector runs against the mock relay's reasoning knobs.
 from __future__ import annotations
 
 import json
+import re
 
 import httpx
 import pytest
 
+from ekte import prompts
 from ekte.clients import AnthropicClient, OpenAICompatibleClient, ResponsesClient
 from ekte.config import AuditOptions
 from ekte.context import AuditContext
 from ekte.detectors.base import select_detectors
+from ekte.detectors.helpers import stable_marker
 from ekte.detectors.reasoning_probe import (
     CONTROL_VALUE,
     classify_control,
@@ -206,6 +209,31 @@ async def test_honest_relay_passes(reasoning_audit_context, reasoning_server):
     assert body["max_completion_tokens"] == 1024
     assert "max_tokens" not in body and "temperature" not in body
     assert body["model"] == REASONING_MODEL
+
+
+async def test_the_probe_wording_varies_per_run_and_every_wording_works(
+    reasoning_audit_context, reasoning_server
+):
+    """#370: the probe has several wordings, one per run nonce; every call of a
+    run sends the same text, and the judgement does not depend on the words."""
+    templates = prompts.variants("reasoning_support.probe")
+    wordings: set[int] = set()
+    for i in range(40):
+        nonce = f"run-{i}"
+        reasoning_audit_context.run_nonce = nonce
+        reasoning_server.requests.clear()
+        result = await _run(reasoning_audit_context)
+        assert _control(result) == "validated" and result.status == Status.PASS
+        texts = {b["messages"][0]["content"] for b in reasoning_server.requests}
+        (text,) = texts
+        assert stable_marker("reasoning_support", nonce) in text
+        (index,) = [j for j, t in enumerate(templates)
+                    if all(part in text for part in re.split(r"\{\{\w+\}\}", t))]
+        wordings.add(index)
+    assert wordings == set(range(len(templates)))
+    # a replay without a nonce keeps the original wording
+    assert prompts.variant("reasoning_support.probe", "", nonce="X") == (
+        "Request X. Reply with the single word: OK")
 
 
 async def test_a_stripping_relay_proves_nothing_about_unsupported_levels(

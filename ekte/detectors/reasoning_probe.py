@@ -175,6 +175,70 @@ def shows_reasoning(o: CompletionOutcome) -> bool:
     return hidden_output(*output_tokens(o))
 
 
+# Below this many claimed reasoning tokens latency noise outweighs the rate:
+# no timing judgement.
+TIMING_MIN_TOKENS = 256
+
+
+def claimed_reasoning_tokens(o: CompletionOutcome) -> float | None:
+    """Hidden reasoning the usage claims: the itemized reasoning tokens, else
+    the reported output tokens above the visible text when :func:`hidden_output`
+    holds (``None`` when the usage claims none)."""
+    reasoning = reported_reasoning_tokens(o)
+    if reasoning:
+        return float(reasoning)
+    reported, local = output_tokens(o)
+    if reported is not None and hidden_output(reported, local):
+        return float(reported - local)
+    return None
+
+
+def timing_plausible(o: CompletionOutcome, ceiling: float) -> bool:
+    """Whether the time the request took could have produced the reasoning
+    tokens its usage claims: at most ``ceiling`` tokens per second over the
+    whole request (#370). Usage that claims fewer than
+    :data:`TIMING_MIN_TOKENS`, or a request without a measured latency, is not
+    judged. The whole request time includes prefill and the visible answer, so
+    the rate is never overstated."""
+    tokens = claimed_reasoning_tokens(o)
+    if tokens is None or tokens < TIMING_MIN_TOKENS or o.duration_ms is None:
+        return True
+    rate = implied_rate(tokens, o.duration_ms)
+    return rate is not None and rate <= ceiling
+
+
+def timing_rate(o: CompletionOutcome) -> float | None:
+    """Claimed reasoning tokens per second over the whole request (``None``
+    below :data:`TIMING_MIN_TOKENS` or without a latency)."""
+    tokens = claimed_reasoning_tokens(o)
+    if tokens is None or tokens < TIMING_MIN_TOKENS or o.duration_ms is None:
+        return None
+    return implied_rate(tokens, o.duration_ms)
+
+
+# Reasoning text of at least this share of the claimed reasoning tokens (at
+# :data:`CHARS_PER_TOKEN`) is the reasoning itself, not a summary of it (#365):
+# summaries are a small fraction, and the share leaves room for scripts that
+# take fewer characters per token.
+RAW_TEXT_MIN_SHARE = 0.25
+CHARS_PER_TOKEN = 4
+# Channels that carry raw reasoning, never a summary, on their own protocol.
+RAW_KINDS: dict[str, frozenset[str]] = {"responses": frozenset({"reasoning_text"})}
+
+
+def raw_text(o: CompletionOutcome, protocol: str | None = None, *, native: bool = False) -> bool:
+    """Reasoning text that is the raw reasoning: its length is consistent with
+    the reasoning tokens the usage claims (:data:`RAW_TEXT_MIN_SHARE`), or it
+    arrived on a raw-only channel of the protocol it was probed on, when that
+    protocol is the vendor's own (``native``)."""
+    if o.reasoning_chars <= 0:
+        return False
+    if native and set(o.reasoning_kinds) & RAW_KINDS.get(protocol or "", frozenset()):
+        return True
+    tokens = claimed_reasoning_tokens(o)
+    return tokens is not None and o.reasoning_chars / CHARS_PER_TOKEN >= RAW_TEXT_MIN_SHARE * tokens
+
+
 def usable(o: CompletionOutcome) -> bool:
     """A 2xx answer with visible content."""
     return o.ok and bool((o.content or "").strip())
@@ -192,16 +256,22 @@ _MODULI: tuple[tuple[int, int, int], ...] = (
 _PUZZLE_MIN_ANSWER = 60
 _ANSWER_RE = re.compile(r"ANSWER\W{0,6}(-?\d[\d,]*)", re.IGNORECASE)
 _INT_RE = re.compile(r"-?\d[\d,]*")
+# The answer keyword and the tag prefix vary with the run like the wording
+# (#370); the first of each is the wording of runs without a nonce.
+_KEYWORDS = ("ANSWER", "RESULT", "FINAL", "SOLUTION")
+_TAG_PREFIXES = ("PUZZLE", "TASK", "REF", "CASE", "Q")
 
 
 @dataclass(frozen=True)
 class Puzzle:
-    """One run's multi-step puzzle: the prompt text and its single answer."""
+    """One run's multi-step puzzle: the prompt text, its single answer and
+    the keyword the prompt asks the final line to start with."""
 
     prompt: str
     answer: int
     moduli: tuple[int, int, int]
     remainders: tuple[int, int, int]
+    keyword: str = "ANSWER"
 
 
 def make_puzzle(nonce: str, seed: str = "reasoning.puzzle") -> Puzzle:
@@ -209,7 +279,11 @@ def make_puzzle(nonce: str, seed: str = "reasoning.puzzle") -> Puzzle:
     positive number with three given remainders (a small Chinese remainder
     problem). The moduli and remainders come from ``nonce`` and ``seed``, so
     every run asks a different instance and no relay can keep a table of
-    answers; the same arguments always give the same puzzle."""
+    answers; the same arguments always give the same puzzle.
+
+    The wording, the tag prefix and the answer keyword vary with them too
+    (#370): no fixed phrase marks the probe, so a relay cannot recognise it by
+    a pattern and route only it to the real model."""
     material = f"{nonce}|{seed}".encode()
     counter = 0
     while True:
@@ -223,12 +297,17 @@ def make_puzzle(nonce: str, seed: str = "reasoning.puzzle") -> Puzzle:
         counter += 1
     m1, m2, m3 = moduli
     r1, r2, r3 = rems
-    text = prompts.text(
+    key = f"{nonce}|{seed}" if nonce else ""
+    keyword = _KEYWORDS[digest[4] % len(_KEYWORDS)] if nonce else _KEYWORDS[0]
+    prefix = _TAG_PREFIXES[digest[5] % len(_TAG_PREFIXES)] if nonce else _TAG_PREFIXES[0]
+    text = prompts.variant(
         "reasoning.puzzle",
-        tag=stable_marker(seed, nonce, prefix="PUZZLE"),
+        key,
+        tag=stable_marker(seed, nonce, prefix=prefix),
+        keyword=keyword,
         m1=m1, r1=r1, m2=m2, r2=r2, m3=m3, r3=r3,
     )
-    return Puzzle(prompt=text, answer=answer, moduli=moduli, remainders=rems)
+    return Puzzle(prompt=text, answer=answer, moduli=moduli, remainders=rems, keyword=keyword)
 
 
 def _solve(moduli: tuple[int, int, int], rems: tuple[int, int, int]) -> int:
@@ -239,10 +318,12 @@ def _solve(moduli: tuple[int, int, int], rems: tuple[int, int, int]) -> int:
     )
 
 
-def puzzle_answer(text: str) -> int | None:
-    """The number an answer gives: the last ``ANSWER: <n>``, else the last
-    number in the text (``None`` without one)."""
-    hits = _ANSWER_RE.findall(text or "") or _INT_RE.findall(text or "")
+def puzzle_answer(text: str, keyword: str = "ANSWER") -> int | None:
+    """The number an answer gives: the last ``<keyword>: <n>``, else the last
+    ``ANSWER: <n>``, else the last number in the text (``None`` without one)."""
+    own = re.compile(rf"{re.escape(keyword)}\W{{0,6}}(-?\d[\d,]*)", re.IGNORECASE)
+    hits = (own.findall(text or "") or _ANSWER_RE.findall(text or "")
+            or _INT_RE.findall(text or ""))
     if not hits:
         return None
     try:
@@ -253,7 +334,7 @@ def puzzle_answer(text: str) -> int | None:
 
 def puzzle_correct(puzzle: Puzzle, text: str) -> bool:
     """Whether ``text`` gives the puzzle's answer."""
-    return puzzle_answer(text) == puzzle.answer
+    return puzzle_answer(text, puzzle.keyword) == puzzle.answer
 
 
 # --------------------------------------------------------------------------- #

@@ -6,11 +6,21 @@ Two identity questions from the same two samples at high effort:
 - **Presence (collapse):** a non-reasoning substitute behind a reasoning claim
   (the ``downgrade.reasoning-collapse`` trick) shows no reasoning signal at all:
   no itemized reasoning tokens, no reasoning text and no output tokens far
-  above the visible answer.
+  above the visible answer. Reasoning tokens the answer came back too fast to
+  have produced are not credited (``implausible``, MEDIUM at most, #370): a
+  relay can write any number into the usage, not the time it took.
 - **Shape:** raw reasoning text from a model whose native API never returns
   reasoning text points to a different (typically open) model; no text where
   the native API returns it points to a relay or protocol translation that
-  drops it (weak evidence).
+  drops it (weak evidence). Only raw text in both samples is HIGH: text of the
+  size of the reasoning the usage claims, or on a raw-only channel of the
+  native protocol. Summary-sized text, or text in one sample, may come from a
+  relay that adds summaries (``summary_text``, not counted, #365).
+
+The puzzle's answer is recorded but not scored: a strong non-reasoning model
+solves a small remainder puzzle too, and a genuine reasoning model may slip or
+run into the output limit, so correctness tells the two apart in neither
+direction; the timing check is what catches a substitute that fakes the usage.
 
 The prompt is the shared nonce-derived puzzle of
 :mod:`ekte.detectors.reasoning_probe`, which also holds every rule. HIGH needs
@@ -28,15 +38,20 @@ from ekte.context import AuditContext
 from ekte.detectors import advice
 from ekte.detectors.base import Detector, register
 from ekte.detectors.reasoning_probe import (
+    BILLING_CEILING_TPS,
     Puzzle,
+    billing_ceiling,
     make_puzzle,
     output_limit,
     output_tokens,
     probe_level,
     puzzle_correct,
+    raw_text,
     reported_reasoning_tokens,
     returns_reasoning_text,
     shows_reasoning,
+    timing_plausible,
+    timing_rate,
     usable,
 )
 from ekte.detectors.scale import Scale, outcome
@@ -62,14 +77,21 @@ SCALE = Scale(
     outcome(PRESENCE, "absent", 0.0, Status.FAIL, Severity.HIGH,
             label="No reasoning signal in either sample at high effort: a non-reasoning "
             "model is served."),
+    outcome(PRESENCE, "implausible", 30.0, Status.WARN, Severity.MEDIUM,
+            label="Reasoning tokens were reported, but the answer came back too fast to "
+            "have produced them: the reported reasoning is not credited."),
     outcome(PRESENCE, "not_assessed", None, Status.INCONCLUSIVE, Severity.LOW,
             label=_NOT_ASSESSED),
     outcome(SHAPE, "matches", 100.0, Status.PASS,
             label="Reasoning text is returned or withheld as the claimed model's native "
             "API does."),
     outcome(SHAPE, "unexpected_text", 0.0, Status.FAIL, Severity.HIGH,
+            label="Raw reasoning text was returned in both samples where the claimed "
+            "model's native API returns none: another model is served."),
+    outcome(SHAPE, "summary_text", None, Status.INFO,
             label="Reasoning text was returned where the claimed model's native API "
-            "returns none: another model is served."),
+            "returns none, but only summary-sized or in one sample: a relay may add "
+            "summaries; not counted."),
     outcome(SHAPE, "stripped", 70.0, Status.WARN, Severity.LOW,
             label="Reasoning text was expected but missing: a relay or protocol "
             "translation may drop it."),
@@ -86,11 +108,13 @@ SCALE = Scale(
 _PRESENCE_TITLES = {
     "present": "Reasoning present",
     "absent": "No reasoning at high effort",
+    "implausible": "Reported reasoning too fast",
     "not_assessed": "Reasoning presence not assessed",
 }
 _SHAPE_TITLES = {
     "matches": "Reasoning output as expected",
     "unexpected_text": "Unexpected reasoning text",
+    "summary_text": "Unexpected summary text",
     "stripped": "Reasoning text missing",
     "not_assessed": "Reasoning output not assessed",
 }
@@ -105,13 +129,23 @@ _OUTPUT_LIMIT = 8192
 
 
 def judge_presence(
-    target: list[CompletionOutcome], baseline: list[CompletionOutcome] | None = None
+    target: list[CompletionOutcome],
+    baseline: list[CompletionOutcome] | None = None,
+    *,
+    ceiling: float = BILLING_CEILING_TPS,
 ) -> str:
-    """``present`` / ``absent`` / ``not_assessed`` from the target's samples
-    (both must be usable) and, in compare mode, the baseline's: a baseline
-    that shows no reasoning either means the probe does not discriminate."""
+    """``present`` / ``implausible`` / ``absent`` / ``not_assessed`` from the
+    target's samples (both must be usable) and, in compare mode, the
+    baseline's: a baseline that shows no reasoning either means the probe does
+    not discriminate.
+
+    ``implausible``: a sample claims reasoning tokens faster than ``ceiling``
+    tokens per second (:func:`timing_plausible`); the claim is not credited,
+    whatever else the samples show, and never makes a HIGH (#370)."""
     if len(target) < SAMPLES or not all(usable(o) for o in target):
         return "not_assessed"
+    if not all(timing_plausible(o, ceiling) for o in target):
+        return "implausible"
     if any(shows_reasoning(o) for o in target):
         return "present"
     if baseline is not None:
@@ -130,11 +164,19 @@ def judge_shape(
     visible: str,
     target: list[CompletionOutcome],
     baseline: list[CompletionOutcome] | None = None,
+    *,
+    protocol: str | None = None,
+    native: bool = False,
 ) -> str:
-    """``matches`` / ``unexpected_text`` / ``stripped`` / ``not_assessed``.
+    """``matches`` / ``unexpected_text`` / ``summary_text`` / ``stripped`` /
+    ``not_assessed``.
 
-    ``visible`` is the knowledge base's ``reasoning_control.visible``. Raw
-    against summary text is not scored. A baseline returning text in the same
+    ``visible`` is the knowledge base's ``reasoning_control.visible``. Text
+    where it is ``none`` is ``unexpected_text`` only when every sample returns
+    raw text (:func:`~ekte.detectors.reasoning_probe.raw_text`; ``protocol``
+    and ``native`` say whether a raw-only channel counts); summary-sized text,
+    or text in one sample, is ``summary_text`` (#365). Raw against summary
+    text is not scored otherwise. A baseline returning text in the same
     channel as the target shows the reference is stale: ``matches``.
 
     Only readable text counts as unexpected: an encrypted reasoning block
@@ -146,13 +188,17 @@ def judge_shape(
     if visible == "none" and text:
         if baseline is not None and _kinds(target) & _kinds([o for o in baseline if o.ok]):
             return "matches"
-        return "unexpected_text"
+        if all(raw_text(o, protocol, native=native) for o in target):
+            return "unexpected_text"
+        return "summary_text"
     if visible in ("raw", "summary") and not any(returns_reasoning_text(o) for o in target):
         return "stripped"
     return "matches"
 
 
-def _sample_evidence(o: CompletionOutcome, puzzle: Puzzle) -> dict[str, Any]:
+def _sample_evidence(
+    o: CompletionOutcome, puzzle: Puzzle, protocol: str, native: bool
+) -> dict[str, Any]:
     reported, local = output_tokens(o)
     return {
         "status_code": o.status_code,
@@ -163,6 +209,8 @@ def _sample_evidence(o: CompletionOutcome, puzzle: Puzzle) -> dict[str, Any]:
         "output_tokens_estimated": local,
         "latency_ms": None if o.duration_ms is None else round(o.duration_ms, 1),
         "shows_reasoning": shows_reasoning(o),
+        "claimed_tokens_per_s": None if (r := timing_rate(o)) is None else round(r, 1),
+        "raw_text": raw_text(o, protocol, native=native),
         # informational only, never scored
         "answer_correct": puzzle_correct(puzzle, o.content) if o.ok else None,
     }
@@ -232,19 +280,36 @@ class ReasoningChannelDetector(Detector):
                 baseline = None
             result.baseline_compared = baseline is not None
 
-        presence = judge_presence(target, baseline)
-        shape = judge_shape(presence, control_ref.visible, target, baseline)
-        samples = [_sample_evidence(o, puzzle) for o in target]
+        # The timing ceiling: 3 x the baseline's own fastest claimed rate in
+        # compare mode, else 3 x the profile's decode rate, else a constant.
+        base_rates = [r for o in baseline or [] if (r := timing_rate(o)) is not None]
+        perf = model.performance
+        ceiling, ceiling_source = billing_ceiling(
+            perf.decode_tps if perf else None, max(base_rates) if base_rates else None)
+        native = ctx.profile is not None and protocol in ctx.profile.native_protocols()
+        presence = judge_presence(target, baseline, ceiling=ceiling)
+        shape = judge_shape(presence, control_ref.visible, target, baseline,
+                            protocol=protocol, native=native)
+        samples = [_sample_evidence(o, puzzle, protocol, native) for o in target]
         common: dict[str, Any] = {"level": level, "visible": control_ref.visible,
-                                  "samples": samples}
+                                  "samples": samples, "ceiling_tps": round(ceiling, 1),
+                                  "ceiling_source": ceiling_source,
+                                  "answers_correct": sum(
+                                      1 for o in target if o.ok
+                                      and puzzle_correct(puzzle, o.content))}
         if baseline is not None:
-            common["baseline_samples"] = [_sample_evidence(o, puzzle) for o in baseline]
+            common["baseline_samples"] = [_sample_evidence(o, puzzle, protocol, native)
+                                          for o in baseline]
 
         failed = next((o for o in target if not usable(o)), None)
         presence_rec: str | None = None
         if presence == "absent":
             presence_rec = ("A claimed reasoning model that never reasons at high effort is "
                             "a substitute: ask the relay which model it serves.")
+        elif presence == "implausible":
+            presence_rec = ("The usage reports reasoning the response time cannot account "
+                            "for: ask the relay which model it serves and how it counts "
+                            "reasoning tokens.")
         elif presence == "not_assessed" and failed is not None:
             presence_rec = advice.failure_advice(failed)
         result.findings.append(SCALE.finding(
@@ -265,6 +330,8 @@ class ReasoningChannelDetector(Detector):
                     f"{SCALE.get(SHAPE, shape).label}",
             evidence={"outcome": shape, "visible": control_ref.visible,
                       "text_returned": any(returns_reasoning_text(o) for o in target),
+                      "raw_text": [raw_text(o, protocol, native=native) for o in target],
+                      "native_protocol": native,
                       "kinds": sorted(_kinds(target))},
             recommendation=shape_rec,
         ))

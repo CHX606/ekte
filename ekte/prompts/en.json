@@ -144,8 +144,21 @@
   "protocol.stop": "Print exactly: alpha STOP beta",
   "protocol_response.probe": "Reply with exactly: The quick brown fox",
   "protocol_request.probe": "Reply with the single word: ok",
-  "reasoning_support.probe": "Request {{nonce}}. Reply with the single word: OK",
-  "reasoning.puzzle": "Puzzle {{tag}}. Find the smallest positive whole number that leaves a remainder of {{r1}} when divided by {{m1}}, a remainder of {{r2}} when divided by {{m2}}, and a remainder of {{r3}} when divided by {{m3}}. Work it out carefully and check your result against all three conditions. End with a final line of the form ANSWER: <number>",
+  "reasoning_support.probe": [
+   "Request {{nonce}}. Reply with the single word: OK",
+   "Ticket {{nonce}} - please answer with just the word READY.",
+   "{{nonce}}: say yes and nothing else.",
+   "Quick check ({{nonce}}). Respond only with: confirmed",
+   "Ping {{nonce}}. Answer in one word to show you received this.",
+   "Reference {{nonce}} - acknowledge this message with a single word."
+  ],
+  "reasoning.puzzle": [
+   "Puzzle {{tag}}. Find the smallest positive whole number that leaves a remainder of {{r1}} when divided by {{m1}}, a remainder of {{r2}} when divided by {{m2}}, and a remainder of {{r3}} when divided by {{m3}}. Work it out carefully and check your result against all three conditions. End with a final line of the form {{keyword}}: <number>",
+   "Task {{tag}}: what is the least positive integer n such that n mod {{m1}} = {{r1}}, n mod {{m2}} = {{r2}} and n mod {{m3}} = {{r3}}? Reason step by step and verify each congruence. Finish with one line: {{keyword}}: <n>",
+   "{{tag}} - A number divided by {{m2}} leaves {{r2}}, divided by {{m1}} leaves {{r1}}, and divided by {{m3}} leaves {{r3}}. Which is the smallest such positive number? Check all three remainders before you answer, and put the result on a last line as {{keyword}}: <number>",
+   "Reference {{tag}}. Determine the lowest positive whole number with these properties: dividing it by {{m3}} gives remainder {{r3}}; dividing it by {{m1}} gives remainder {{r1}}; dividing it by {{m2}} gives remainder {{r2}}. Think it through and double-check. Last line: {{keyword}}: <number>",
+   "Case {{tag}}: I am thinking of the smallest positive integer that is {{r1}} more than a multiple of {{m1}}, {{r2}} more than a multiple of {{m2}}, and {{r3}} more than a multiple of {{m3}}. Find it, confirm that it meets every condition, then write {{keyword}}: <number> as the final line."
+  ],
   "protocol_request.system": [
    {
     "role": "system",

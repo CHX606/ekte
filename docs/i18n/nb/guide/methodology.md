@@ -666,7 +666,8 @@ sendes og vurderes ingenting. Hvilke innsatsnivåer en modell godtar varierer
 mellom modeller fra samme leverandør, så dette er identitetsbevis på modellnivå.
 En ugyldig kontrollverdi og hvert kjente nivå (`none` til `max`, pluss andre
 nivåer i profilen) sendes én gang på protokollens innsatssti, uten
-parametertilpasning og med plass til 1024 utdatatokener. Kontrollen regnes som
+parametertilpasning og med plass til 1024 utdatatokener. Prompten er en kort forespørsel i én av flere formuleringer, valgt ut fra kjøringens nonce, slik at ingen fast tekst kjennetegner proben; alle kall i en kjøring sender samme tekst.
+Kontrollen regnes som
 validert bare når den avvises med 4xx mens minst ett nivå kunnskapsbasen oppgir
 ble godtatt med samme body: da gjelder avvisningen innsatsverdien, ikke
 forespørselen. En 408, 425 eller 429 er et midlertidig svar, ikke en avvisning,
@@ -721,31 +722,46 @@ får aldri HIGH uten referanse.
 
 **Slik virker den.** Deep og full, og bare når profilen oppgir en resonneringsmodell med en
 `reasoning_control`-blokk i kunnskapsbasen; ellers sendes ingenting og
-ingenting telles. En liten gåte (det minste tallet med tre gitte rester; tallene
-endres for hver kjøring) sendes to ganger med innsatsen `high`, eller det
-høyeste støttede nivået under, uten strømming og med plass til 8192
+ingenting telles. En liten gåte (det minste tallet med tre gitte rester;
+tallene, ordlyden og svarnøkkelordet endres for hver kjøring, slik at ingen fast
+formulering kjennetegner proben) sendes to ganger med innsatsen `high`, eller
+det høyeste støttede nivået under, uten strømming og med plass til 8192
 utdata-tokens. En prøve viser resonnering når bruken spesifiserer
 resonneringstokens, når resonneringstekst eller -blokker kommer tilbake, eller
 når de rapporterte utdata-tokenene er minst 1,5 ganger det synlige svaret og
-minst 20 flere. Tilstedeværelse: begge prøvene besvart og ingen viser
-resonnering er HIGH, en erstatning uten resonnering
+minst 20 flere. Resonneringstokens som bruken oppgir (256 eller flere), må
+passe med tiden forespørselen tok: høyst 3 ganger referansens egen rate i
+sammenligningsmodus, ellers 3 ganger profilens dekoderate, ellers 1500 tokens
+per sekund. En prøve som oppgir dem raskere, godskrives ikke og gjør
+tilstedeværelsen til en middels advarsel, for et relé kan skrive hvilket som
+helst tall i bruken, men ikke spare tiden. Tilstedeværelse: begge prøvene
+besvart og ingen viser resonnering er HIGH, en erstatning uten resonnering
 (`downgrade.reasoning-collapse`); en mislykket prøve gjør at den ikke vurderes.
-Form, vurdert bare når resonnering er til stede: resonneringstekst fra en
-modell der kunnskapsbasen sier `visible: none`, er HIGH; ingen tekst der den
-sier `raw` eller `summary`, er en lav advarsel. Råtekst mot sammendrag telles
-ikke; bevisene registrerer resonneringstegn mot resonneringstokens og om gåten
-ble løst (telles ikke). I sammenligningsmodus får referansen de samme to
-prøvene: en referanse uten resonnering gjør at tilstedeværelsen ikke vurderes,
-og en referanse som returnerer tekst i samme kanal, gjør uventet tekst om til
-samsvar.
+Form, vurdert bare når resonnering er til stede: rå resonneringstekst i begge
+prøvene fra en modell der kunnskapsbasen sier `visible: none`, er HIGH. Tekst
+er rå når lengden (4 tegn per token) er minst en firedel av de oppgitte
+resonneringstokenene, eller når den kommer på en kanal bare for råtekst i
+leverandørens native protokoll (Responses `reasoning_text`). Tekst i
+sammendragsstørrelse, eller tekst i bare én prøve, kan komme fra et relé som
+legger til sammendrag, og er informativ. Ingen tekst der oppføringen sier `raw`
+eller `summary`, er en lav advarsel. Råtekst mot sammendrag telles ellers ikke;
+bevisene registrerer resonneringstegn mot resonneringstokens, de oppgitte
+tokenene per sekund og om gåten ble løst. Svaret telles ikke: en sterk modell
+uten resonnering løser også en liten restgåte, og en ekte resonneringsmodell
+kan ta feil, så riktigheten skiller de to i ingen retning. I
+sammenligningsmodus får referansen de samme to prøvene: en referanse uten
+resonnering gjør at tilstedeværelsen ikke vurderes, og en referanse som
+returnerer tekst i samme kanal, gjør uventet tekst om til samsvar.
 
 | Kontroll | Utfall | Status | Effekt |
 |---|---|---|---|
 | `reasoning_channel.presence` | Den oppgitte resonneringsmodellen viser et resonneringssignal ved høy innsats. | Bestått | 100 poeng |
 |  | Ikke noe resonneringssignal i noen av de to prøvene ved høy innsats: en modell uten resonnering leveres. | Ikke bestått · Høy | 0 poeng |
+|  | Resonneringstokens ble rapportert, men svaret kom for raskt til å ha produsert dem: den rapporterte resonneringen godskrives ikke. | Advarsel · Middels | 30 poeng |
 |  | En prøve mislyktes, eller referansen viser heller ingen resonnering; telles ikke. | Uavklart · Lav | Telles ikke |
 | `reasoning_channel.shape` | Resonneringstekst returneres eller holdes tilbake slik den oppgitte modellens native API gjør. | Bestått | 100 poeng |
-|  | Resonneringstekst ble returnert der den oppgitte modellens native API ikke returnerer noen: en annen modell leveres. | Ikke bestått · Høy | 0 poeng |
+|  | Rå resonneringstekst ble returnert i begge prøvene der den oppgitte modellens native API ikke returnerer noen: en annen modell leveres. | Ikke bestått · Høy | 0 poeng |
+|  | Resonneringstekst ble returnert der den oppgitte modellens native API ikke returnerer noen, men bare i sammendragsstørrelse eller i én prøve: et relé kan legge til sammendrag; telles ikke. | Info | Telles ikke |
 |  | Resonneringstekst var forventet, men mangler: et relé eller en protokolloversettelse kan fjerne den. | Advarsel · Lav | 70 poeng |
 |  | Ingen resonnering ble bekreftet, så formen ble ikke vurdert; telles ikke. | Uavklart · Lav | Telles ikke |
 | `reasoning_channel.applicable` | Profilen oppgir ikke en resonneringsmodell, så ingen resonneringsprøve ble sendt. | Info | Telles ikke |
@@ -755,7 +771,7 @@ samsvar.
 begynner å returnere resonneringstekst, får den oppgitte modellen til å se
 erstattet ut til profilen oppdateres (en referanse fanger det opp). Reléer som
 oversetter mellom protokoller, kan fjerne resonneringsfelt; derfor er manglende
-tekst bare en lav advarsel.
+tekst bare en lav advarsel. Tidskontrollen fanger oppdiktede resonneringstokens, ikke utfylling med en tilsvarende forsinkelse, og en kort oppdiktet resonneringstekst alene teller fortsatt som et resonneringssignal.
 
 ---
 

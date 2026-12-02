@@ -54,7 +54,7 @@ alto), o nível usado quando um pedido não indica nenhum (`default`), o texto d
 raciocínio que a API nativa devolve (`visible`: `raw`, `summary` ou `none`), a
 documentação com que foi verificado (`source`, e `verified` como `YYYY-MM`) e,
 apenas quando o parâmetro de esforço habitual do protocolo não serve, `params` e
-`extra`. O bloco só é permitido com `reasoning: true`; um nome de esforço que o
+`extra`. `params` indica um caminho por protocolo; `extra` (como o `thinking` da Anthropic) só é enviado no protocolo nativo do fornecedor, nunca através de uma camada de tradução noutro. O bloco só é permitido com `reasoning: true`; um nome de esforço que o
 ekte não conhece é aceite com um aviso. As verificações de raciocínio usam-no
 como referência, por isso retire-o da documentação oficial do fornecedor.
 As verificações de raciocínio (`reasoning_support`, `reasoning_channel`,

@@ -54,7 +54,7 @@ più alto), il livello usato quando una richiesta non ne indica nessuno
 (`default`), il testo di ragionamento restituito dall'API nativa (`visible`:
 `raw`, `summary` o `none`), la documentazione con cui è stato verificato
 (`source`, e `verified` nel formato `YYYY-MM`) e, solo quando il parametro di
-effort abituale del protocollo non va bene, `params` ed `extra`. Il blocco è
+effort abituale del protocollo non va bene, `params` ed `extra`. `params` indica un percorso per protocollo; `extra` (come `thinking` di Anthropic) viene inviato solo sul protocollo nativo del fornitore, mai attraverso un livello di traduzione su un altro. Il blocco è
 ammesso solo con `reasoning: true`; un nome di effort che ekte non conosce viene
 accettato con un avviso. I controlli sul ragionamento lo usano come riferimento,
 quindi va preso dalla documentazione ufficiale del fornitore.

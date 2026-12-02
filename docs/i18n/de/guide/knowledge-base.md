@@ -55,7 +55,7 @@ die Stufe, die gilt, wenn eine Anfrage keine nennt (`default`), den
 Reasoning-Text, den die native API zurückgibt (`visible`: `raw`, `summary` oder
 `none`), die Dokumentation, gegen die er geprüft wurde (`source`, und `verified`
 als `YYYY-MM`) und, nur wo der übliche Effort-Parameter des Protokolls nicht
-passt, `params` und `extra`. Der Block ist nur mit `reasoning: true` erlaubt;
+passt, `params` und `extra`. `params` nennt einen Pfad je Protokoll; `extra` (etwa Anthropics `thinking`) wird nur auf dem nativen Protokoll des Anbieters gesendet, nie über eine Übersetzungsschicht auf einem anderen. Der Block ist nur mit `reasoning: true` erlaubt;
 ein Effort-Name, den ekte nicht kennt, wird mit einer Warnung angenommen. Die
 Reasoning-Prüfungen nutzen ihn als Referenz, also übernehmen Sie ihn aus der
 offiziellen Dokumentation des Anbieters.

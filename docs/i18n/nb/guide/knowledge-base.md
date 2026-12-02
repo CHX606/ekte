@@ -52,7 +52,7 @@ det native API-et godtar (`efforts`, fra lavest til høyest), nivået som brukes
 når en forespørsel ikke oppgir noe (`default`), resonneringsteksten det native
 API-et returnerer (`visible`: `raw`, `summary` eller `none`), dokumentasjonen
 den ble kontrollert mot (`source`, og `verified` som `YYYY-MM`) og, bare der
-protokollens vanlige innsatsparameter ikke passer, `params` og `extra`. Blokken
+protokollens vanlige innsatsparameter ikke passer, `params` og `extra`. `params` angir en sti per protokoll; `extra` (som Anthropics `thinking`) sendes bare på leverandørens egen protokoll, aldri gjennom et oversettelseslag på en annen. Blokken
 er bare tillatt med `reasoning: true`; et innsatsnavn ekte ikke kjenner, godtas
 med en advarsel. Resonneringskontrollene bruker den som referanse, så hent den
 fra leverandørens offisielle dokumentasjon.

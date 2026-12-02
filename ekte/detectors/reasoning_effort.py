@@ -25,6 +25,7 @@ from __future__ import annotations
 from typing import Any
 
 from ekte.clients import detect_api
+from ekte.config import AuditOptions
 from ekte.context import AuditContext
 from ekte.detectors import advice
 from ekte.detectors.base import Detector, register
@@ -40,12 +41,13 @@ from ekte.detectors.reasoning_probe import (
     make_puzzle,
     median,
     output_limit,
+    profile_control,
     puzzle_correct,
     reasoning_amount,
     spearman,
 )
 from ekte.detectors.scale import Scale, outcome
-from ekte.knowledge.schema import KNOWN_EFFORTS
+from ekte.knowledge.schema import ReasoningControl, ResolvedProfile
 from ekte.models import (
     CompletionOutcome,
     DetectorResult,
@@ -127,10 +129,17 @@ _SINGLE_LEVEL = ("The knowledge base lists one effort level for this model, so t
 SAMPLES = 2  # per level
 
 
-def estimated_calls(suite: str) -> int:
-    """Upper bound of the target requests for a dry-run plan: two samples at
-    every known level on ``full``, at two levels otherwise (see :func:`ladder`)."""
-    return SAMPLES * (len(KNOWN_EFFORTS) if suite == "full" else 2)
+def planned_calls(control: ReasoningControl | None, suite: str, *, has_baseline: bool) -> int:
+    """The requests :class:`ReasoningEffortDetector` sends for a profile's
+    control (``None``: no reference, none sent): two samples at every level of
+    its :func:`ladder`, none for a single level, and the same sweep on the
+    baseline in compare mode (#371)."""
+    if control is None:
+        return 0
+    levels = ladder(control, suite)
+    if len(levels) < 2:
+        return 0
+    return SAMPLES * len(levels) * (2 if has_baseline else 1)
 _OUTPUT_LIMIT = 8192  # room to think: no level is cut off before it answers
 
 
@@ -208,7 +217,14 @@ class ReasoningEffortDetector(Detector):
     name = "Reasoning effort"
     dimension = Dimension.CAPABILITY
     min_suite = "deep"
-    cost_hint = 14  # 2 × up to 7 levels in full; 4 in deep (estimated_calls)
+    # 2 samples × the 7 vocabulary levels on full (4 on deep); the profile's
+    # own count, baseline included, is planned_calls (--dry-run uses it).
+    cost_hint = 14
+
+    @classmethod
+    def planned_calls(cls, options: AuditOptions, profile: ResolvedProfile | None, *,
+                      has_baseline: bool) -> int:
+        return planned_calls(profile_control(profile), options.suite, has_baseline=has_baseline)
 
     async def run(self, ctx: AuditContext) -> DetectorResult:
         result = self.new_result(scoring=SCALE.scoring())

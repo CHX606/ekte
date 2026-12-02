@@ -117,7 +117,10 @@ non-empty, unique and lower-case; `default` one of `efforts`; `params` keys
 vendor's native protocol (`ResolvedProfile.native_protocols()`), never through
 a translation layer on another one (#369); `source` an http(s) URL or
 empty; `verified` `YYYY-MM`; the whole block only with `reasoning: true`.
-Unknown fields are errors.
+Unknown fields are errors. The order of `efforts` matters: the reasoning
+checks take it as lowest to highest, vendor-specific names included, so list
+a level such as `ultra` where the vendor ranks it. `default` is informational:
+no check reads it, since every probe names its level (#371).
 
 The wire parameter per protocol is defined once, in `DEFAULT_EFFORT_PARAMS`
 next to the schema: Chat Completions `reasoning_effort`, Responses
@@ -182,8 +185,10 @@ they do not hold):
   `EFFECT_WEAK_RATIO` (1.2: a smaller increase is `flat`, a larger one that
   misses the rule `weak`) follow from how much adaptive models vary (#367).
 - **Billing ceiling.** Without a baseline or a profile `performance.decode_tps`,
-  `reasoning_effort.billing` uses `BILLING_CEILING_TPS` (1,500 tokens/s) as the
-  fastest plausible reasoning rate; a fast real model must stay below it.
+  `reasoning_effort.billing` and the `reasoning_channel` timing check use
+  `BILLING_CEILING_TPS` (10,000 tokens/s) as the fastest plausible reasoning
+  rate: well above the fastest public hosts (about 2,000-3,000 tokens/s), so
+  a fast genuine host is not judged without a measured rate (#371).
   `BILLING_NOISE_FLOOR_MS` (1 s) is the least latency noise granted before the
   time the extra tokens need at the ceiling contradicts the extra time spent
   (the samples' own spread raises it); `BILLING_MIN_DELTA` is the timing

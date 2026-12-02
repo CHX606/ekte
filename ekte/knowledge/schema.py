@@ -146,7 +146,9 @@ class ReasoningControl(BaseModel):
 
     # Accepted effort values, lowest to highest.
     efforts: list[str]
-    # Level used when the request names none; None = unknown.
+    # Level used when the request names none; None = unknown. Informational:
+    # no detector reads it (they always name a level), it documents the
+    # vendor behaviour for readers of the profile (#371).
     default: str | None = None
     # Reasoning text the native API returns by default.
     visible: Literal["raw", "summary", "none"]

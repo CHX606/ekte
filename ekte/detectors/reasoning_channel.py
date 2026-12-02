@@ -34,6 +34,7 @@ import asyncio
 from typing import Any
 
 from ekte.clients import detect_api
+from ekte.config import AuditOptions
 from ekte.context import AuditContext
 from ekte.detectors import advice
 from ekte.detectors.base import Detector, register
@@ -45,6 +46,7 @@ from ekte.detectors.reasoning_probe import (
     output_limit,
     output_tokens,
     probe_level,
+    profile_control,
     puzzle_correct,
     raw_text,
     reported_reasoning_tokens,
@@ -55,6 +57,7 @@ from ekte.detectors.reasoning_probe import (
     usable,
 )
 from ekte.detectors.scale import Scale, outcome
+from ekte.knowledge.schema import ResolvedProfile
 from ekte.models import (
     CompletionOutcome,
     DetectorResult,
@@ -222,7 +225,16 @@ class ReasoningChannelDetector(Detector):
     name = "Reasoning channel"
     dimension = Dimension.MODEL_IDENTITY
     min_suite = "deep"
-    cost_hint = SAMPLES  # twice that in compare mode
+    cost_hint = SAMPLES  # twice that in compare mode (planned_calls)
+
+    @classmethod
+    def planned_calls(cls, options: AuditOptions, profile: ResolvedProfile | None, *,
+                      has_baseline: bool) -> int:
+        """Two samples at one level, and two on the baseline in compare mode;
+        none without a reference (#371)."""
+        if profile_control(profile) is None:
+            return 0
+        return SAMPLES * (2 if has_baseline else 1)
 
     async def run(self, ctx: AuditContext) -> DetectorResult:
         result = self.new_result(scoring=SCALE.scoring())

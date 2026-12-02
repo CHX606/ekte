@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from ekte import prompts
 from ekte.detectors.helpers import stable_marker
 from ekte.detectors.wire_attrs import is_rejection
-from ekte.knowledge.schema import KNOWN_EFFORTS, ReasoningControl
+from ekte.knowledge.schema import KNOWN_EFFORTS, ReasoningControl, ResolvedProfile
 from ekte.models import CompletionOutcome
 from ekte.perf.recorder import usage_tokens
 from ekte.perf.summary import HIDDEN_REASONING_MIN_EXTRA, HIDDEN_REASONING_RATIO
@@ -24,6 +24,16 @@ from ekte.utils.tokenize import estimate_tokens
 # An effort value no API accepts: a validating endpoint rejects it with a 4xx,
 # one that strips or ignores the parameter answers normally.
 CONTROL_VALUE = "ekte-invalid"
+
+
+def profile_control(profile: ResolvedProfile | None) -> ReasoningControl | None:
+    """The reasoning control the reasoning detectors probe: ``None`` (no
+    request sent) unless the profile claims a reasoning model with a
+    ``reasoning_control`` block."""
+    model = profile.model if profile is not None else None
+    if model is None or not model.reasoning:
+        return None
+    return model.reasoning_control
 
 
 def levels_to_probe(control: ReasoningControl) -> list[str]:

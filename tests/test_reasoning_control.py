@@ -153,10 +153,12 @@ def test_packaged_blocks_cite_a_vendor_source_and_a_date():
 
 
 # ----- snapshot ------------------------------------------------------------- #
-# content_hash of the packaged gpt-4o-mini profile, taken before the block
-# existed. If an edit to openai.yaml changes it, re-pin from main: the point is
-# that adding the field to the schema left the hash alone.
-GPT_4O_MINI_HASH = "sha256:6ab0d162c3c0239ede597dd77cd3c4c1a41d4df450b78f24af7f70a83cdfdb36"
+# content_hash of the packaged gpt-4o-mini profile as main's code (before the
+# block existed) computes it. If an edit to openai.yaml changes it, re-pin from
+# main with the current openai.yaml minus its reasoning_control blocks: the
+# point is that adding the field to the schema left the hash alone. Re-pinned
+# for #347 (the provider's last_verified, sources and a red flag changed).
+GPT_4O_MINI_HASH = "sha256:8894793b6e4f4a23ff49191f5657641c1dc79dfeba8a10a02de01f3552963486"
 
 
 def test_snapshot_without_the_block_keeps_its_hash():

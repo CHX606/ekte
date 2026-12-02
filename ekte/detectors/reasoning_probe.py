@@ -347,6 +347,9 @@ def puzzle_correct(puzzle: Puzzle, text: str) -> bool:
 EFFECT_RATIO = 1.5
 # ... and, on the full suite, the level order must rank the reasoning this well.
 EFFECT_MIN_RHO = 0.6
+# Levels with a median the rank correlation needs on a ladder of three or more
+# (#371): with fewer, the order is not assessed.
+EFFECT_MIN_RHO_POINTS = 3
 # Below this median at the top level the puzzle needed no reasoning: no verdict.
 EFFECT_MIN_TOP_TOKENS = 128
 # ``flat`` / ``weak`` need at least this median at the top level (#367): an
@@ -362,8 +365,12 @@ BILLING_MIN_DELTA = TIMING_MIN_TOKENS
 # Ceiling multiplier on a reference decode rate (profile or baseline).
 BILLING_CEILING_FACTOR = 3.0
 # Implied reasoning rate (tokens/s) above which reported tokens are padding,
-# when neither the profile nor a baseline gives a decode rate.
-BILLING_CEILING_TPS = 1500.0
+# when neither the profile nor a baseline gives a measured decode rate. Well
+# above the fastest public hosts of reasoning models (wafer-scale and LPU
+# hosts decode about 2,000-3,000 tokens/s), so a fast genuine host is never
+# judged by it; it still catches usage that claims thousands of reasoning
+# tokens with next to no time spent (#371).
+BILLING_CEILING_TPS = 10000.0
 # Latency noise that is never a contradiction (#366): the time the extra tokens
 # need at the ceiling must exceed the extra time spent by more than this, or by
 # more than the spread between a level's samples when that is larger.
@@ -371,10 +378,10 @@ BILLING_NOISE_FLOOR_MS = 1000.0
 
 
 def supported_levels(control: ReasoningControl) -> list[str]:
-    """The profile's levels lowest to highest: the known ones in
-    :data:`KNOWN_EFFORTS` order, then its own names in profile order."""
-    known = [lv for lv in KNOWN_EFFORTS if lv in control.efforts]
-    return [*known, *(e for e in control.efforts if e not in KNOWN_EFFORTS)]
+    """The profile's levels lowest to highest, in the profile's own order
+    (``efforts`` is listed lowest to highest), so a vendor-specific name sits
+    where the vendor ranks it, not after ``max`` (#371)."""
+    return list(control.efforts)
 
 
 def ladder(control: ReasoningControl, suite: str) -> list[str]:

@@ -50,7 +50,16 @@ models:
   - deepseek
   - llama
   - meta
-  notes: 'Flagship as of 2026-11: open weights published 2026-11-02 as moonshotai/Kimi-K3.1-Pro (Hugging Face card: 2.8T-parameter MoE, 104B activated, 1048576-token context, text and image input; Kimi K3.1 Pro License, tagged "other"). Post-trained from Kimi K3; full-attention Gated MLA layers replaced by Gated DeepSeek Sparse Attention. API id kimi-k3.1-pro on https://api.moonshot.ai/v1 (OpenAI-compatible; Anthropic-compatible at /anthropic). max_completion_tokens defaults to 131072 and can be set up to 1048576 (max_tokens is deprecated); input plus output may not exceed the context. Thinking effort via top-level reasoning_effort low|high|max (default max); multi-turn and tool use need the full assistant message passed back, including reasoning_content. Sources: Hugging Face card and the Kimi API quickstart, checked 2026-11-05.'
+  reasoning_control:
+    efforts:
+    - low
+    - high
+    - max
+    default: max
+    visible: raw
+    source: https://platform.kimi.ai/docs/models
+    verified: 2026-11
+  notes: 'Flagship as of 2026-11: open weights published 2026-11-02 as moonshotai/Kimi-K3.1-Pro (Hugging Face card: 2.8T-parameter MoE, 104B activated, 1048576-token context, text and image input; Kimi K3.1 Pro License, tagged "other"). Post-trained from Kimi K3; full-attention Gated MLA layers replaced by Gated DeepSeek Sparse Attention. API id kimi-k3.1-pro on https://api.moonshot.ai/v1 (OpenAI-compatible; Anthropic-compatible at /anthropic). max_completion_tokens defaults to 131072 and can be set up to 1048576 (max_tokens is deprecated); input plus output may not exceed the context. Multi-turn and tool use need the full assistant message passed back, including reasoning_content. Sources: Hugging Face card and the Kimi API quickstart, checked 2026-11-05.'
 - id: kimi-k3
   aliases:
   - moonshotai/Kimi-K3
@@ -89,7 +98,7 @@ models:
   - deepseek
   - llama
   - meta
-  notes: 'Flagship as of 2026-10: API opened 2026-07-16, open weights published 2026-07-27 (reported ~2.8T-parameter MoE). Model id kimi-k3 on https://api.moonshot.ai/v1 (OpenAI-compatible; Anthropic-compatible endpoint too). 1,048,576-token context, which is also the max output setting. Reasoning via top-level reasoning_effort low|high|max (default max); reports differ on whether thinking can be fully disabled. Multi-turn/tool use requires passing back reasoning_content. Text, image and video input. Official pricing ~$3/$15 per MTok ($0.30 cache hit).'
+  notes: 'Flagship as of 2026-10: API opened 2026-07-16, open weights published 2026-07-27 (reported ~2.8T-parameter MoE). Model id kimi-k3 on https://api.moonshot.ai/v1 (OpenAI-compatible; Anthropic-compatible endpoint too). 1,048,576-token context, which is also the max output setting. Reasoning via top-level reasoning_effort low|high|max (default max); reports differ on whether thinking can be fully disabled. Multi-turn/tool use requires passing back reasoning_content. Text, image and video input. Official pricing ~$3/$15 per MTok ($0.30 cache hit). No reasoning_control block: the records give reasoning_effort low|high|max but say reports differ on whether thinking can be fully disabled, so whether other values are rejected is open.'
 - id: kimi-k2.7-code
   aliases:
   - Kimi-K2.7-Code
@@ -127,7 +136,7 @@ models:
   - deepseek
   - llama
   - meta
-  notes: Coding-specialised K2-series model (released ~2026-06-16). 256K (262,144) context, thinking model with vision input. ~$0.95/$4.00 per MTok.
+  notes: 'Coding-specialised K2-series model (released ~2026-06-16). 256K (262,144) context, thinking model with vision input. ~$0.95/$4.00 per MTok. No reasoning_control block: the research did not record which effort levels this model accepts.'
 - id: kimi-k2.6
   aliases:
   - kimi-k2-6
@@ -181,7 +190,7 @@ models:
     max_tokens: 256
     temperature: 0
     weight: 1
-  notes: Previous flagship (superseded by Kimi K3, 2026-07-16), still served. 1T total / 32B activated MoE (384 experts, 8 active/token, 61 layers, MLA attention, SwiGLU, MoonViT 400M vision encoder). 256K context (262,144). Thinking mode ENABLED BY DEFAULT (disable via thinking={"type":"disabled"}); emits reasoning_content separate from content. Fixed temperature 1.0 recommended for thinking. Recommend max_tokens>=16000 to avoid truncating reasoning+content. Default max output 32768 (32k); some serving stacks advertise output up to full 256K.
+  notes: 'Previous flagship (superseded by Kimi K3, 2026-07-16), still served. 1T total / 32B activated MoE (384 experts, 8 active/token, 61 layers, MLA attention, SwiGLU, MoonViT 400M vision encoder). 256K context (262,144). Thinking mode ENABLED BY DEFAULT (disable via thinking={"type":"disabled"}); emits reasoning_content separate from content. Fixed temperature 1.0 recommended for thinking. Recommend max_tokens>=16000 to avoid truncating reasoning+content. Default max output 32768 (32k); some serving stacks advertise output up to full 256K. No reasoning_control block: the records show only the thinking on/off switch (thinking={type:disabled}), no named effort levels.'
 - id: kimi-k2.5
   aliases:
   - kimi-k2-5
@@ -235,7 +244,7 @@ models:
     max_tokens: 256
     temperature: 0
     weight: 1
-  notes: Older K2 flagship, still listed. 1T/32B MoE, 256K context, multi-turn tool calling, vision input, structured outputs, thinking + non-thinking modes.
+  notes: 'Older K2 flagship, still listed. 1T/32B MoE, 256K context, multi-turn tool calling, vision input, structured outputs, thinking + non-thinking modes. No reasoning_control block: the research did not record which effort levels this model accepts.'
 - id: moonshot-v1-128k
   aliases: []
   family: moonshot-v1
@@ -494,7 +503,7 @@ models:
     max_tokens: 256
     temperature: 0
     weight: 1
-  notes: 'DEPRECATED as a standalone hosted API model on the Kimi platform (superseded by K2.6''s built-in thinking), but open weights remain on HuggingFace and it is still served by 3rd-party relays/providers. 1T/32B MoE, 256K ctx, native INT4 QAT (weight-only on MoE, ~2x speed). Distinctive: ''Stable Long-Horizon Agency'' — coherent across 200-300 consecutive tool calls. Emits reasoning_content. Useful as a downgrade target to detect (a relay may serve cheaper K2-Thinking weights while billing K2.6).'
+  notes: 'DEPRECATED as a standalone hosted API model on the Kimi platform (superseded by K2.6''s built-in thinking), but open weights remain on HuggingFace and it is still served by 3rd-party relays/providers. 1T/32B MoE, 256K ctx, native INT4 QAT (weight-only on MoE, ~2x speed). Distinctive: ''Stable Long-Horizon Agency'' — coherent across 200-300 consecutive tool calls. Emits reasoning_content. Useful as a downgrade target to detect (a relay may serve cheaper K2-Thinking weights while billing K2.6). No reasoning_control block: deprecated as a hosted API model, so there is no native effort behaviour to check against, and no effort levels are recorded.'
 fingerprints:
 - id: self-id
   signal: self-identification

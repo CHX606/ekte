@@ -252,7 +252,7 @@ async def test_effort_honest_relay_scales(reasoning_audit_context, reasoning_ser
     assert high["median_latency_ms"] == pytest.approx(3000, abs=50)
 
 
-@pytest.mark.parametrize("knob", [{"strip_effort": True}, {"pin_effort": "low"}])
+@pytest.mark.parametrize("knob", [{"strip_effort": True}, {"pin_effort": "medium"}])
 async def test_effort_dropped_or_pinned_is_flat_medium(
     reasoning_audit_context, reasoning_server, knob
 ):

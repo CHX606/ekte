@@ -9,8 +9,11 @@ again) so drift in relay load does not look like an effect:
 - **Effect:** higher effort must make the model reason more and take longer. A
   relay that drops the parameter or pins every request to a cheap level serves
   less than it sells (``flat``; ``ignored_by_relay`` when the baseline scales).
-- **Billing:** many more reported reasoning tokens with no matching extra time
-  is padding (``phantom``). Time cannot be faked downwards.
+  A small increase is only ``weak``, and a top level that reasoned little is
+  not assessed: an adaptive model may think little at any effort (#367).
+- **Billing:** many more reported reasoning tokens with no matching extra time,
+  beyond the latency noise, is padding (``phantom``, #366). Time cannot be
+  faked downwards.
 
 Every rule lives in :mod:`ekte.detectors.reasoning_probe`. No outcome is HIGH:
 neighbouring levels may legitimately be close, and a model may decide a puzzle
@@ -27,6 +30,7 @@ from ekte.detectors import advice
 from ekte.detectors.base import Detector, register
 from ekte.detectors.reasoning_probe import (
     BILLING_MIN_DELTA,
+    BILLING_NOISE_FLOOR_MS,
     billing_ceiling,
     implied_rate,
     judge_billing,
@@ -60,12 +64,17 @@ SCALE = Scale(
     outcome(EFFECT, "flat", 30.0, Status.FAIL, Severity.MEDIUM,
             label="Higher effort does not add reasoning: the effort parameter is dropped "
             "or pinned."),
+    outcome(EFFECT, "weak", 60.0, Status.WARN, Severity.LOW,
+            label="Higher effort adds only a little reasoning, or adds it out of level "
+            "order, with no baseline to compare: the parameter may be pinned, or the "
+            "model judged the puzzle easy."),
     outcome(EFFECT, "ignored_by_relay", 15.0, Status.FAIL, Severity.MEDIUM,
             label="Higher effort adds no reasoning on the relay while the baseline scales: "
             "the relay ignores the effort parameter."),
     outcome(EFFECT, "not_assessed", None, Status.INCONCLUSIVE, Severity.LOW,
             label="Only one effort level, a failed sample, a puzzle that needed little "
-            "reasoning, or a baseline that does not scale either; not counted."),
+            "reasoning, reasoning that grew without taking longer, or a baseline that "
+            "does not scale either; not counted."),
     outcome(BILLING, "consistent", 100.0, Status.PASS,
             label="The reported reasoning tokens grow no faster than the time to "
             "produce them."),
@@ -87,6 +96,7 @@ SCALE = Scale(
 _EFFECT_TITLES = {
     "scales": "Effort control works",
     "flat": "Effort makes no difference",
+    "weak": "Effort makes little difference",
     "ignored_by_relay": "Relay ignores the effort",
     "not_assessed": "Effort effect not assessed",
 }
@@ -102,6 +112,8 @@ _APPLICABLE_TITLES = {
 _RECOMMENDATIONS = {
     "flat": "Ask the relay to pass the reasoning effort through unchanged: higher effort "
             "is sold but not delivered.",
+    "weak": "Repeat the check with a baseline (compare mode): a weak increase alone "
+            "does not tell a pinned effort from a model that thinks little.",
     "ignored_by_relay": "The same model scales on the baseline: the relay drops or pins "
                         "the reasoning effort.",
     "phantom": "Compare the billed reasoning tokens with the provider's own usage: the "
@@ -133,7 +145,8 @@ def _round(o: float | None, digits: int = 1) -> float | None:
 
 def level_stats(level: str, samples: list[CompletionOutcome]) -> dict[str, Any]:
     """Per-level evidence: each sample's R, T and R source, and the medians
-    over the samples that answered (2xx)."""
+    and the latency range (``latency_spread_ms``) over the samples that
+    answered (2xx)."""
     rows: list[dict[str, Any]] = []
     rs: list[float] = []
     ts: list[float] = []
@@ -150,7 +163,9 @@ def level_stats(level: str, samples: list[CompletionOutcome]) -> dict[str, Any]:
             ts.append(o.duration_ms)
             reported = reported and source == "reported"
     return {"level": level, "samples": rows, "median_reasoning": median(rs),
-            "median_latency_ms": _round(median(ts)), "reported": reported and bool(rs)}
+            "median_latency_ms": _round(median(ts)),
+            "latency_spread_ms": _round(max(ts) - min(ts)) if ts else None,
+            "reported": reported and bool(rs)}
 
 
 def _judge(levels: list[str], stats: dict[str, dict[str, Any]], full: bool,
@@ -283,10 +298,11 @@ class ReasoningEffortDetector(Detector):
         perf = model.performance
         ceiling, source = billing_ceiling(perf.decode_tps if perf else None, base_rate)
         low_s, top_s = stats[lowest], stats[top]
+        spread = max(low_s["latency_spread_ms"] or 0.0, top_s["latency_spread_ms"] or 0.0)
         billing = judge_billing(
             low_s["median_reasoning"], top_s["median_reasoning"],
             low_s["median_latency_ms"], top_s["median_latency_ms"],
-            reported=deltas["reported"], ceiling=ceiling,
+            reported=deltas["reported"], ceiling=ceiling, spread_ms=spread,
         )
         per_level = [stats[lv] for lv in levels]
         failed = next((o for o in all_calls if not o.ok), None)
@@ -303,7 +319,8 @@ class ReasoningEffortDetector(Detector):
             BILLING, billing, calls=all_calls, title=_BILLING_TITLES[billing],
             summary=f"{top} vs {lowest}: {SCALE.get(BILLING, billing).label}",
             evidence={**common, "outcome": billing, **deltas,
-                      "ceiling_tps": round(ceiling, 1), "ceiling_source": source},
+                      "ceiling_tps": round(ceiling, 1), "ceiling_source": source,
+                      "noise_ms": max(spread, BILLING_NOISE_FLOOR_MS)},
             recommendation=_advise(billing, failed),
         ))
         result.evidence.update({

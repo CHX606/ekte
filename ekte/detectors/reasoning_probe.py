@@ -340,19 +340,34 @@ def puzzle_correct(puzzle: Puzzle, text: str) -> bool:
 # --------------------------------------------------------------------------- #
 # Effort ladder and its judges (reasoning_effort)
 # --------------------------------------------------------------------------- #
+# Thresholds of the effort judges. All are uncalibrated first estimates from
+# the mock relay; calibration against live models is #290.
+#
 # Effect: the top level must reason this many times the lowest level ...
 EFFECT_RATIO = 1.5
 # ... and, on the full suite, the level order must rank the reasoning this well.
 EFFECT_MIN_RHO = 0.6
 # Below this median at the top level the puzzle needed no reasoning: no verdict.
 EFFECT_MIN_TOP_TOKENS = 128
-# Billing: a difference smaller than this is not judged as padding.
-BILLING_MIN_DELTA = 256
+# ``flat`` / ``weak`` need at least this median at the top level (#367): an
+# adaptive-thinking model may decide a small puzzle needs little thought at any
+# effort, so a top level below it says nothing about the parameter.
+EFFECT_FLAT_MIN_TOP_TOKENS = 512
+# A top level at least this many times the lowest that misses the scaling rule
+# is a weak increase: at most a warning without a baseline (#367).
+EFFECT_WEAK_RATIO = 1.2
+# Billing: a difference smaller than this is not judged as padding (the
+# per-request timing floor of :func:`timing_plausible`).
+BILLING_MIN_DELTA = TIMING_MIN_TOKENS
 # Ceiling multiplier on a reference decode rate (profile or baseline).
 BILLING_CEILING_FACTOR = 3.0
 # Implied reasoning rate (tokens/s) above which reported tokens are padding,
 # when neither the profile nor a baseline gives a decode rate.
 BILLING_CEILING_TPS = 1500.0
+# Latency noise that is never a contradiction (#366): the time the extra tokens
+# need at the ceiling must exceed the extra time spent by more than this, or by
+# more than the spread between a level's samples when that is larger.
+BILLING_NOISE_FLOOR_MS = 1000.0
 
 
 def supported_levels(control: ReasoningControl) -> list[str]:
@@ -433,26 +448,38 @@ def judge_effect(
     full: bool = False,
     baseline: str | None = None,
 ) -> str:
-    """``scales`` / ``flat`` / ``ignored_by_relay`` / ``not_assessed`` from the
-    median reasoning amount R and time T at the lowest and top level.
+    """``scales`` / ``weak`` / ``flat`` / ``ignored_by_relay`` / ``not_assessed``
+    from the median reasoning amount R and time T at the lowest and top level.
 
-    ``full`` also needs ``rho`` (Spearman over all levels) ≥ :data:`EFFECT_MIN_RHO`.
-    ``baseline`` is the baseline's own verdict in compare mode: a flat target
-    against a scaling baseline is ``ignored_by_relay``; both flat says the
-    probe does not discriminate (``not_assessed``)."""
+    ``scales``: R at the top level ≥ :data:`EFFECT_RATIO` × the lowest's, T
+    longer, and on ``full`` ``rho`` (Spearman over all levels) ≥
+    :data:`EFFECT_MIN_RHO`. Reasoning that grows without taking longer is
+    ``not_assessed``: two samples' latency jitter must not turn it into ``flat``
+    (#366); whether the tokens are real is :func:`judge_billing`'s question.
+    ``baseline`` is the baseline's own verdict in compare mode: a target that
+    does not scale against a scaling baseline is ``ignored_by_relay``; both flat
+    says the probe does not discriminate (``not_assessed``). Without that
+    contrast, ``flat`` and ``weak`` need a top level that reasoned at least
+    :data:`EFFECT_FLAT_MIN_TOP_TOKENS` (else ``not_assessed``: an adaptive model
+    may think little at any effort), and a top level ≥
+    :data:`EFFECT_WEAK_RATIO` × the lowest, or one that grew but out of order on
+    ``full``, is ``weak`` (a warning), not ``flat`` (#367)."""
     if r_low is None or r_top is None or t_low is None or t_top is None:
         return "not_assessed"
     if r_top < EFFECT_MIN_TOP_TOKENS:
         return "not_assessed"
-    scales = r_top >= EFFECT_RATIO * r_low and t_top > t_low
-    if full:
-        scales = scales and rho is not None and rho >= EFFECT_MIN_RHO
-    if scales:
-        return "scales"
+    grows = r_top >= EFFECT_RATIO * r_low
+    ordered = not full or (rho is not None and rho >= EFFECT_MIN_RHO)
+    if grows and ordered:
+        return "scales" if t_top > t_low else "not_assessed"
     if baseline == "scales":
         return "ignored_by_relay"
     if baseline == "flat":
         return "not_assessed"
+    if r_top < EFFECT_FLAT_MIN_TOP_TOKENS:
+        return "not_assessed"
+    if grows or r_top >= EFFECT_WEAK_RATIO * r_low:
+        return "weak"
     return "flat"
 
 
@@ -470,19 +497,23 @@ def judge_billing(
     *,
     reported: bool,
     ceiling: float,
+    spread_ms: float = 0.0,
 ) -> str:
     """``consistent`` / ``phantom`` / ``not_assessed``. ``reported``: every
     sample behind the medians itemized its reasoning tokens (an estimate from
     the visible text is no billing evidence). Phantom: ΔR ≥
-    :data:`BILLING_MIN_DELTA` with no extra time, or faster than ``ceiling``
-    tokens per second."""
+    :data:`BILLING_MIN_DELTA`, and the time ΔR needs at ``ceiling`` tokens per
+    second exceeds the extra time ΔT by more than the latency noise: the larger
+    of ``spread_ms`` (the widest latency range between one level's samples) and
+    :data:`BILLING_NOISE_FLOOR_MS` (#366). The ceiling is the one the
+    per-request check :func:`timing_plausible` uses (:func:`billing_ceiling`)."""
     if not reported or r_low is None or r_top is None or t_low is None or t_top is None:
         return "not_assessed"
     delta_r = r_top - r_low
     if delta_r < BILLING_MIN_DELTA:
         return "consistent"
-    rate = implied_rate(delta_r, t_top - t_low)
-    return "phantom" if rate is None or rate > ceiling else "consistent"
+    missing_ms = delta_r / ceiling * 1000 - (t_top - t_low)
+    return "phantom" if missing_ms > max(spread_ms, BILLING_NOISE_FLOOR_MS) else "consistent"
 
 
 def billing_ceiling(

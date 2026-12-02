@@ -25,6 +25,13 @@ from ekte.detectors.reasoning_effort import (
 )
 from ekte.detectors.reasoning_probe import (
     BILLING_CEILING_TPS,
+    BILLING_MIN_DELTA,
+    BILLING_NOISE_FLOOR_MS,
+    EFFECT_FLAT_MIN_TOP_TOKENS,
+    EFFECT_MIN_TOP_TOKENS,
+    EFFECT_RATIO,
+    EFFECT_WEAK_RATIO,
+    TIMING_MIN_TOKENS,
     billing_ceiling,
     judge_billing,
     judge_effect,
@@ -121,28 +128,43 @@ def test_median_and_spearman():
 EFFECT_TABLE = [
     # the 1.5× edge
     (200, 300, 400, 600, {}, "scales"),
-    (200, 299.9, 400, 600, {}, "flat"),
-    # time must also grow
-    (200, 1500, 400, 400, {}, "flat"),
+    (400, 599.9, 400, 600, {}, "weak"),  # below 1.5×, ≥ 1.2×, top ≥ 512 (#367)
+    # time must also grow; reasoning that grows without it is latency noise (#366)
+    (200, 1500, 400, 400, {}, "not_assessed"),
     (200, 1500, 400, 400.1, {}, "scales"),
+    (100, 160, 20000, 19000, {}, "not_assessed"),  # the review's example
     # the 128-token edge: below it the puzzle needed no reasoning
     (0, 128, 10, 300, {}, "scales"),
     (0, 127.9, 10, 300, {}, "not_assessed"),
     (127, 127, 300, 300, {}, "not_assessed"),  # never flat
+    # the 512-token edge of flat / weak: an adaptive model may think little (#367)
+    (100, 140, 300, 320, {}, "not_assessed"),  # the review's example
+    (300, 300, 600, 600, {}, "not_assessed"),
+    (511.9, 511.9, 600, 600, {}, "not_assessed"),
+    (512, 512, 600, 600, {}, "flat"),
     (600, 600, 1200, 1200, {}, "flat"),
-    # Spearman edge on the full suite
+    (2000, 2100, 4000, 4100, {}, "flat"),  # substantial at both levels, no growth
+    # the 1.2× edge of weak
+    (500, 599.9, 1000, 1100, {}, "flat"),
+    (500, 600, 1000, 1100, {}, "weak"),
+    # Spearman edge on the full suite: grown but out of order is weak at most
     (200, 1500, 400, 3000, {"full": True, "rho": 0.6}, "scales"),
-    (200, 1500, 400, 3000, {"full": True, "rho": 0.599}, "flat"),
-    (200, 1500, 400, 3000, {"full": True, "rho": None}, "flat"),
+    (200, 1500, 400, 3000, {"full": True, "rho": 0.599}, "weak"),
+    (200, 1500, 400, 3000, {"full": True, "rho": None}, "weak"),
+    (200, 400, 400, 3000, {"full": True, "rho": 0.0}, "not_assessed"),  # top < 512
+    (1000, 1000, 400, 3000, {"full": True, "rho": 0.0}, "flat"),
     (200, 1500, 400, 3000, {"rho": 0.0}, "scales"),  # rho only counts on full
     # missing data
     (None, 1500, 400, 3000, {}, "not_assessed"),
     (200, 1500, None, 3000, {}, "not_assessed"),
     # compare mode
     (600, 600, 1200, 1200, {"baseline": "scales"}, "ignored_by_relay"),
+    (200, 200, 400, 400, {"baseline": "scales"}, "ignored_by_relay"),  # baseline proves it
+    (500, 600, 1000, 1100, {"baseline": "scales"}, "ignored_by_relay"),
     (600, 600, 1200, 1200, {"baseline": "flat"}, "not_assessed"),
     (600, 600, 1200, 1200, {"baseline": "not_assessed"}, "flat"),
     (200, 1500, 400, 3000, {"baseline": "flat"}, "scales"),
+    (200, 1500, 400, 400, {"baseline": "scales"}, "not_assessed"),  # grew, time did not
 ]
 
 
@@ -151,30 +173,51 @@ def test_judge_effect(r_low, r_top, t_low, t_top, kw, expected):
     assert judge_effect(r_low, r_top, t_low, t_top, **kw) == expected
 
 
-# (r_low, r_top, t_low, t_top, reported, ceiling, expected); times in ms
+# (r_low, r_top, t_low, t_top, reported, ceiling, kwargs, expected); times in ms.
+# Phantom: ΔR / ceiling exceeds ΔT by more than max(spread, 1 s).
 BILLING_TABLE = [
     # the 256-token edge
-    (200, 455.9, 400, 400, True, 1500, "consistent"),
-    (200, 456, 400, 400, True, 1500, "phantom"),  # no extra time at all
-    (200, 456, 500, 400, True, 1500, "phantom"),  # less time
-    # the ceiling edge: 1500 tokens in 1 s
-    (0, 1500, 0, 1000, True, 1500, "consistent"),
-    (0, 1501, 0, 1000, True, 1500, "phantom"),
-    (0, 1500, 0, 1000, True, 1499, "phantom"),
+    (200, 455.9, 400, 400, True, 1500, {}, "consistent"),
+    (0, 456, 400, 400, True, 1500, {}, "consistent"),  # 0.3 s missing: noise (#366)
+    # the noise floor: 3000 tokens need 2 s at 1500 tok/s, so 1 s may be missing
+    (0, 3000, 400, 1400, True, 1500, {}, "consistent"),
+    (0, 3000, 400, 1399, True, 1500, {}, "phantom"),
+    (0, 3000, 400, 400, True, 1500, {}, "phantom"),  # no extra time at all
+    (0, 3000, 500, 400, True, 1500, {}, "phantom"),  # less time
+    # a wider spread between samples raises the floor
+    (0, 3000, 400, 400, True, 1500, {"spread_ms": 2000}, "consistent"),
+    (0, 3000, 400, 400, True, 1500, {"spread_ms": 1999}, "phantom"),
+    (0, 3000, 400, 400, True, 1500, {"spread_ms": 500}, "phantom"),  # floor wins
+    # the review's example: 400 tokens 0.1 s faster on a ~1000 tok/s host
+    (0, 400, 5000, 4900, True, 1500, {}, "consistent"),
+    (0, 400, 5000, 4900, True, 1000, {}, "consistent"),
+    # clear padding: many tokens, no extra time beyond noise
+    (200, 7500, 400, 3000, True, 1500, {}, "phantom"),
+    (0, 6000, 1000, 1200, True, 1500, {"spread_ms": 300}, "phantom"),
     # honest mock numbers: 1300 tokens in 2.6 s = 500 tok/s
-    (200, 1500, 400, 3000, True, 1500, "consistent"),
+    (200, 1500, 400, 3000, True, 1500, {}, "consistent"),
+    (200, 1500, 400, 3000, True, 300, {}, "phantom"),  # 4.3 s needed at 300 tok/s
     # estimates are no billing evidence
-    (200, 9000, 400, 400, False, 1500, "not_assessed"),
-    (None, 1500, 400, 3000, True, 1500, "not_assessed"),
+    (200, 9000, 400, 400, False, 1500, {}, "not_assessed"),
+    (None, 1500, 400, 3000, True, 1500, {}, "not_assessed"),
 ]
 
 
 @pytest.mark.parametrize(
-    ("r_low", "r_top", "t_low", "t_top", "reported", "ceiling", "expected"), BILLING_TABLE
+    ("r_low", "r_top", "t_low", "t_top", "reported", "ceiling", "kw", "expected"), BILLING_TABLE
 )
-def test_judge_billing(r_low, r_top, t_low, t_top, reported, ceiling, expected):
+def test_judge_billing(r_low, r_top, t_low, t_top, reported, ceiling, kw, expected):
     assert judge_billing(r_low, r_top, t_low, t_top, reported=reported,
-                         ceiling=ceiling) == expected
+                         ceiling=ceiling, **kw) == expected
+
+
+def test_thresholds_are_named_and_shared_with_the_timing_check():
+    """#366/#367: the thresholds are named constants; billing uses the timing
+    check's token floor, and the flat floor sits above the effect floor."""
+    assert BILLING_MIN_DELTA == TIMING_MIN_TOKENS
+    assert BILLING_NOISE_FLOOR_MS == 1000
+    assert EFFECT_MIN_TOP_TOKENS < EFFECT_FLAT_MIN_TOP_TOKENS == 512
+    assert 1 < EFFECT_WEAK_RATIO < EFFECT_RATIO
 
 
 def test_billing_ceiling_sources():
@@ -190,6 +233,7 @@ def test_the_scale_matches_the_issue_and_nothing_is_high():
     assert rows == {
         (EFFECT, "scales"): (100.0, Status.PASS, Severity.INFO),
         (EFFECT, "flat"): (30.0, Status.FAIL, Severity.MEDIUM),
+        (EFFECT, "weak"): (60.0, Status.WARN, Severity.LOW),
         (EFFECT, "ignored_by_relay"): (15.0, Status.FAIL, Severity.MEDIUM),
         (EFFECT, "not_assessed"): (None, Status.INCONCLUSIVE, Severity.LOW),
         (BILLING, "consistent"): (100.0, Status.PASS, Severity.INFO),
@@ -254,19 +298,23 @@ async def test_honest_relay_full_sends_every_level_twice_interleaved(
     assert result.evidence["calls"] == 10
 
 
-async def test_full_with_a_non_monotone_ladder_is_flat(reasoning_audit_context, reasoning_server):
-    """Top ≥ 1.5× lowest, but the levels in between do not rank (ρ < 0.6)."""
+async def test_full_with_a_non_monotone_ladder_is_weak(reasoning_audit_context, reasoning_server):
+    """Top ≥ 1.5× lowest, but the levels in between do not rank (ρ < 0.6):
+    a weak increase, at most a warning without a baseline (#367)."""
     ctx = reasoning_audit_context
     ctx.options.suite = "full"
     _use(ctx, reasoning_server, efforts=["minimal", "low", "medium", "high"], default="medium")
     reasoning_server.reasoning_tokens_by_effort = {
         "minimal": 1000, "low": 3000, "medium": 200, "high": 1600}
     result = await _run(ctx)
-    assert _finding(result, EFFECT).evidence["rho"] == 0.0
-    assert _keys(result)[0] == "flat"
+    effect = _finding(result, EFFECT)
+    assert effect.evidence["rho"] == 0.0
+    assert _keys(result)[0] == "weak"
+    assert effect.status == Status.WARN and effect.severity == Severity.LOW
+    assert effect.recommendation
 
 
-@pytest.mark.parametrize("knob", [{"strip_effort": True}, {"pin_effort": "low"}])
+@pytest.mark.parametrize("knob", [{"strip_effort": True}, {"pin_effort": "medium"}])
 @pytest.mark.parametrize("suite", ["deep", "full"])
 async def test_dropped_or_pinned_effort_is_flat_medium(
     reasoning_audit_context, reasoning_server, knob, suite
@@ -360,6 +408,56 @@ async def test_a_profile_decode_rate_sets_the_ceiling(reasoning_audit_context, r
     reasoning_server.reasoning_ms_per_token = 5.0  # 200 tok/s
     result = await _run(ctx)
     assert _keys(result) == ("scales", "consistent")
+
+
+async def test_pinned_to_a_level_that_reasons_little_is_not_assessed(
+    reasoning_audit_context, reasoning_server
+):
+    """Pinned to ``low`` (200 tokens at every level): without a baseline this
+    cannot be told from an adaptive model that thinks little (#367)."""
+    reasoning_server.pin_effort = "low"
+    result = await _run(reasoning_audit_context)
+    assert _keys(result) == ("not_assessed", "consistent")
+    assert result.status != Status.FAIL
+
+
+@pytest.mark.parametrize(("low", "high"), [(100, 140), (300, 330)])
+async def test_an_adaptive_model_that_thinks_a_little_more_is_not_flat(
+    reasoning_audit_context, reasoning_server, low, high
+):
+    reasoning_server.reasoning_tokens_by_effort = {"low": low, "medium": low, "high": high}
+    result = await _run(reasoning_audit_context)
+    assert _keys(result)[0] == "not_assessed"
+    assert _finding(result, EFFECT).status == Status.INCONCLUSIVE
+
+
+async def test_substantial_reasoning_without_growth_is_flat(
+    reasoning_audit_context, reasoning_server
+):
+    reasoning_server.reasoning_tokens_by_effort = {"low": 2000, "medium": 2000, "high": 2050}
+    result = await _run(reasoning_audit_context)
+    assert _keys(result)[0] == "flat"
+    assert _finding(result, EFFECT).status == Status.FAIL
+
+
+async def test_a_weak_increase_without_baseline_warns(reasoning_audit_context, reasoning_server):
+    reasoning_server.reasoning_tokens_by_effort = {"low": 800, "medium": 800, "high": 1000}
+    result = await _run(reasoning_audit_context)
+    effect = _finding(result, EFFECT)
+    assert _keys(result)[0] == "weak"
+    assert effect.status == Status.WARN and effect.score == 60.0
+
+
+async def test_reasoning_that_grows_while_latency_jitters_is_not_flat(
+    reasoning_audit_context, reasoning_server
+):
+    """Token growth with no extra time to show for it (as when queueing
+    jitter hides it): neither flat (#366) nor, within the noise, phantom."""
+    reasoning_server.reasoning_ms_per_token = 0.0
+    reasoning_server.reasoning_tokens_by_effort = {"low": 300, "medium": 400, "high": 900}
+    result = await _run(reasoning_audit_context)
+    assert _keys(result) == ("not_assessed", "consistent")
+    assert _finding(result, BILLING).evidence["noise_ms"] == BILLING_NOISE_FLOOR_MS
 
 
 async def test_little_reasoning_at_every_level_is_not_assessed_never_flat(

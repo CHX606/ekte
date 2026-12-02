@@ -125,6 +125,17 @@ is the vocabulary `reasoning_support` probes refused levels from; an `efforts`
 entry outside it is accepted, but the import warns about it. Import errors name
 the path, e.g. `models[3].reasoning_control.default`.
 
+Every packaged profile with `reasoning: true` has either the block or a
+sentence in its `notes` that starts with `No reasoning_control block:` and says
+why (no named effort levels, only an on/off switch, levels recorded without
+`visible`, conflicting sources, a retired id). Fill a block only from what the
+research recorded; when that is missing or ambiguous, write the sentence
+instead: a wrong block raises false HIGH findings. A packaged block's `source`
+is one of the provider's `sources` (official vendor documentation, never a
+relay listing or aggregator), its `verified` the month of that research, and
+its `efforts` use only `KNOWN_EFFORTS`. `tests/test_reasoning_control.py`
+enforces all of this, so a new reasoning profile with neither fails CI.
+
 `snapshot()` (`ekte/knowledge/snapshot.py`) leaves `reasoning_control` out while
 it is `None`, so the `profile_hash` of every profile without the block stays
 what it was: Monitors and Analytics group runs by that hash. Add any later
@@ -154,10 +165,13 @@ they do not hold):
   Some Anthropic models reject `thinking: {type: disabled}` or
   `budget_tokens`, so for them `extra` should usually stay empty.
 
-Filling `reasoning_control` for every packaged reasoning profile
-([#347](https://github.com/mn567250/ekte/issues/347)) is the natural moment to
-run `ekte check --suite full` against the official APIs and record what these
-checks see.
+[#347](https://github.com/mn567250/ekte/issues/347) filled the blocks the
+recorded research supports (`claude-opus-4-8`, `kimi-k3.1-pro`); every other
+reasoning profile says in its notes what is missing. Checking those gaps
+against the official documentation, especially `visible` for the OpenAI and
+Anthropic models whose effort levels are already recorded, is the natural
+moment to run `ekte check --suite full` against the official APIs and record
+what these checks see.
 
 ## Tokenizer factors
 

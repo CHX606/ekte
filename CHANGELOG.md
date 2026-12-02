@@ -66,9 +66,19 @@ ekte has three eras:
     the request path of the effort parameter. The research prompt explains it,
     the import checks it (errors name the field path; an unknown effort name is
     a warning), and profiles without it keep their profile hash, so Monitors
-    and Analytics history is not split. No packaged profile has the block yet
-    ([#347](https://github.com/mn567250/ekte/issues/347) fills them before the
-    release).
+    and Analytics history is not split. Two packaged profiles have the block so far
+    (see the next entry).
+  - **Knowledge base: `reasoning_control` for the packaged profiles**
+    ([#347](https://github.com/mn567250/ekte/issues/347)). Filled only from the
+    research already recorded in the profiles, with no new verification
+    (`last_verified` is unchanged): `claude-opus-4-8` and `kimi-k3.1-pro` have
+    the block. The other 125 reasoning profiles say in their notes why they
+    have none (no named effort levels, only an on/off thinking switch, levels
+    recorded without the reasoning text the native API returns, conflicting
+    sources, or a retired id), so their reasoning checks still report "no
+    reference". A test fails CI for a reasoning profile with neither. Because
+    the notes of every packaged reasoning profile changed, so did their
+    profile hashes: Monitors and Analytics start a new group for them.
   - **Clients:** a request can name an effort level, which each protocol's
     client sends where that API expects it (or where `reasoning_control` says),
     never dropped when a relay refuses it; every call records how many

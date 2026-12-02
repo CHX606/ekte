@@ -89,10 +89,17 @@ async def test_support_honest_relay_passes(reasoning_audit_context, reasoning_se
 
 
 async def test_support_an_accepted_unsupported_level_is_high(
-    reasoning_audit_context, reasoning_server
+    reasoning_audit_context, reasoning_server, reasoning_protocol
 ):
+    # HIGH needs the vendor's native protocol (#364): a Claude profile on
+    # Anthropic Messages, an OpenAI profile on the Responses API.
+    if reasoning_protocol == "anthropic":
+        reasoning_audit_context.profile = reasoning_profile(
+            provider="anthropic", tool_format="anthropic_tool_use"
+        )
     reasoning_server.reasoning_efforts = ["low", "medium", "high", "max"]
     result = await ReasoningSupportDetector().run(reasoning_audit_context)
+    assert result.evidence["native_protocol"] is True
     assert _levels(result)["max"] == "accepted_unsupported"
     assert _high(result) == ["reasoning_support.level.max"]
     assert _sent(reasoning_server).count("max") == 2  # reproduced

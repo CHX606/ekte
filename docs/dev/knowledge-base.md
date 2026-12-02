@@ -105,6 +105,7 @@ provider's official documentation.
     params:                                    # optional, only where the protocol default does not fit
       openai: reasoning_effort
     extra: {}                                  # optional body fields sent with every effort probe
+    validates: true                            # optional; false = the native API accepts any effort value
     source: https://docs.example.test/reasoning
     verified: 2026-11                          # YYYY-MM the block was checked against source
 ```
@@ -139,7 +140,24 @@ enforces all of this, so a new reasoning profile with neither fails CI.
 `snapshot()` (`ekte/knowledge/snapshot.py`) leaves `reasoning_control` out while
 it is `None`, so the `profile_hash` of every profile without the block stays
 what it was: Monitors and Analytics group runs by that hash. Add any later
-optional model field to `_OMIT_WHEN_NONE` there for the same reason.
+optional model field to `_OMIT_WHEN_NONE` there for the same reason; a later
+`reasoning_control` field with a default goes into `_RC_OMIT_WHEN_DEFAULT`
+(as `validates: true` does), so blocks that do not set it keep their hash.
+
+`validates: false` records a vendor whose native API accepts an effort value
+outside `efforts` instead of rejecting it; `reasoning_support` then reports an
+accepted control value as INFO (#368). Set it only from documentation or an
+observation against the vendor's own API.
+
+The knowledge base stores no native protocol per vendor;
+`ResolvedProfile.native_protocols()` derives it from fields it already has: the
+model's `tool_format` (or the provider's `default_tool_format`)
+`anthropic_tool_use` means Anthropic Messages; `openai_function` with
+`openai_compatible: true` means Chat Completions, plus the Responses API for
+the `openai` provider; anything else (e.g. `gemini_function`) is no protocol
+ekte speaks. `reasoning_support` raises `accepted_unsupported` (HIGH) only on
+one of these protocols or with a same-protocol baseline that refuses the level
+(#364).
 
 ### Reasoning checks: open calibration
 

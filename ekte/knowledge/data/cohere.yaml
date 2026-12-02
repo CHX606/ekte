@@ -45,7 +45,7 @@ models:
   - qwen
   - alibaba
   fingerprints: []
-  notes: 'Newest Command model (docs.cohere.com/v1/docs/command-a-plus): 218B total / 25B active mixture-of-experts, 128K context, 64K max output. Vision input and reasoning per secondary sources (unverified on the official page). Licence NOT verified: one secondary source says Apache 2.0, which would make it the only open-weight Command model that is not CC-BY-NC; check before relying on it. Release date 2026-05 (secondary sources). Pricing not verified.'
+  notes: 'Newest Command model (docs.cohere.com/v1/docs/command-a-plus): 218B total / 25B active mixture-of-experts, 128K context, 64K max output. Vision input and reasoning per secondary sources (unverified on the official page). Licence NOT verified: one secondary source says Apache 2.0, which would make it the only open-weight Command model that is not CC-BY-NC; check before relying on it. Release date 2026-05 (secondary sources). Pricing not verified. No reasoning_control block: the research did not record which effort levels this model accepts.'
 - id: command-a-03-2025
   aliases:
   - c4ai-command-a-03-2025
@@ -121,7 +121,7 @@ models:
   - qwen
   - alibaba
   fingerprints: []
-  notes: 'Hybrid reasoning model, released 2025-08-21 (docs.cohere.com/changelog/2025-08-21-command-a-reasoning). 256K context and 32K max output (docs.cohere.com/docs/command-a-reasoning). Open weights on Hugging Face (CohereLabs/command-a-reasoning-08-2025) under CC-BY-NC, per the HF model card. Reasoning toggle details not verified.'
+  notes: 'Hybrid reasoning model, released 2025-08-21 (docs.cohere.com/changelog/2025-08-21-command-a-reasoning). 256K context and 32K max output (docs.cohere.com/docs/command-a-reasoning). Open weights on Hugging Face (CohereLabs/command-a-reasoning-08-2025) under CC-BY-NC, per the HF model card. Reasoning toggle details not verified. No reasoning_control block: the research did not record which effort levels this model accepts.'
 - id: command-a-translate-08-2025
   aliases:
   - command-a-translate

@@ -765,43 +765,42 @@ référence.
 
 ### `reasoning_channel` — Canal de raisonnement
 
-**Fonctionnement.** Deep et full, et seulement quand le profil annonce un modèle de raisonnement
-avec un bloc `reasoning_control` dans la base de connaissances ; sinon rien
-n'est envoyé ni noté. Une petite énigme (le plus petit nombre ayant trois
-restes donnés ; ses nombres, sa formulation et son mot-clé de réponse changent
-à chaque exécution, si bien qu'aucune phrase fixe ne signale la sonde) est
-envoyée deux fois avec l'effort `high`, ou le niveau pris en charge le plus
-élevé en dessous, sans streaming et avec de la place pour 8192 jetons de
-sortie. Un échantillon montre du raisonnement quand l'usage détaille des jetons
-de raisonnement, quand du texte ou des blocs de raisonnement reviennent, ou
-quand les jetons de sortie déclarés valent au moins 1,5 fois la réponse visible
-et au moins 20 de plus. Les jetons de raisonnement que déclare l'usage (256 ou
-plus) doivent tenir dans le temps qu'a pris la requête : au plus 3 fois le
-débit propre de la référence en mode comparaison, sinon 3 fois le débit de
-décodage du profil, sinon 1500 jetons par seconde. Un échantillon qui les
-déclare plus vite n'est pas pris en compte et fait de la présence un
-avertissement moyen, car un relais peut écrire n'importe quel nombre dans
-l'usage, mais pas gagner le temps. Présence : deux échantillons répondus sans
-aucun raisonnement donnent HIGH, un substitut sans raisonnement
-(`downgrade.reasoning-collapse`) ; un échantillon en échec la laisse non
-évaluée. Forme, évaluée seulement si le raisonnement est présent : du texte de
-raisonnement brut dans les deux échantillons d'un modèle dont l'entrée de la
-base de connaissances indique `visible: none` donne HIGH. Le texte est brut
-quand sa longueur (4 caractères par jeton) atteint au moins un quart des jetons
-de raisonnement déclarés, ou quand il arrive sur un canal réservé au texte brut
-du protocole natif du fournisseur (Responses `reasoning_text`). Un texte de la
-taille d'un résumé, ou du texte dans un seul échantillon, peut venir d'un
-relais qui ajoute des résumés et est informatif. Aucun texte là où l'entrée
-indique `raw` ou `summary` est un avertissement faible. Texte brut contre
-résumé n'est pas noté par ailleurs ; les preuves consignent les caractères de
-raisonnement face aux jetons de raisonnement, les jetons par seconde déclarés
-et si l'énigme a été résolue. La réponse n'est pas notée : un modèle puissant
-sans raisonnement résout aussi une petite énigme de restes, et un vrai modèle
-de raisonnement peut se tromper, donc la justesse ne distingue les deux dans
-aucun sens. En mode comparaison, la référence reçoit les deux mêmes
-échantillons : une référence sans raisonnement laisse la présence non évaluée,
-et une référence qui renvoie du texte dans le même canal fait du texte
-inattendu une correspondance.
+**Fonctionnement.** Deep et full, et seulement quand le profil annonce un modèle
+de raisonnement avec un bloc `reasoning_control` dans la base de connaissances ;
+sinon rien n'est envoyé ni noté. Une petite énigme (le plus petit nombre ayant
+trois restes donnés ; ses nombres, sa formulation et son mot-clé de réponse
+changent à chaque exécution, si bien qu'aucune phrase fixe ne signale la sonde)
+est envoyée deux fois avec l'effort `high`, ou le niveau pris en charge le plus
+élevé en dessous, sans streaming et avec de la place pour 8192 jetons de sortie.
+Un échantillon montre du raisonnement quand l'usage détaille des jetons de
+raisonnement, quand du texte ou des blocs de raisonnement reviennent, ou quand
+les jetons de sortie déclarés valent au moins 1,5 fois la réponse visible et au
+moins 20 de plus. Les jetons de raisonnement que déclare l'usage (256 ou plus)
+doivent tenir dans le temps qu'a pris la requête : au plus 3 fois le débit
+propre de la référence en mode comparaison, sinon 3 fois le débit de décodage du
+profil, sinon 10 000 jetons par seconde, bien au-dessus des hébergeurs connus
+les plus rapides. Un échantillon qui les déclare plus vite n'est pas pris en
+compte et fait de la présence un avertissement moyen, car un relais peut écrire
+n'importe quel nombre dans l'usage, mais pas gagner le temps. Présence : deux
+échantillons répondus sans aucun raisonnement donnent HIGH, un substitut sans
+raisonnement (`downgrade.reasoning-collapse`) ; un échantillon en échec la
+laisse non évaluée. Forme, évaluée seulement si le raisonnement est présent : du
+texte de raisonnement brut dans les deux échantillons d'un modèle dont l'entrée
+de la base de connaissances indique `visible: none` donne HIGH. Le texte est
+brut quand sa longueur (4 caractères par jeton) atteint au moins un quart des
+jetons de raisonnement déclarés, ou quand il arrive sur un canal réservé au
+texte brut du protocole natif du fournisseur (Responses `reasoning_text`). Un
+texte de la taille d'un résumé, ou du texte dans un seul échantillon, peut venir
+d'un relais qui ajoute des résumés et est informatif. Aucun texte là où l'entrée
+indique `raw` ou `summary` est un avertissement faible. Texte brut contre résumé
+n'est pas noté par ailleurs ; les preuves consignent les caractères de
+raisonnement face aux jetons de raisonnement, les jetons par seconde déclarés et
+si l'énigme a été résolue. La réponse n'est pas notée : un modèle puissant sans
+raisonnement résout aussi une petite énigme de restes, et un vrai modèle de
+raisonnement peut se tromper, donc la justesse ne distingue les deux dans aucun
+sens. En mode comparaison, la référence reçoit les deux mêmes échantillons : une
+référence sans raisonnement laisse la présence non évaluée, et une référence qui
+renvoie du texte dans le même canal fait du texte inattendu une correspondance.
 
 | Contrôle | Résultat | Statut | Effet |
 |---|---|---|---|
@@ -939,7 +938,8 @@ quand le profil annonce un modèle de raisonnement avec un bloc
 `reasoning_control` dans la base de connaissances ; sinon rien n'est envoyé ni
 noté. L'échelle comprend, en deep et custom, le niveau d'effort pris en charge
 le plus bas et `high` (ou le plus haut niveau pris en charge en dessous), et en
-full chaque niveau pris en charge ; un modèle à un seul niveau n'offre aucun
+full chaque niveau pris en charge, dans l'ordre du profil (un niveau propre au
+fournisseur là où celui-ci le place) ; un modèle à un seul niveau n'offre aucun
 contraste et rien n'est envoyé. Chaque niveau reçoit deux fois l'énigme de
 l'exécution, sans streaming et avec de la place pour 8192 jetons de sortie, en
 alternance (chaque niveau une fois avec une énigme, puis chaque niveau à nouveau
@@ -952,31 +952,35 @@ les deux sont pris en médiane par niveau. Effet : `scales` quand la médiane de
 au niveau le plus haut vaut au moins 1,5 fois celle du niveau le plus bas et que
 la médiane de T est plus longue ; en full, la corrélation de rang de Spearman
 entre l'ordre des niveaux et la médiane de R doit aussi valoir au moins 0,6 (les
-niveaux intermédiaires sont des indices, pas notés à part). Une médiane de R
-inférieure à 128 jetons au niveau le plus haut signifie que l'énigme ne
-demandait pas de raisonnement : non évalué, jamais flat. Un raisonnement qui
-croît sans médiane de T plus longue n'est pas évalué : avec deux échantillons
-par niveau, la gigue des files d'attente décide du temps, et la réalité des
-jetons relève du contrôle de facturation. Sans référence qui progresse, `flat`
-et `weak` exigent une médiane de R d'au moins 512 jetons au niveau le plus haut,
-car un modèle à réflexion adaptative peut juger que l'énigme demande peu de
-réflexion à tout niveau d'effort (en dessous : non évalué) ; un niveau le plus
-haut d'au moins 1,2 fois le plus bas qui manque la règle ci-dessus (en full
-aussi 1,5 fois hors de l'ordre des niveaux) donne `weak`, un avertissement, et
-moins donne `flat`. Facturation : ΔR et ΔT sont les écarts des médianes entre le
-niveau le plus haut et le plus bas ; `phantom` quand chaque échantillon détaille
-ses jetons de raisonnement, que ΔR vaut au moins 256 (le plancher de jetons du
-contrôle de durée par requête de `reasoning_channel`) et que le temps qu'exige
-ΔR au plafond dépasse ΔT de plus que le bruit de latence : le plus grand écart
-de latence entre les échantillons d'un niveau, au moins 1 s. Le plafond vaut 3 ×
-le haut de la plage `performance.decode_tps` du profil, sinon 1 500 jetons/s.
-Ces seuils (128, 512, 1,2, 1,5, 0,6, 256, 1 s) sont des premières estimations
-non calibrées. En mode comparaison, la référence reçoit la même échelle : une
-cible plate face à une référence qui progresse donne `ignored_by_relay`, les
-deux plates donnent non évalué, et le plafond devient 3 × le débit implicite
-propre à la référence. Les preuves listent par niveau R, T et la source de R de
-chaque échantillon, les médianes, le rapport, ρ (full), ΔR, ΔT, le débit
-implicite et le plafond avec sa provenance.
+niveaux intermédiaires sont des indices, pas notés à part). Si moins de trois
+niveaux répondent sur une échelle de trois ou plus, l'ordre n'est pas classé et
+l'effet n'est pas évalué ; une échelle de deux niveaux est jugée comme en deep.
+Une médiane de R inférieure à 128 jetons au niveau le plus haut signifie que
+l'énigme ne demandait pas de raisonnement : non évalué, jamais flat. Un
+raisonnement qui croît sans médiane de T plus longue n'est pas évalué : avec
+deux échantillons par niveau, la gigue des files d'attente décide du temps, et
+la réalité des jetons relève du contrôle de facturation. Sans référence qui
+progresse, `flat` et `weak` exigent une médiane de R d'au moins 512 jetons au
+niveau le plus haut, car un modèle à réflexion adaptative peut juger que
+l'énigme demande peu de réflexion à tout niveau d'effort (en dessous : non
+évalué) ; un niveau le plus haut d'au moins 1,2 fois le plus bas qui manque la
+règle ci-dessus (en full aussi 1,5 fois hors de l'ordre des niveaux) donne
+`weak`, un avertissement, et moins donne `flat`. Facturation : ΔR et ΔT sont les
+écarts des médianes entre le niveau le plus haut et le plus bas ; `phantom`
+quand chaque échantillon détaille ses jetons de raisonnement, que ΔR vaut au
+moins 256 (le plancher de jetons du contrôle de durée par requête de
+`reasoning_channel`) et que le temps qu'exige ΔR au plafond dépasse ΔT de plus
+que le bruit de latence : le plus grand écart de latence entre les échantillons
+d'un niveau, au moins 1 s. Le plafond vaut 3 × le haut de la plage
+`performance.decode_tps` du profil, sinon 10 000 jetons/s, bien au-dessus des
+hébergeurs connus les plus rapides. Ces seuils (128, 512, 1,2, 1,5, 0,6, 256, 1
+s) sont des premières estimations non calibrées. En mode comparaison, la
+référence reçoit la même échelle : une cible plate face à une référence qui
+progresse donne `ignored_by_relay`, les deux plates donnent non évalué, et le
+plafond devient 3 × le débit implicite propre à la référence. Les preuves
+listent par niveau R, T et la source de R de chaque échantillon, les médianes,
+le rapport, ρ (full), ΔR, ΔT, le débit implicite et le plafond avec sa
+provenance.
 
 | Contrôle | Résultat | Statut | Effet |
 |---|---|---|---|

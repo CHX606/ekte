@@ -756,41 +756,41 @@ Gemini) nunca obtiene HIGH sin línea base.
 
 ### `reasoning_channel` — Canal de razonamiento
 
-**Cómo funciona.** Deep y full, y solo cuando el perfil declara un modelo de razonamiento con un
-bloque `reasoning_control` en la base de conocimiento; si no, no se envía ni se
-puntúa nada. Un pequeño acertijo (el menor número con tres restos dados; sus
-números, su redacción y su palabra clave de respuesta cambian en cada ejecución,
-de modo que ninguna frase fija delata la prueba) se envía dos veces con esfuerzo
-`high`, o el nivel admitido más alto por debajo, sin streaming y con margen para
-8192 tokens de salida. Una muestra muestra razonamiento cuando el uso desglosa
-tokens de razonamiento, cuando vuelven texto o bloques de razonamiento, o cuando
-los tokens de salida informados son al menos 1,5 veces la respuesta visible y
-al menos 20 más. Los tokens de razonamiento que declara el uso (256 o más)
-deben caber en el tiempo que tardó la petición: como mucho 3 veces la tasa
-propia de la referencia en modo comparación, si no 3 veces la tasa de
-decodificación del perfil, si no 1500 tokens por segundo. Una muestra que los
-declara más rápido no se acredita y convierte la presencia en un aviso medio,
-porque un relay puede escribir cualquier número en el uso, pero no ahorrarse el
-tiempo. Presencia: ambas muestras respondidas y ninguna con razonamiento es
-HIGH, un sustituto sin razonamiento (`downgrade.reasoning-collapse`); una
-muestra fallida la deja sin evaluar. Forma, evaluada solo cuando hay
-razonamiento: texto de razonamiento en bruto en ambas muestras de un modelo
-cuya entrada en la base de conocimiento dice `visible: none` es HIGH. El texto
-es en bruto cuando su longitud (4 caracteres por token) es al menos una cuarta
-parte de los tokens de razonamiento declarados, o cuando llega por un canal
-solo de texto en bruto del protocolo nativo del proveedor (Responses
-`reasoning_text`). Un texto del tamaño de un resumen, o texto en una sola
-muestra, puede venir de un relay que añade resúmenes y es informativo. Sin
-texto donde la entrada dice `raw` o `summary` es un aviso bajo. Bruto frente a
-resumen no se puntúa en otros casos; la evidencia registra los caracteres de
-razonamiento frente a los tokens de razonamiento, los tokens por segundo
-declarados y si el acertijo se resolvió. La respuesta no se puntúa: un modelo
-fuerte sin razonamiento también resuelve un pequeño acertijo de restos, y un
-modelo de razonamiento genuino puede equivocarse, así que la corrección no
-separa a ambos en ninguna dirección. En modo comparación la referencia recibe
-las mismas dos muestras: una referencia sin razonamiento deja la presencia sin
-evaluar, y una referencia que devuelve texto en el mismo canal convierte el
-texto inesperado en una coincidencia.
+**Cómo funciona.** Deep y full, y solo cuando el perfil declara un modelo de
+razonamiento con un bloque `reasoning_control` en la base de conocimiento; si
+no, no se envía ni se puntúa nada. Un pequeño acertijo (el menor número con tres
+restos dados; sus números, su redacción y su palabra clave de respuesta cambian
+en cada ejecución, de modo que ninguna frase fija delata la prueba) se envía dos
+veces con esfuerzo `high`, o el nivel admitido más alto por debajo, sin
+streaming y con margen para 8192 tokens de salida. Una muestra muestra
+razonamiento cuando el uso desglosa tokens de razonamiento, cuando vuelven texto
+o bloques de razonamiento, o cuando los tokens de salida informados son al menos
+1,5 veces la respuesta visible y al menos 20 más. Los tokens de razonamiento que
+declara el uso (256 o más) deben caber en el tiempo que tardó la petición: como
+mucho 3 veces la tasa propia de la referencia en modo comparación, si no 3 veces
+la tasa de decodificación del perfil, si no 10.000 tokens por segundo, muy por
+encima de los proveedores más rápidos conocidos. Una muestra que los declara más
+rápido no se acredita y convierte la presencia en un aviso medio, porque un
+relay puede escribir cualquier número en el uso, pero no ahorrarse el tiempo.
+Presencia: ambas muestras respondidas y ninguna con razonamiento es HIGH, un
+sustituto sin razonamiento (`downgrade.reasoning-collapse`); una muestra fallida
+la deja sin evaluar. Forma, evaluada solo cuando hay razonamiento: texto de
+razonamiento en bruto en ambas muestras de un modelo cuya entrada en la base de
+conocimiento dice `visible: none` es HIGH. El texto es en bruto cuando su
+longitud (4 caracteres por token) es al menos una cuarta parte de los tokens de
+razonamiento declarados, o cuando llega por un canal solo de texto en bruto del
+protocolo nativo del proveedor (Responses `reasoning_text`). Un texto del tamaño
+de un resumen, o texto en una sola muestra, puede venir de un relay que añade
+resúmenes y es informativo. Sin texto donde la entrada dice `raw` o `summary` es
+un aviso bajo. Bruto frente a resumen no se puntúa en otros casos; la evidencia
+registra los caracteres de razonamiento frente a los tokens de razonamiento, los
+tokens por segundo declarados y si el acertijo se resolvió. La respuesta no se
+puntúa: un modelo fuerte sin razonamiento también resuelve un pequeño acertijo
+de restos, y un modelo de razonamiento genuino puede equivocarse, así que la
+corrección no separa a ambos en ninguna dirección. En modo comparación la
+referencia recibe las mismas dos muestras: una referencia sin razonamiento deja
+la presencia sin evaluar, y una referencia que devuelve texto en el mismo canal
+convierte el texto inesperado en una coincidencia.
 
 | Comprobación | Resultado | Estado | Efecto |
 |---|---|---|---|
@@ -926,7 +926,8 @@ Una sola imagen es un indicio, no una prueba.
 el perfil declara un modelo de razonamiento con un bloque `reasoning_control` en
 la base de conocimiento; si no, no se envía ni se puntúa nada. La escala es, en
 deep y custom, el nivel de esfuerzo admitido más bajo y `high` (o el nivel
-admitido más alto por debajo), y en full cada nivel admitido; un modelo con un
+admitido más alto por debajo), y en full cada nivel admitido en el orden del
+perfil (un nivel propio del proveedor donde este lo sitúa); un modelo con un
 solo nivel no ofrece contraste y no se envía nada. Cada nivel recibe dos veces
 el acertijo de la ejecución, sin streaming y con espacio para 8192 tokens de
 salida, intercalados (cada nivel una vez con un acertijo y luego cada nivel otra
@@ -939,7 +940,9 @@ ambos se toman como mediana por nivel. Efecto: `scales` cuando la mediana de R
 en el nivel más alto es al menos 1,5 veces la del nivel más bajo y la mediana de
 T es más larga; en full, además, la correlación de rangos de Spearman entre el
 orden de los niveles y la mediana de R debe ser al menos 0,6 (los niveles
-intermedios son evidencia, no puntúan por sí mismos). Una mediana de R por
+intermedios son evidencia, no puntúan por sí mismos). Si en una escala de tres o
+más niveles responden menos de tres, el orden no se clasifica y el efecto no se
+evalúa; una escala de dos niveles se juzga como en deep. Una mediana de R por
 debajo de 128 tokens en el nivel más alto significa que el acertijo no necesitó
 razonamiento: no evaluado, nunca flat. El razonamiento que crece sin una mediana
 de T más larga no se evalúa: con dos muestras por nivel, la fluctuación de las
@@ -956,14 +959,14 @@ razonamiento, ΔR es al menos 256 (el mínimo de tokens de la comprobación de
 tiempo por solicitud de `reasoning_channel`) y el tiempo que ΔR necesita al
 límite supera ΔT en más que el ruido de latencia: el mayor rango de latencia
 entre las muestras de un nivel, al menos 1 s. El límite es 3 × el extremo alto
-de `performance.decode_tps` del perfil o, si no, 1.500 tokens/s. Estos umbrales
-(128, 512, 1,2, 1,5, 0,6, 256, 1 s) son primeras estimaciones sin calibrar. En
-modo de comparación la referencia recibe la misma escala: un objetivo plano
-frente a una referencia que escala es `ignored_by_relay`, ambos planos es no
-evaluado, y el límite pasa a ser 3 × la tasa implícita propia de la referencia.
-La evidencia lista por nivel R, T y la fuente de R de cada muestra, las
-medianas, la razón, ρ (full), ΔR, ΔT, la tasa implícita y el límite con su
-origen.
+de `performance.decode_tps` del perfil o, si no, 10.000 tokens/s, muy por encima
+de los proveedores más rápidos conocidos. Estos umbrales (128, 512, 1,2, 1,5,
+0,6, 256, 1 s) son primeras estimaciones sin calibrar. En modo de comparación la
+referencia recibe la misma escala: un objetivo plano frente a una referencia que
+escala es `ignored_by_relay`, ambos planos es no evaluado, y el límite pasa a
+ser 3 × la tasa implícita propia de la referencia. La evidencia lista por nivel
+R, T y la fuente de R de cada muestra, las medianas, la razón, ρ (full), ΔR, ΔT,
+la tasa implícita y el límite con su origen.
 
 | Comprobación | Resultado | Estado | Efecto |
 |---|---|---|---|

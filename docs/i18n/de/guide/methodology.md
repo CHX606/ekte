@@ -769,42 +769,43 @@ HIGH.
 
 ### `reasoning_channel` — Reasoning-Kanal
 
-**Vorgehen.** Deep und full, und nur wenn das Profil ein Reasoning-Modell mit einem
-`reasoning_control`-Block in der Wissensbasis angibt; sonst wird nichts gesendet
-und nichts gewertet. Ein kleines Rätsel (die kleinste Zahl mit drei gegebenen
-Divisionsresten; Zahlen, Wortlaut und Antwort-Schlüsselwort ändern sich mit
-jedem Lauf, sodass keine feste Formulierung die Probe kennzeichnet) wird zweimal
-mit dem Aufwand `high` gesendet, oder der höchsten unterstützten Stufe darunter,
-ohne Streaming und mit Platz für 8192 Ausgabe-Tokens. Eine Stichprobe zeigt
-Reasoning, wenn die Usage Reasoning-Tokens ausweist, wenn Reasoning-Text oder
--Blöcke zurückkommen oder wenn die gemeldeten Ausgabe-Tokens mindestens das
-1,5-Fache der sichtbaren Antwort und mindestens 20 mehr betragen.
+**Vorgehen.** Deep und full, und nur wenn das Profil ein Reasoning-Modell mit
+einem `reasoning_control`-Block in der Wissensbasis angibt; sonst wird nichts
+gesendet und nichts gewertet. Ein kleines Rätsel (die kleinste Zahl mit drei
+gegebenen Divisionsresten; Zahlen, Wortlaut und Antwort-Schlüsselwort ändern
+sich mit jedem Lauf, sodass keine feste Formulierung die Probe kennzeichnet)
+wird zweimal mit dem Aufwand `high` gesendet, oder der höchsten unterstützten
+Stufe darunter, ohne Streaming und mit Platz für 8192 Ausgabe-Tokens. Eine
+Stichprobe zeigt Reasoning, wenn die Usage Reasoning-Tokens ausweist, wenn
+Reasoning-Text oder -Blöcke zurückkommen oder wenn die gemeldeten Ausgabe-Tokens
+mindestens das 1,5-Fache der sichtbaren Antwort und mindestens 20 mehr betragen.
 Reasoning-Tokens, die die Usage angibt (256 oder mehr), müssen zur Dauer der
 Anfrage passen: höchstens das Dreifache der eigenen Rate der Baseline im
-Vergleichsmodus, sonst das Dreifache der Decode-Rate des Profils, sonst 1500
-Tokens pro Sekunde. Eine Stichprobe, die sie schneller angibt, wird nicht
-angerechnet und macht die Präsenz zu einer mittleren Warnung, denn ein Relay
-kann jede Zahl in die Usage schreiben, aber nicht die Zeit einsparen. Präsenz:
-Beide Stichproben beantwortet und keine zeigt Reasoning ist HIGH, ein Ersatz
-ohne Reasoning (`downgrade.reasoning-collapse`); eine fehlgeschlagene
-Stichprobe lässt sie unbeurteilt. Form, nur beurteilt, wenn Reasoning vorhanden
-ist: Roher Reasoning-Text in beiden Stichproben von einem Modell, dessen
+Vergleichsmodus, sonst das Dreifache der Decode-Rate des Profils, sonst 10.000
+Tokens pro Sekunde, weit über den schnellsten bekannten Anbietern. Eine
+Stichprobe, die sie schneller angibt, wird nicht angerechnet und macht die
+Präsenz zu einer mittleren Warnung, denn ein Relay kann jede Zahl in die Usage
+schreiben, aber nicht die Zeit einsparen. Präsenz: Beide Stichproben beantwortet
+und keine zeigt Reasoning ist HIGH, ein Ersatz ohne Reasoning
+(`downgrade.reasoning-collapse`); eine fehlgeschlagene Stichprobe lässt sie
+unbeurteilt. Form, nur beurteilt, wenn Reasoning vorhanden ist: Roher
+Reasoning-Text in beiden Stichproben von einem Modell, dessen
 Wissensbasis-Eintrag `visible: none` sagt, ist HIGH. Text gilt als roh, wenn
 seine Länge (4 Zeichen pro Token) mindestens ein Viertel der angegebenen
-Reasoning-Tokens beträgt oder wenn er auf einem reinen Rohtext-Kanal des
-nativen Protokolls des Anbieters ankommt (Responses `reasoning_text`). Text in
+Reasoning-Tokens beträgt oder wenn er auf einem reinen Rohtext-Kanal des nativen
+Protokolls des Anbieters ankommt (Responses `reasoning_text`). Text in
 Zusammenfassungsgröße oder Text in nur einer Stichprobe kann von einem Relay
 stammen, das Zusammenfassungen hinzufügt, und ist informativ. Kein Text, wo der
 Eintrag `raw` oder `summary` sagt, ist eine niedrige Warnung. Roh- gegen
 Zusammenfassungstext wird sonst nicht gewertet; die Evidenz hält
 Reasoning-Zeichen gegen Reasoning-Tokens fest, die angegebenen Tokens pro
 Sekunde und ob das Rätsel gelöst wurde. Die Antwort wird nicht gewertet: Ein
-starkes Modell ohne Reasoning löst ein kleines Restklassen-Rätsel ebenfalls,
-und ein echtes Reasoning-Modell kann sich irren, daher trennt die Richtigkeit
-die beiden in keiner Richtung. Im Vergleichsmodus erhält die Baseline dieselben
-zwei Stichproben: Eine Baseline ohne Reasoning lässt die Präsenz unbeurteilt,
-und eine Baseline, die Text im selben Kanal liefert, macht aus unerwartetem
-Text eine Übereinstimmung.
+starkes Modell ohne Reasoning löst ein kleines Restklassen-Rätsel ebenfalls, und
+ein echtes Reasoning-Modell kann sich irren, daher trennt die Richtigkeit die
+beiden in keiner Richtung. Im Vergleichsmodus erhält die Baseline dieselben zwei
+Stichproben: Eine Baseline ohne Reasoning lässt die Präsenz unbeurteilt, und
+eine Baseline, die Text im selben Kanal liefert, macht aus unerwartetem Text
+eine Übereinstimmung.
 
 | Prüfung | Ergebnis | Status | Wirkung |
 |---|---|---|---|
@@ -942,44 +943,48 @@ Profil ein Reasoning-Modell mit einem `reasoning_control`-Block in der
 Wissensbasis angibt; sonst wird nichts gesendet und nichts gewertet. Die Leiter
 besteht in deep und custom aus der niedrigsten unterstützten Aufwandsstufe und
 `high` (oder der höchsten unterstützten Stufe darunter), in full aus jeder
-unterstützten Stufe; ein Modell mit nur einer Stufe bietet keinen Kontrast, und
-es wird nichts gesendet. Jede Stufe bekommt das Rätsel des Laufs zweimal, ohne
-Streaming und mit Platz für 8192 Ausgabe-Tokens, verschränkt (jede Stufe einmal
-mit einem Rätsel, dann jede Stufe erneut mit einem zweiten) und eine Anfrage
-nach der anderen, damit Lastschwankungen des Relays nicht wie eine Wirkung
-aussehen. Pro Stichprobe ist die Reasoning-Menge R die gemeldeten
-Reasoning-Tokens, sonst die gemeldeten Ausgabe-Tokens abzüglich der lokalen
-Schätzung der sichtbaren Antwort, sonst die Reasoning-Zeichen geteilt durch 4;
-die Zeit T ist die Gesamtlatenz der Anfrage; beide gehen als Median pro Stufe
-ein. Wirkung: `scales`, wenn der Median von R auf der obersten Stufe mindestens
-das 1,5-Fache der niedrigsten Stufe beträgt und der Median von T länger ist; in
-full muss zusätzlich die Spearman-Rangkorrelation zwischen Stufenreihenfolge und
-Median von R mindestens 0,6 betragen (die Stufen dazwischen sind Belege, keine
-eigene Wertung). Ein Median von R unter 128 Tokens auf der obersten Stufe heißt,
-dass das Rätsel kein Reasoning brauchte: nicht beurteilt, nie flat. Reasoning,
-das ohne längeren Median von T wächst, wird nicht beurteilt: Bei zwei
-Stichproben pro Stufe entscheidet Warteschlangen-Jitter über die Zeit, und ob
-die Tokens echt sind, ist die Frage der Abrechnungsprüfung. Ohne skalierende
-Baseline brauchen `flat` und `weak` einen Median von R von mindestens 512 Tokens
-auf der obersten Stufe, da ein Modell mit adaptivem Denken bei jedem Aufwand
-entscheiden kann, dass das Rätsel wenig Nachdenken braucht (darunter: nicht
-beurteilt); eine oberste Stufe von mindestens dem 1,2-Fachen der niedrigsten,
-die die Regel oben verfehlt (in full auch das 1,5-Fache außerhalb der
-Stufenreihenfolge), ist `weak`, eine Warnung, und weniger ist `flat`.
-Abrechnung: ΔR und ΔT sind die Differenzen der Mediane zwischen oberster und
-niedrigster Stufe; `phantom`, wenn jede Stichprobe ihre Reasoning-Tokens
-ausweist, ΔR mindestens 256 beträgt (die Token-Untergrenze der Zeitprüfung pro
-Anfrage von `reasoning_channel`) und die Zeit, die ΔR bei der Obergrenze
-braucht, ΔT um mehr als das Latenzrauschen übersteigt: die größte Latenzspanne
-zwischen den Stichproben einer Stufe, mindestens 1 s. Die Obergrenze ist 3 × das
-obere Ende von `performance.decode_tps` des Profils, sonst 1.500 Tokens/s. Diese
-Schwellen (128, 512, 1,2, 1,5, 0,6, 256, 1 s) sind unkalibrierte erste
-Schätzungen. Im Vergleichsmodus bekommt die Baseline dieselbe Leiter: Ein
-flaches Ziel gegenüber einer skalierenden Baseline ist `ignored_by_relay`, beide
-flach ist nicht beurteilt, und die Obergrenze wird 3 × die eigene implizite Rate
-der Baseline. Die Belege nennen pro Stufe R, T und die Quelle von R jeder
-Stichprobe, die Mediane, das Verhältnis, ρ (full), ΔR, ΔT, die implizite Rate
-und die Obergrenze mit ihrer Herkunft.
+unterstützten Stufe in der Reihenfolge des Profils (eine herstellerspezifische
+Stufe dort, wo der Hersteller sie einordnet); ein Modell mit nur einer Stufe
+bietet keinen Kontrast, und es wird nichts gesendet. Jede Stufe bekommt das
+Rätsel des Laufs zweimal, ohne Streaming und mit Platz für 8192 Ausgabe-Tokens,
+verschränkt (jede Stufe einmal mit einem Rätsel, dann jede Stufe erneut mit
+einem zweiten) und eine Anfrage nach der anderen, damit Lastschwankungen des
+Relays nicht wie eine Wirkung aussehen. Pro Stichprobe ist die Reasoning-Menge R
+die gemeldeten Reasoning-Tokens, sonst die gemeldeten Ausgabe-Tokens abzüglich
+der lokalen Schätzung der sichtbaren Antwort, sonst die Reasoning-Zeichen
+geteilt durch 4; die Zeit T ist die Gesamtlatenz der Anfrage; beide gehen als
+Median pro Stufe ein. Wirkung: `scales`, wenn der Median von R auf der obersten
+Stufe mindestens das 1,5-Fache der niedrigsten Stufe beträgt und der Median von
+T länger ist; in full muss zusätzlich die Spearman-Rangkorrelation zwischen
+Stufenreihenfolge und Median von R mindestens 0,6 betragen (die Stufen
+dazwischen sind Belege, keine eigene Wertung). Antworten bei einer Leiter mit
+drei oder mehr Stufen weniger als drei, wird die Reihenfolge nicht bewertet und
+der Effekt nicht beurteilt; eine Leiter mit zwei Stufen wird wie in deep
+beurteilt. Ein Median von R unter 128 Tokens auf der obersten Stufe heißt, dass
+das Rätsel kein Reasoning brauchte: nicht beurteilt, nie flat. Reasoning, das
+ohne längeren Median von T wächst, wird nicht beurteilt: Bei zwei Stichproben
+pro Stufe entscheidet Warteschlangen-Jitter über die Zeit, und ob die Tokens
+echt sind, ist die Frage der Abrechnungsprüfung. Ohne skalierende Baseline
+brauchen `flat` und `weak` einen Median von R von mindestens 512 Tokens auf der
+obersten Stufe, da ein Modell mit adaptivem Denken bei jedem Aufwand entscheiden
+kann, dass das Rätsel wenig Nachdenken braucht (darunter: nicht beurteilt); eine
+oberste Stufe von mindestens dem 1,2-Fachen der niedrigsten, die die Regel oben
+verfehlt (in full auch das 1,5-Fache außerhalb der Stufenreihenfolge), ist
+`weak`, eine Warnung, und weniger ist `flat`. Abrechnung: ΔR und ΔT sind die
+Differenzen der Mediane zwischen oberster und niedrigster Stufe; `phantom`, wenn
+jede Stichprobe ihre Reasoning-Tokens ausweist, ΔR mindestens 256 beträgt (die
+Token-Untergrenze der Zeitprüfung pro Anfrage von `reasoning_channel`) und die
+Zeit, die ΔR bei der Obergrenze braucht, ΔT um mehr als das Latenzrauschen
+übersteigt: die größte Latenzspanne zwischen den Stichproben einer Stufe,
+mindestens 1 s. Die Obergrenze ist 3 × das obere Ende von
+`performance.decode_tps` des Profils, sonst 10.000 Tokens/s, weit über den
+schnellsten bekannten Anbietern. Diese Schwellen (128, 512, 1,2, 1,5, 0,6, 256,
+1 s) sind unkalibrierte erste Schätzungen. Im Vergleichsmodus bekommt die
+Baseline dieselbe Leiter: Ein flaches Ziel gegenüber einer skalierenden Baseline
+ist `ignored_by_relay`, beide flach ist nicht beurteilt, und die Obergrenze wird
+3 × die eigene implizite Rate der Baseline. Die Belege nennen pro Stufe R, T und
+die Quelle von R jeder Stichprobe, die Mediane, das Verhältnis, ρ (full), ΔR,
+ΔT, die implizite Rate und die Obergrenze mit ihrer Herkunft.
 
 | Prüfung | Ergebnis | Status | Wirkung |
 |---|---|---|---|

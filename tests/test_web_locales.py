@@ -246,7 +246,7 @@ global.document = { documentElement: { style: {}, lang: "" }, readyState: "compl
                     querySelectorAll: () => [], addEventListener() {} };
 global.localStorage = { getItem: () => "zh", setItem() {} };
 for (const m of ["locales.js", "lang.js"]) require(path.join(dir, m));
-const texts = [report.verdict.headline, report.verdict.summary].concat(JSON.parse(process.argv[3]));
+const texts = [report.verdict.headline, report.verdict.summary].concat(JSON.parse(fs.readFileSync(process.argv[3], "utf8")));
 for (const k of ["detectors", "baseline_detectors"])
   for (const d of report[k] || []) {
     texts.push(d.name);
@@ -262,9 +262,12 @@ def test_server_text_is_chinese_in_zh(tmp_path):
     # from the backend in English; in CN the UI must show them in Chinese.
     here = Path(__file__).resolve().parent
     fixture = here / "fixtures" / "web_report.json"
-    extra = _backend_sentences()
+    # The sentences go through a file: on the command line they exceed the
+    # Windows limit of 32,767 characters (WinError 206).
+    extra = tmp_path / "backend_sentences.json"
+    extra.write_text(json.dumps(_backend_sentences()), encoding="utf-8")
     out = run_subprocess(
-        ["node", "-e", _SERVER_ZH_JS, str(_ui_js(tmp_path)), str(fixture), json.dumps(extra)],
+        ["node", "-e", _SERVER_ZH_JS, str(_ui_js(tmp_path)), str(fixture), str(extra)],
         capture_output=True, text=True, encoding="utf-8", check=True,
     ).stdout
     pairs = json.loads(out)

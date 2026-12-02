@@ -118,9 +118,8 @@ DEFAULT_EFFORT_PARAMS: dict[str, str] = {
     "responses": "reasoning.effort",
     # Anthropic Messages: ``output_config: {effort: ...}`` (GA, values low |
     # medium | high | xhigh | max), per
-    # https://platform.claude.com/docs/en/build-with-claude/effort .
-    # NOTE: confirm against Anthropic's current API docs when touching this;
-    # it was taken from a cached reference, not a live fetch.
+    # https://platform.claude.com/docs/en/build-with-claude/effort and the
+    # Messages API reference (OutputConfig.effort), both checked 2026-12.
     "anthropic": "output_config.effort",
 }
 

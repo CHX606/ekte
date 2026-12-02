@@ -161,9 +161,11 @@ they do not hold):
   `reasoning_effort.billing` uses `BILLING_CEILING_TPS` (1,500 tokens/s) as the
   fastest plausible reasoning rate; a fast real model must stay below it.
 - **Anthropic effort path.** `DEFAULT_EFFORT_PARAMS["anthropic"]` is
-  `output_config.effort`, taken from the API reference, not from a live call.
-  Some Anthropic models reject `thinking: {type: disabled}` or
-  `budget_tokens`, so for them `extra` should usually stay empty.
+  `output_config.effort`, confirmed against the effort guide and the Messages
+  API reference (2026-12), not yet against a live call. The 5.x models think
+  by default and reject `thinking: {type: enabled}` (and some `disabled`), so
+  their `extra` stays empty; Opus 4.8, 4.7, 4.6 and Sonnet 4.6 think only with
+  `thinking: {type: adaptive}`, which their blocks send in `extra`.
 
 [#347](https://github.com/mn567250/ekte/issues/347) filled the blocks the
 recorded research supports (`claude-opus-4-8`, `kimi-k3.1-pro`); every other

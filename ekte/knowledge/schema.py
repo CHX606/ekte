@@ -177,6 +177,12 @@ class ReasoningControl(BaseModel):
         dupes = sorted({n for n in v if v.count(n) > 1})
         if dupes:
             raise ValueError(f"duplicate effort levels: {', '.join(dupes)}")
+        # The checks take the list as lowest to highest (vendor-specific names
+        # where the vendor ranks them, #371): the vocabulary names in it must
+        # keep their KNOWN_EFFORTS order.
+        known = [n for n in v if n in KNOWN_EFFORTS]
+        if known != sorted(known, key=KNOWN_EFFORTS.index):
+            raise ValueError(f"efforts must be listed lowest to highest: {', '.join(v)}")
         return v
 
     @field_validator("default")

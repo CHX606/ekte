@@ -275,7 +275,7 @@ async def test_effort_ignored_against_a_scaling_baseline(
 
 
 async def test_effort_phantom_tokens(reasoning_audit_context, reasoning_server):
-    reasoning_server.phantom_reasoning_tokens = {"high": 6000}
+    reasoning_server.phantom_reasoning_tokens = {"high": 40000}
     result = await _effort(reasoning_audit_context)
     if reasoning_server.protocol == "responses":
         assert _by(result)[BILLING] == "phantom"

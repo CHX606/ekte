@@ -622,7 +622,7 @@ models:
     visible: none
     source: https://aistudio.google.com/docs/openai
     verified: 2026-12
-  notes: Still available (no shutdown date announced as of 2026-10). Legacy-but-still-available flagship of 2.5 line. Thinking model; reasoning cannot be disabled: the native thinkingBudget minimum is 128 and a budget of 0 is refused, and the compatibility layer maps reasoning_effort none to budget 0, so none is not listed in reasoning_control (#371; unlike 2.5 Flash/Flash-Lite, where none turns thinking off). Does NOT strictly enforce thought_signature (optional) — key behavioral split vs Gemini 3.x. PDF support via file input.
+  notes: Still available (no shutdown date announced as of 2026-10). Legacy-but-still-available flagship of 2.5 line. Thinking model; reasoning cannot be disabled; the native thinkingBudget minimum is 128 and a budget of 0 is refused, and the compatibility layer maps reasoning_effort none to budget 0, so none is not listed in reasoning_control (#371; unlike 2.5 Flash/Flash-Lite, where none turns thinking off). Does NOT strictly enforce thought_signature (optional) — key behavioral split vs Gemini 3.x. PDF support via file input.
 - id: gemini-2.5-flash
   aliases:
   - Gemini 2.5 Flash

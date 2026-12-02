@@ -382,6 +382,7 @@ token 比其预算多出 5% 以上，则探测**超出了预算**（端点的分
 **能抓到什么。** `downgrade.silent-substitution`（挂高端名、跑更便宜或开源的后端），
 以及 `downgrade.reasoning-collapse`、`downgrade.quantized-distilled`、
 `downgrade.partial-probabilistic-routing` 在改变行为时留下的信号。
+`reasoning_channel` 直接检查 `downgrade.reasoning-collapse`，`reasoning_support` 则把模型接受的推理强度档位作为身份证据。
 
 ### `model_identity` — 模型身份与降级指纹
 
@@ -564,7 +565,7 @@ token 比其预算多出 5% 以上，则探测**超出了预算**（端点的分
 ## `capability` — 能力声明
 
 **能抓到什么。** `capability.json-tool-fakery`：宣称支持工具调用、JSON 模式、严格
-schema、输出长度或视觉，实际却没兑现——或“过度兑现”，反向暗示是替身模型。
+schema、输出长度、视觉或推理强度，实际却没兑现——或“过度兑现”，反向暗示是替身模型。
 
 ### `capability` — 能力声明核验
 

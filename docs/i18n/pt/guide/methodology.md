@@ -523,6 +523,9 @@ confiança para separar o comportamento do modelo do de uma camada intermédia.
 mais barato ou aberto), bem como sinais de `downgrade.reasoning-collapse`,
 `downgrade.quantized-distilled` e `downgrade.partial-probabilistic-routing`
 quando alteram o comportamento.
+`reasoning_channel` verifica diretamente `downgrade.reasoning-collapse`, e
+`reasoning_support` acrescenta como prova de identidade os níveis de esforço que
+um modelo aceita.
 
 ### `model_identity` — Identidade do modelo e impressão digital de degradação
 
@@ -765,7 +768,7 @@ isso a falta de texto é só um aviso baixo.
 ## `capability` — Capacidades declaradas
 
 **Deteta.** `capability.json-tool-fakery`: chamadas de ferramentas, modo JSON,
-esquemas estritos, comprimento de saída ou visão anunciados mas não cumpridos —
+esquemas estritos, comprimento de saída, visão ou esforço de raciocínio anunciados mas não cumpridos —
 ou *sobre*cumpridos, sinal de um substituto.
 
 ### `capability` — Verificação das capacidades declaradas

@@ -530,6 +530,9 @@ capa intermedia.
 más barato o abierto), además de señales de `downgrade.reasoning-collapse`,
 `downgrade.quantized-distilled` y `downgrade.partial-probabilistic-routing`
 cuando cambian el comportamiento.
+`reasoning_channel` comprueba `downgrade.reasoning-collapse` directamente, y
+`reasoning_support` añade como prueba de identidad los niveles de esfuerzo que
+acepta un modelo.
 
 ### `model_identity` — Identidad del modelo y huella de degradación
 
@@ -773,7 +776,7 @@ razonamiento; por eso la falta de texto es solo una advertencia baja.
 ## `capability` — Capacidades declaradas
 
 **Detecta.** `capability.json-tool-fakery`: llamadas a herramientas, modo JSON,
-esquemas estrictos, longitud de salida o visión anunciados pero no cumplidos —
+esquemas estrictos, longitud de salida, visión o esfuerzo de razonamiento anunciados pero no cumplidos —
 o *sobre*cumplidos, señal de un sustituto.
 
 ### `capability` — Verificación de capacidades declaradas

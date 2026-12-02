@@ -535,6 +535,9 @@ uno strato intermedio.
 economico o aperto), oltre ai segnali di `downgrade.reasoning-collapse`,
 `downgrade.quantized-distilled` e `downgrade.partial-probabilistic-routing`
 quando cambiano il comportamento.
+`reasoning_channel` verifica direttamente `downgrade.reasoning-collapse`, e
+`reasoning_support` aggiunge come prova d'identità i livelli di sforzo che un
+modello accetta.
 
 ### `model_identity` — Identità del modello e impronta di declassamento
 
@@ -779,7 +782,7 @@ campi di ragionamento; per questo il testo mancante è solo un avviso basso.
 ## `capability` — Capacità dichiarate
 
 **Rileva.** `capability.json-tool-fakery`: chiamate a strumenti, modalità JSON,
-schemi rigorosi, lunghezza dell'output o visione dichiarati ma non forniti — o
+schemi rigorosi, lunghezza dell'output, visione o sforzo di ragionamento dichiarati ma non forniti — o
 forniti *in eccesso*, indizio di un sostituto.
 
 ### `capability` — Verifica delle capacità dichiarate

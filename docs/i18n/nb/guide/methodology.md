@@ -505,6 +505,9 @@ pålitelig referanse for å skille modellens atferd fra mellomleddets.
 åpen bakende), og signaler om `downgrade.reasoning-collapse`,
 `downgrade.quantized-distilled` og `downgrade.partial-probabilistic-routing` når
 de endrer atferden.
+`reasoning_channel` sjekker `downgrade.reasoning-collapse` direkte, og
+`reasoning_support` legger til innsatsnivåene en modell godtar som
+identitetsbevis.
 
 ### `model_identity` — Modellidentitet og fingeravtrykk for nedgradering
 
@@ -739,7 +742,7 @@ tekst bare en lav advarsel.
 ## `capability` — Påståtte egenskaper
 
 **Fanger.** `capability.json-tool-fakery`: verktøykall, JSON-modus, strenge
-skjemaer, utdatalengde eller syn som påstås, men ikke leveres — eller
+skjemaer, utdatalengde, syn eller resonneringsinnsats som påstås, men ikke leveres — eller
 *over*oppfylles, et hint om en erstatning.
 
 ### `capability` — Verifisering av påståtte egenskaper

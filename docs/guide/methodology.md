@@ -501,6 +501,8 @@ with a trusted baseline to separate model behavior from shim behavior.
 open backend), and signals of `downgrade.reasoning-collapse`,
 `downgrade.quantized-distilled` and `downgrade.partial-probabilistic-routing`
 when they change behavior.
+`reasoning_channel` checks `downgrade.reasoning-collapse` directly, and
+`reasoning_support` adds the effort levels a model accepts as identity evidence.
 
 ### `model_identity` — Model identity & downgrade fingerprinting
 
@@ -729,7 +731,7 @@ a low warning.
 ## `capability` — Capability claims
 
 **Catches.** `capability.json-tool-fakery`: tool calling, JSON mode, strict
-schemas, output length or vision claimed but not delivered — or *over*-delivered,
+schemas, output length, vision or reasoning effort claimed but not delivered — or *over*-delivered,
 hinting at a substitute.
 
 ### `capability` — Capability-claim verification

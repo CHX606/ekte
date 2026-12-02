@@ -538,6 +538,9 @@ celui d'une couche intermédiaire.
 moins cher ou ouvert), ainsi que les signaux de
 `downgrade.reasoning-collapse`, `downgrade.quantized-distilled` et
 `downgrade.partial-probabilistic-routing` lorsqu'ils changent le comportement.
+`reasoning_channel` vérifie directement `downgrade.reasoning-collapse`, et
+`reasoning_support` ajoute comme indice d'identité les niveaux d'effort qu'un
+modèle accepte.
 
 ### `model_identity` — Identité du modèle et empreinte de déclassement
 
@@ -784,7 +787,7 @@ avertissement faible.
 ## `capability` — Capacités annoncées
 
 **Détecte.** `capability.json-tool-fakery` : appel d'outils, mode JSON, schémas
-stricts, longueur de sortie ou vision annoncés mais non fournis — ou
+stricts, longueur de sortie, vision ou effort de raisonnement annoncés mais non fournis — ou
 *sur*-fournis, signe d'un substitut.
 
 ### `capability` — Vérification des capacités annoncées

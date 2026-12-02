@@ -540,6 +540,9 @@ zu trennen.
 billigeren oder offenen Backend) sowie Signale von
 `downgrade.reasoning-collapse`, `downgrade.quantized-distilled` und
 `downgrade.partial-probabilistic-routing`, sofern sie das Verhalten ändern.
+`reasoning_channel` prüft `downgrade.reasoning-collapse` direkt, und
+`reasoning_support` ergänzt die angenommenen Aufwandsstufen eines Modells als
+Identitätsbeleg.
 
 ### `model_identity` — Modellidentität & Herabstufungs-Fingerprinting
 
@@ -784,7 +787,7 @@ ist fehlender Text nur eine niedrige Warnung.
 ## `capability` — Angegebene Fähigkeiten
 
 **Deckt auf.** `capability.json-tool-fakery`: Tool-Calling, JSON-Modus, strikte
-Schemas, Ausgabelänge oder Vision werden beworben, aber nicht geliefert — oder
+Schemas, Ausgabelänge, Vision oder Reasoning-Aufwand werden beworben, aber nicht geliefert — oder
 *über*erfüllt, ein Hinweis auf ein Ersatzmodell.
 
 ### `capability` — Prüfung der angegebenen Fähigkeiten

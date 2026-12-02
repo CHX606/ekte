@@ -43,7 +43,7 @@ models:
   - llama
   - meta
   - deepseek
-  notes: 'Public Preview since 2026-10-06 (model card version 26.10). Open weights under the Mistral Ecosystem Open Weight License. 1.05T total / 52B active MoE, 1.6B vision encoder, text and image input. Reasoning with three effort levels. API price $0.70 input / $2.10 output per MTok (docs.mistral.ai pricing). Max output not stated in the sources (-1). Knowledge cutoff and tokenizer not found in the sources (null). The alias mistral-large-latest is NOT assigned here: docs.mistral.ai function-calling and Vibe configuration pages still map it to mistral-large-2512 (unverified whether it has moved).'
+  notes: 'Public Preview since 2026-10-06 (model card version 26.10). Open weights under the Mistral Ecosystem Open Weight License. 1.05T total / 52B active MoE, 1.6B vision encoder, text and image input. Reasoning with three effort levels. API price $0.70 input / $2.10 output per MTok (docs.mistral.ai pricing). Max output not stated in the sources (-1). Knowledge cutoff and tokenizer not found in the sources (null). The alias mistral-large-latest is NOT assigned here: docs.mistral.ai function-calling and Vibe configuration pages still map it to mistral-large-2512 (unverified whether it has moved). No reasoning_control block: the records say it has three effort levels but do not name them.'
 - id: mistral-small-2603
   aliases:
   - mistral-small-latest
@@ -79,7 +79,7 @@ models:
   - llama
   - meta
   - deepseek
-  notes: 'Released 2026-03-16. Hybrid model unifying instruct, reasoning and coding in one multimodal model. 119B total / 6.5B active parameters (model card). 256K context (model card and known-limitations table). Reasoning controlled per request by reasoning_effort ("high" or "none"). License Apache 2.0 per the model selection guide and card header. mistral-small-latest maps to this model per the Vibe configuration page. Max output and knowledge cutoff not stated (-1 / null).'
+  notes: 'Released 2026-03-16. Hybrid model unifying instruct, reasoning and coding in one multimodal model. 119B total / 6.5B active parameters (model card). 256K context (model card and known-limitations table). Reasoning controlled per request by reasoning_effort ("high" or "none"). License Apache 2.0 per the model selection guide and card header. mistral-small-latest maps to this model per the Vibe configuration page. Max output and knowledge cutoff not stated (-1 / null). No reasoning_control block: the records give reasoning_effort high or none, but neither the default nor what reasoning text the native API returns.'
 - id: mistral-medium-3-5
   aliases:
   - mistral-medium-latest
@@ -359,7 +359,7 @@ models:
   - llama
   - meta
   - deepseek
-  notes: 'Magistral Small 1.2 (released 2025-09-25 with the 1.2 update). 128K context (model card). Model card marks it DEPRECATED; replacement Mistral Small 4 for new integrations. Retirement date NOT verified (an unverified third-party snippet gave 2026-07-31). Decoy candidate. Modalities text, reasoning per the Magistral name and reasoning docs (not checked against this card).'
+  notes: 'Magistral Small 1.2 (released 2025-09-25 with the 1.2 update). 128K context (model card). Model card marks it DEPRECATED; replacement Mistral Small 4 for new integrations. Retirement date NOT verified (an unverified third-party snippet gave 2026-07-31). Decoy candidate. Modalities text, reasoning per the Magistral name and reasoning docs (not checked against this card). No reasoning_control block: deprecated, and the records name no effort levels.'
 - id: magistral-medium-2509
   aliases: []
   family: magistral
@@ -393,7 +393,7 @@ models:
   - llama
   - meta
   - deepseek
-  notes: 'Magistral Medium 1.2 (released 2025-09-25). 128K context (model card and known-limitations table). Model card marks it DEPRECATED with deprecation date 2026-05-22; overview retirement 2026-07-31 (not fully confirmed). Replacement Mistral Medium 3.5. Decoy candidate.'
+  notes: 'Magistral Medium 1.2 (released 2025-09-25). 128K context (model card and known-limitations table). Model card marks it DEPRECATED with deprecation date 2026-05-22; overview retirement 2026-07-31 (not fully confirmed). Replacement Mistral Medium 3.5. Decoy candidate. No reasoning_control block: deprecated, and the records name no effort levels.'
 - id: mistral-embed
   aliases: []
   family: mistral-embed

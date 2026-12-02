@@ -39,7 +39,18 @@ ekte has three eras:
     endpoint, then every effort level is sent and compared with the levels the
     claimed model accepts. A level the claimed model refuses that is accepted
     on two calls, behind an endpoint that rejected the invalid value, is HIGH;
-    a relay that strips the parameter is a low warning.
+    a relay that strips the parameter is a low warning. Review follow-ups
+    ([#363](https://github.com/mn567250/ekte/issues/363),
+    [#364](https://github.com/mn567250/ekte/issues/364),
+    [#368](https://github.com/mn567250/ekte/issues/368)): a 408, 425 or 429
+    counts as no response, never as a refusal; the control counts as validated
+    only when a supported level was accepted with the same body; without a
+    validated control no accepted level is counted, so a stripping relay is
+    scored on the control alone; HIGH needs the vendor's native protocol (derived
+    from the profile's tool format: Anthropic Messages for Claude models, Chat
+    Completions for OpenAI-compatible vendors, plus Responses for OpenAI) or a
+    same-protocol baseline that refuses the level, and is otherwise capped at a
+    medium warning (`accepted_unsupported_translated`).
   - **`reasoning_channel`** (Model identity, `deep` and up): a small puzzle
     whose numbers change with every run is sent twice at high effort. No
     reasoning signal in either sample (no reasoning tokens, no reasoning text,
@@ -63,7 +74,10 @@ ekte has three eras:
   - **Knowledge base:** the optional `reasoning_control` block records the
     effort levels a model's native API accepts, its default level, whether the
     native API returns raw, summarised or no reasoning text, and, where needed,
-    the request path of the effort parameter. The research prompt explains it,
+    the request path of the effort parameter, and with `validates: false` that
+    the vendor accepts an invalid effort value (then an accepted control is
+    informational; a baseline that accepts it too has the same effect). Profiles
+    that leave `validates` out keep their profile hash. The research prompt explains it,
     the import checks it (errors name the field path; an unknown effort name is
     a warning), and profiles without it keep their profile hash, so Monitors
     and Analytics history is not split. 46 packaged profiles have the block

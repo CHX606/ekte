@@ -660,33 +660,51 @@ sannsynlighetsbasert ruting er forskningsretninger, ikke nåværende kontroller.
 
 ### `reasoning_support` — Støtte for resonneringsinnsats
 
-**Slik virker den.** Fra standard og opp, og bare når profilen oppgir en
-resonnerende modell med en `reasoning_control`-blokk i kunnskapsbasen; ellers
-sendes ingenting og ingenting telles. Hvilke innsatsnivåer en modell godtar,
-varierer mellom modeller fra samme leverandør, så dette er identitetsbevis på
-modellnivå. Først sendes en ugyldig kontrollverdi: en 4xx viser at
-innsatsparameteren når et endepunkt som validerer den. Deretter sendes hvert
-kjente nivå (`none` til `max`, pluss ethvert annet nivå i profilen) én gang på
-protokollens innsatssti, uten parametertilpasning og med plass til 1024
-utdatatokens. Et nivå som kunnskapsbasen oppgir, må godtas, et den ikke
-oppgir, må avslås. Et nivå som skal avslås, men godtas, sendes en gang til og
-er bare HIGH når begge kallene godtas og kontrollverdien ble avvist. I
-sammenligningsmodus går nivåene som verken godtas eller avslås som ventet,
-også til referansen, som skiller et relé som forkaster et nivå fra en grense i
-modellen.
+**Slik fungerer det.** Fra standard og opp, og bare når profilen oppgir en
+resonneringsmodell med en `reasoning_control`-blokk i kunnskapsbasen; ellers
+sendes og vurderes ingenting. Hvilke innsatsnivåer en modell godtar varierer
+mellom modeller fra samme leverandør, så dette er identitetsbevis på modellnivå.
+En ugyldig kontrollverdi og hvert kjente nivå (`none` til `max`, pluss andre
+nivåer i profilen) sendes én gang på protokollens innsatssti, uten
+parametertilpasning og med plass til 1024 utdatatokener. Kontrollen regnes som
+validert bare når den avvises med 4xx mens minst ett nivå kunnskapsbasen oppgir
+ble godtatt med samme body: da gjelder avvisningen innsatsverdien, ikke
+forespørselen. En 408, 425 eller 429 er et midlertidig svar, ikke en avvisning,
+og teller som ikke noe svar for kontrollen og for hvert nivå. Bak en validert
+kontroll må et nivå kunnskapsbasen oppgir godtas og et den ikke oppgir avvises.
+Uten validert kontroll beviser en godkjenning ingenting, så ingen godtatte nivåer
+telles og poengsummen kommer bare fra kontrollen. Når kunnskapsbasen sier at
+leverandøren ikke validerer verdien (`validates: false`), eller referansen også
+godtar den, er en godtatt kontroll informativ. Et nivå som skulle avvises, men
+godtas, sendes en gang til og er HIGH bare når begge kallene godtas, kontrollen
+var validert og proben kjørte på leverandørens native protokoll (Anthropic
+Messages for Claude-modeller, Chat Completions for leverandører hvis eget API
+snakker det, og i tillegg Responses API for OpenAI; se veiledningen for
+kunnskapsbasen), eller når referansen på samme protokoll avviser nivået. På en
+annen protokoll kan et oversettelseslag validere mot sitt eget vokabular og gjøre
+et ekte, men ikke støttet nivå om til et modellen tar, så utfallet begrenses til
+middels. I sammenligningsmodus går nivåene som avvises eller godtas utenfor den
+native protokollen også til referansen, som skiller et relé som dropper et nivå
+fra en begrensning i modellen; en godtatt kontroll går også til referansen.
 
 | Kontroll | Utfall | Status | Effekt |
 |---|---|---|---|
-| `reasoning_support.control` | Den ugyldige innsatsverdien ble avvist med en 4xx: parameteren når et endepunkt som validerer den; telles ikke. | Info | Telles ikke |
+| `reasoning_support.control` | Den ugyldige innsatsverdien ble avvist med 4xx mens et nivå kunnskapsbasen oppgir ble godtatt: parameteren når et endepunkt som validerer den; telles ikke. | Info | Telles ikke |
 |  | Den ugyldige innsatsverdien ble godtatt: reléet fjerner parameteren eller validerer den ikke. | Advarsel · Lav | 60 poeng |
+|  | Den ugyldige innsatsverdien ble godtatt, ettersom kunnskapsbasen sier at leverandøren ikke validerer den; telles ikke. | Info | Telles ikke |
+|  | Den ugyldige innsatsverdien ble godtatt, og referansen godtar den også; telles ikke. | Info | Telles ikke |
+|  | Den ugyldige innsatsverdien ble avvist med 4xx, men ingen nivåer kunnskapsbasen oppgir ble godtatt, så avvisningen kan gjelde forespørselen, ikke verdien; telles ikke. | Uavklart · Lav | Telles ikke |
 |  | Serverfeil eller ikke noe svar; telles ikke. | Uavklart · Lav | Telles ikke |
-| `reasoning_support.level` (Nivåer for resonneringsinnsats) | Et nivå som kunnskapsbasen oppgir, ble godtatt. | Bestått | 100 poeng |
+| `reasoning_support.level` (Nivåer for resonneringsinnsats) | Et nivå kunnskapsbasen oppgir ble godtatt, mens den ugyldige verdien ble avvist. | Bestått | 100 poeng |
+|  | Et nivå kunnskapsbasen oppgir ble godtatt, men det er ikke vist at den ugyldige verdien avvises, så godkjenningen beviser ingenting; telles ikke. | Info | Telles ikke |
 |  | Et nivå som kunnskapsbasen ikke oppgir, ble avslått med en 4xx. | Bestått | 100 poeng |
+|  | Et nivå kunnskapsbasen ikke oppgir ble avvist, men det ble også hvert nivå den oppgir, så avvisningen kan gjelde forespørselen; telles ikke. | Uavklart · Lav | Telles ikke |
 |  | Et nivå som kunnskapsbasen oppgir, ble avvist med en 4xx, uten referanse å sammenligne med. | Advarsel · Middels | 30 poeng |
 |  | Et nivå som kunnskapsbasen oppgir, ble avvist med en 4xx, mens referansen godtar det. | Ikke bestått · Middels | 15 poeng |
 |  | Et nivå som kunnskapsbasen oppgir, ble også avvist av referansen: en grense i modellen; telles ikke. | Info | Telles ikke |
-|  | Et nivå som den oppgitte modellen avslår, ble godtatt i to kall, mens den ugyldige verdien ble avvist: en annen modell leveres. | Ikke bestått · Høy | 0 poeng |
-|  | Et nivå som kunnskapsbasen ikke oppgir, ble godtatt, men det ble den ugyldige verdien også, så dette beviser ingenting; telles ikke. | Uavklart · Lav | Telles ikke |
+|  | Et nivå den oppgitte modellen avviser ble godtatt i to kall, mens den ugyldige verdien ble avvist, på leverandørens native protokoll eller med referansen som avviser det: en annen modell leveres. | Ikke bestått · Høy | 0 poeng |
+|  | Et nivå den oppgitte modellen avviser ble godtatt i to kall, mens den ugyldige verdien ble avvist, men ikke på leverandørens native protokoll: et oversettelseslag kan gjøre nivået om til et modellen tar. | Advarsel · Middels | 30 poeng |
+|  | Et nivå kunnskapsbasen ikke oppgir ble godtatt, men det er ikke vist at den ugyldige verdien avvises, så dette beviser ingenting; telles ikke. | Uavklart · Lav | Telles ikke |
 |  | Et nivå som den oppgitte modellen avslår, ble godtatt én gang, men ikke ved gjentakelsen; telles ikke. | Uavklart · Lav | Telles ikke |
 |  | Serverfeil eller ikke noe svar; telles ikke. | Uavklart · Lav | Telles ikke |
 | `reasoning_support.applicable` | Profilen oppgir ikke en resonnerende modell, så ingen innsatsnivå ble sendt. | Info | Telles ikke |
@@ -695,7 +713,9 @@ modellen.
 **Forbehold.** Resultatet er bare så godt som kunnskapsbasens nivåliste; en
 leverandør som legger et nivå til en modell, får det til å se godtatt uten
 støtte ut til profilen oppdateres. Et relé som fjerner parameteren, gjør hvert
-nivå som skal avslås, uverifiserbart i stedet for mistenkelig.
+nivå uverifiserbart i stedet for mistenkelig, og bare kontrollen vurderes. En
+leverandør hvis native API ikke er noen av ektes protokoller (f.eks. Gemini),
+får aldri HIGH uten referanse.
 
 ### `reasoning_channel` — Resonneringskanal
 

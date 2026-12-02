@@ -698,33 +698,52 @@ l'instradamento probabilistico sono filoni di ricerca, non controlli attuali.
 
 **Come funziona.** Da standard in su, e solo quando il profilo dichiara un
 modello di ragionamento con un blocco `reasoning_control` nella base di
-conoscenza; altrimenti non si invia nulla e non si assegna un punteggio. I
-livelli di sforzo che un modello accetta cambiano tra modelli dello stesso
-fornitore, quindi è una prova di identità a livello di modello. Prima parte un
-valore di controllo non valido: un 4xx mostra che il parametro di sforzo
-raggiunge un endpoint che lo valida. Poi ogni livello noto (da `none` a `max`,
-più ogni altro livello del profilo) viene inviato una volta sul percorso di
-sforzo del protocollo, senza adattare i parametri e con spazio per 1024 token
-di output. Un livello elencato nella base di conoscenza deve essere accettato,
-uno non elencato respinto. Un livello da respingere che viene accettato è
-inviato una seconda volta, ed è HIGH solo quando entrambe le chiamate sono
-accettate e il valore di controllo è stato rifiutato. In modalità di
-confronto, i livelli né accettati né respinti come previsto vanno anche al
-riferimento, che distingue un relay che scarta un livello da un limite del
-modello.
+conoscenza; altrimenti non si invia e non si valuta nulla. I livelli di effort
+che un modello accetta differiscono tra modelli dello stesso fornitore, quindi
+questa è una prova d'identità a livello di modello. Un valore di controllo non
+valido e ogni livello noto (da `none` a `max`, più ogni altro livello del
+profilo) vengono inviati una volta sul percorso di effort del protocollo, senza
+adattare i parametri e con spazio per 1024 token di output. Il controllo conta
+come validato solo se viene rifiutato con un 4xx mentre almeno un livello
+elencato dalla base di conoscenza è stato accettato con lo stesso body: allora il
+rifiuto riguarda il valore di effort, non la richiesta. Un 408, 425 o 429 è una
+risposta temporanea, non un rifiuto, e conta come nessuna risposta per il
+controllo e per ogni livello. Dietro un controllo validato, un livello elencato
+deve essere accettato e uno non elencato respinto. Senza controllo validato
+l'accettazione non prova nulla, quindi nessun livello accettato viene conteggiato
+e il punteggio deriva solo dal controllo. Quando la base di conoscenza dice che
+il fornitore non valida il valore (`validates: false`), o anche la baseline lo
+accetta, un controllo accettato è informativo. Un livello da respingere che
+viene accettato è inviato una seconda volta ed è HIGH solo quando entrambe le
+chiamate sono accettate, il controllo è stato validato e la sonda è girata sul
+protocollo nativo del fornitore (Anthropic Messages per i modelli Claude, Chat
+Completions per i fornitori la cui API lo parla, più la Responses API per
+OpenAI; vedere la guida alla base di conoscenza), oppure quando la baseline sullo
+stesso protocollo rifiuta il livello. Su un altro protocollo uno strato di
+traduzione può validare secondo il proprio vocabolario e convertire un livello
+reale ma non supportato in uno che il modello accetta, quindi l'esito è limitato
+a medio. In modalità confronto, i livelli rifiutati o accettati fuori dal
+protocollo nativo vanno anche alla baseline, che distingue un relay che scarta un
+livello da un limite del modello; anche un controllo accettato va alla baseline.
 
 | Controllo | Esito | Stato | Effetto |
 |---|---|---|---|
-| `reasoning_support.control` | Il valore di sforzo non valido è stato rifiutato con un 4xx: il parametro raggiunge un endpoint che lo valida; non conteggiato. | Info | Non conteggiato |
+| `reasoning_support.control` | Il valore di effort non valido è stato rifiutato con un 4xx mentre un livello elencato dalla base di conoscenza veniva accettato: il parametro raggiunge un endpoint che lo valida; non conteggiato. | Info | Non conteggiato |
 |  | Il valore di sforzo non valido è stato accettato: il relay rimuove il parametro o non lo valida. | Avviso · Bassa | 60 pt |
+|  | Il valore di effort non valido è stato accettato, poiché secondo la base di conoscenza il fornitore non lo valida; non conteggiato. | Info | Non conteggiato |
+|  | Il valore di effort non valido è stato accettato, e anche la baseline lo accetta; non conteggiato. | Info | Non conteggiato |
+|  | Il valore di effort non valido è stato rifiutato con un 4xx, ma nessun livello elencato dalla base di conoscenza è stato accettato, quindi il rifiuto può riguardare la richiesta e non il valore; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
 |  | Errore del server o nessuna risposta; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
-| `reasoning_support.level` (Livelli di sforzo di ragionamento) | Un livello elencato nella base di conoscenza è stato accettato. | Superato | 100 pt |
+| `reasoning_support.level` (Livelli di sforzo di ragionamento) | Un livello elencato dalla base di conoscenza è stato accettato, mentre il valore non valido veniva rifiutato. | Superato | 100 pt |
+|  | Un livello elencato dalla base di conoscenza è stato accettato, ma il rifiuto del valore non valido non è dimostrato, quindi l'accettazione non prova nulla; non conteggiato. | Info | Non conteggiato |
 |  | Un livello non elencato nella base di conoscenza è stato respinto con un 4xx. | Superato | 100 pt |
+|  | Un livello non elencato dalla base di conoscenza è stato respinto, ma lo sono stati anche tutti quelli elencati, quindi il rifiuto può riguardare la richiesta; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
 |  | Un livello elencato nella base di conoscenza è stato rifiutato con un 4xx, senza un riferimento con cui confrontare. | Avviso · Media | 30 pt |
 |  | Un livello elencato nella base di conoscenza è stato rifiutato con un 4xx, mentre il riferimento lo accetta. | Fallito · Media | 15 pt |
 |  | Un livello elencato nella base di conoscenza è stato rifiutato anche dal riferimento: un limite del modello; non conteggiato. | Info | Non conteggiato |
-|  | Un livello che il modello dichiarato respinge è stato accettato in due chiamate, mentre il valore non valido è stato rifiutato: viene servito un altro modello. | Fallito · Alta | 0 pt |
-|  | Un livello non elencato nella base di conoscenza è stato accettato, ma anche il valore non valido, quindi ciò non prova nulla; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
+|  | Un livello che il modello dichiarato rifiuta è stato accettato in due chiamate, mentre il valore non valido veniva rifiutato, sul protocollo nativo del fornitore o con la baseline che lo rifiuta: viene servito un altro modello. | Fallito · Alta | 0 pt |
+|  | Un livello che il modello dichiarato rifiuta è stato accettato in due chiamate, mentre il valore non valido veniva rifiutato, ma non sul protocollo nativo del fornitore: uno strato di traduzione può convertire il livello in uno che il modello accetta. | Avviso · Media | 30 pt |
+|  | Un livello non elencato dalla base di conoscenza è stato accettato, ma il rifiuto del valore non valido non è dimostrato, quindi questo non prova nulla; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
 |  | Un livello che il modello dichiarato respinge è stato accettato una volta, ma non alla ripetizione; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
 |  | Errore del server o nessuna risposta; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
 | `reasoning_support.applicable` | Il profilo non dichiara un modello di ragionamento, quindi non è stato inviato alcun livello di sforzo. | Info | Non conteggiato |
@@ -733,8 +752,9 @@ modello.
 **Avvertenze.** Il verdetto vale quanto l'elenco dei livelli della base di
 conoscenza; se un fornitore aggiunge un livello a un modello, questo sembra
 accettato senza supporto finché il profilo non viene aggiornato. Un relay che
-rimuove il parametro rende ogni livello da respingere non verificabile invece
-che sospetto.
+rimuove il parametro rende ogni livello non verificabile invece che sospetto, e
+viene valutato solo il controllo. Un fornitore la cui API nativa non è nessuno
+dei protocolli di ekte (ad es. Gemini) non ottiene mai HIGH senza baseline.
 
 ### `reasoning_channel` — Canale di ragionamento
 

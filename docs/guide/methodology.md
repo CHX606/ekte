@@ -654,29 +654,48 @@ routing are research directions, not current checks.
 model with a `reasoning_control` block in the knowledge base; otherwise nothing
 is sent and nothing is scored. Which effort levels a model accepts differs
 between models of the same vendor, so this is model-level identity evidence.
-An invalid control value goes first: a 4xx shows that the effort parameter
-reaches an endpoint that validates it. Then every known level (`none` to
-`max`, plus any other level of the profile) is sent once on the protocol's
-effort path, with no parameter adaptation and room for 1024 output tokens.
-A level the knowledge base lists must be accepted, one it does not list must
-be refused. A refused level that is accepted is sent a second time and is HIGH
-only when both calls are accepted and the control value was rejected. In
-compare mode, the levels that are neither accepted nor refused as expected go
-to the baseline too, which tells a relay that drops a level from a limit of
-the model.
+An invalid control value and every known level (`none` to `max`, plus any
+other level of the profile) are sent once on the protocol's effort path, with
+no parameter adaptation and room for 1024 output tokens. The control is
+validated only when it is refused with a 4xx while at least one level the
+knowledge base lists was accepted with the same body: then the refusal is about
+the effort value, not the request. A 408, 425 or 429 is a temporary answer, not
+a refusal, and counts as no response for the control and for every level.
+Behind a validated control, a level the knowledge base lists must be accepted
+and one it does not list must be refused. Without a validated control,
+acceptance proves nothing, so no accepted level is counted and the score comes
+from the control alone. When the knowledge base says the vendor does not
+validate the value (`validates: false`), or the baseline accepts it too, an
+accepted control is informational. A refused level that is accepted is sent a
+second time and is HIGH only when both calls are accepted, the control was
+validated and the probe ran on the vendor's native protocol (Anthropic
+Messages for Claude models, Chat Completions for vendors whose own API speaks
+it, plus the Responses API for OpenAI; see the knowledge-base guide), or the
+baseline on the same protocol refuses the level. On another protocol a
+translation layer can validate against its own vocabulary and map a real but
+unsupported level to one the model takes, so the outcome is capped at medium.
+In compare mode, the levels that are rejected or accepted off the native
+protocol go to the baseline too, which tells a relay that drops a level from a
+limit of the model; an accepted control goes to the baseline as well.
 
 | Check | Outcome | Status | Effect |
 |---|---|---|---|
-| `reasoning_support.control` | The invalid effort value was rejected with a 4xx: the parameter reaches a validating endpoint; not counted. | Info | Not counted |
+| `reasoning_support.control` | The invalid effort value was rejected with a 4xx while a level the knowledge base lists was accepted: the parameter reaches a validating endpoint; not counted. | Info | Not counted |
 |  | The invalid effort value was accepted: the relay strips the parameter or does not validate it. | Warning · Low | 60 pts |
+|  | The invalid effort value was accepted, as the knowledge base says the vendor does not validate it; not counted. | Info | Not counted |
+|  | The invalid effort value was accepted, and the baseline accepts it too; not counted. | Info | Not counted |
+|  | The invalid effort value was rejected with a 4xx, but no level the knowledge base lists was accepted, so the rejection may concern the request, not the value; not counted. | Inconclusive · Low | Not counted |
 |  | Server error or no response; not counted. | Inconclusive · Low | Not counted |
-| `reasoning_support.level` (Reasoning effort levels) | A level the knowledge base lists was accepted. | Pass | 100 pts |
+| `reasoning_support.level` (Reasoning effort levels) | A level the knowledge base lists was accepted, while the invalid value was rejected. | Pass | 100 pts |
+|  | A level the knowledge base lists was accepted, but the invalid value was not shown to be rejected, so acceptance proves nothing; not counted. | Info | Not counted |
 |  | A level the knowledge base does not list was refused with a 4xx. | Pass | 100 pts |
+|  | A level the knowledge base does not list was refused, but so was every level it lists, so the refusal may concern the request; not counted. | Inconclusive · Low | Not counted |
 |  | A level the knowledge base lists was rejected with a 4xx, with no baseline to compare. | Warning · Medium | 30 pts |
 |  | A level the knowledge base lists was rejected with a 4xx, while the baseline accepts it. | Fail · Medium | 15 pts |
 |  | A level the knowledge base lists was rejected by the baseline too: a limit of the model; not counted. | Info | Not counted |
-|  | A level the claimed model refuses was accepted on two calls, while the invalid value was rejected: another model is served. | Fail · High | 0 pts |
-|  | A level the knowledge base does not list was accepted, but so was the invalid value, so this proves nothing; not counted. | Inconclusive · Low | Not counted |
+|  | A level the claimed model refuses was accepted on two calls, while the invalid value was rejected, on the vendor's native protocol or with the baseline refusing it: another model is served. | Fail · High | 0 pts |
+|  | A level the claimed model refuses was accepted on two calls, while the invalid value was rejected, but not on the vendor's native protocol: a translation layer may map the level to one the model takes. | Warning · Medium | 30 pts |
+|  | A level the knowledge base does not list was accepted, but the invalid value was not shown to be rejected, so this proves nothing; not counted. | Inconclusive · Low | Not counted |
 |  | A level the claimed model refuses was accepted once, but not on the repeat; not counted. | Inconclusive · Low | Not counted |
 |  | Server error or no response; not counted. | Inconclusive · Low | Not counted |
 | `reasoning_support.applicable` | The profile does not claim a reasoning model, so no effort level was sent. | Info | Not counted |
@@ -684,8 +703,10 @@ the model.
 
 **Caveats.** The verdict is only as good as the knowledge base's effort list;
 a vendor that adds a level to a model makes it look accepted-unsupported until
-the profile is updated. A relay that strips the parameter makes every refused
-level unverifiable rather than suspicious.
+the profile is updated. A relay that strips the parameter makes every level
+unverifiable rather than suspicious, and scores only the control. A vendor
+whose native API is not one of ekte's protocols (e.g. Gemini) never gets HIGH
+without a baseline.
 
 ### `reasoning_channel` — Reasoning channel
 

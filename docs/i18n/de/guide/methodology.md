@@ -706,30 +706,53 @@ probabilistisches Routing sind Forschungsrichtungen, keine aktuellen Prüfungen.
 einem `reasoning_control`-Block in der Wissensbasis angibt; sonst wird nichts
 gesendet und nichts gewertet. Welche Aufwandsstufen ein Modell akzeptiert,
 unterscheidet sich zwischen Modellen desselben Anbieters, daher ist dies ein
-Identitätsbeleg auf Modellebene. Zuerst geht ein ungültiger Kontrollwert raus:
-Ein 4xx zeigt, dass der Aufwandsparameter einen validierenden Endpunkt
-erreicht. Dann wird jede bekannte Stufe (`none` bis `max`, dazu jede weitere
-Stufe des Profils) einmal auf dem Aufwandspfad des Protokolls gesendet, ohne
-Parameteranpassung und mit Platz für 1024 Ausgabe-Token. Eine Stufe, die die
-Wissensbasis nennt, muss akzeptiert werden, eine nicht genannte abgewiesen.
-Wird eine abzuweisende Stufe akzeptiert, wird sie ein zweites Mal gesendet und
-ist nur HIGH, wenn beide Anfragen akzeptiert wurden und der Kontrollwert
-abgelehnt wurde. Im Vergleichsmodus gehen die Stufen, die weder wie erwartet
-akzeptiert noch abgewiesen wurden, auch an die Baseline; so lässt sich ein
-Relay, das eine Stufe verwirft, von einer Grenze des Modells unterscheiden.
+Identitätsbeleg auf Modellebene. Ein ungültiger Kontrollwert und jede bekannte
+Stufe (`none` bis `max`, dazu jede weitere Stufe des Profils) werden einmal auf
+dem Aufwandspfad des Protokolls gesendet, ohne Parameteranpassung und mit Platz
+für 1024 Ausgabe-Token. Der Kontrollwert gilt nur als validiert, wenn er mit
+4xx abgelehnt wird, während mindestens eine Stufe, die die Wissensbasis nennt,
+mit demselben Body akzeptiert wurde: Dann betrifft die Ablehnung den
+Aufwandswert, nicht die Anfrage. Ein 408, 425 oder 429 ist eine vorübergehende
+Antwort, keine Ablehnung, und zählt für den Kontrollwert und jede Stufe als
+keine Antwort. Hinter einem validierten Kontrollwert muss eine Stufe, die die
+Wissensbasis nennt, akzeptiert und eine nicht genannte abgewiesen werden. Ohne
+validierten Kontrollwert beweist eine Annahme nichts, daher wird keine
+akzeptierte Stufe gewertet und die Bewertung kommt allein vom Kontrollwert.
+Sagt die Wissensbasis, dass der Anbieter den Wert nicht validiert
+(`validates: false`), oder akzeptiert ihn auch die Baseline, ist ein
+akzeptierter Kontrollwert nur informativ. Wird eine abzuweisende Stufe
+akzeptiert, wird sie ein zweites Mal gesendet und ist nur HIGH, wenn beide
+Anfragen akzeptiert wurden, der Kontrollwert validiert war und die Probe auf dem
+nativen Protokoll des Anbieters lief (Anthropic Messages für Claude-Modelle,
+Chat Completions für Anbieter, deren eigene API es spricht, bei OpenAI auch die
+Responses API; siehe den Leitfaden zur Wissensbasis), oder wenn die Baseline auf
+demselben Protokoll die Stufe abweist. Auf einem anderen Protokoll kann eine
+Übersetzungsschicht gegen ihr eigenes Vokabular validieren und eine echte, aber
+nicht unterstützte Stufe auf eine abbilden, die das Modell annimmt; daher ist
+das Ergebnis auf mittel begrenzt. Im Vergleichsmodus gehen die Stufen, die
+abgelehnt oder abseits des nativen Protokolls akzeptiert wurden, auch an die
+Baseline; so lässt sich ein Relay, das eine Stufe verwirft, von einer Grenze
+des Modells unterscheiden; ein akzeptierter Kontrollwert geht ebenfalls an die
+Baseline.
 
 | Prüfung | Ergebnis | Status | Wirkung |
 |---|---|---|---|
-| `reasoning_support.control` | Der ungültige Aufwandswert wurde mit 4xx abgelehnt: Der Parameter erreicht einen validierenden Endpunkt; nicht gewertet. | Info | Nicht gewertet |
+| `reasoning_support.control` | Der ungültige Aufwandswert wurde mit 4xx abgelehnt, während eine Stufe, die die Wissensbasis nennt, akzeptiert wurde: Der Parameter erreicht einen validierenden Endpunkt; nicht gewertet. | Info | Nicht gewertet |
 |  | Der ungültige Aufwandswert wurde akzeptiert: Das Relay entfernt den Parameter oder validiert ihn nicht. | Warnung · Niedrig | 60 Pkt. |
+|  | Der ungültige Aufwandswert wurde akzeptiert, da der Anbieter ihn laut Wissensbasis nicht validiert; nicht gewertet. | Info | Nicht gewertet |
+|  | Der ungültige Aufwandswert wurde akzeptiert, und die Baseline akzeptiert ihn auch; nicht gewertet. | Info | Nicht gewertet |
+|  | Der ungültige Aufwandswert wurde mit 4xx abgelehnt, aber keine Stufe, die die Wissensbasis nennt, wurde akzeptiert; die Ablehnung kann also die Anfrage betreffen, nicht den Wert; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
 |  | Serverfehler oder keine Antwort; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
-| `reasoning_support.level` (Reasoning-Aufwandsstufen) | Eine Stufe, die die Wissensbasis nennt, wurde akzeptiert. | Bestanden | 100 Pkt. |
+| `reasoning_support.level` (Reasoning-Aufwandsstufen) | Eine Stufe, die die Wissensbasis nennt, wurde akzeptiert, während der ungültige Wert abgelehnt wurde. | Bestanden | 100 Pkt. |
+|  | Eine Stufe, die die Wissensbasis nennt, wurde akzeptiert, aber die Ablehnung des ungültigen Werts ist nicht belegt, daher beweist die Annahme nichts; nicht gewertet. | Info | Nicht gewertet |
 |  | Eine Stufe, die die Wissensbasis nicht nennt, wurde mit 4xx abgewiesen. | Bestanden | 100 Pkt. |
+|  | Eine Stufe, die die Wissensbasis nicht nennt, wurde abgewiesen, aber ebenso jede Stufe, die sie nennt; die Abweisung kann also die Anfrage betreffen; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
 |  | Eine Stufe, die die Wissensbasis nennt, wurde mit 4xx abgelehnt, ohne Baseline zum Vergleich. | Warnung · Mittel | 30 Pkt. |
 |  | Eine Stufe, die die Wissensbasis nennt, wurde mit 4xx abgelehnt, während die Baseline sie akzeptiert. | Fehlgeschlagen · Mittel | 15 Pkt. |
 |  | Eine Stufe, die die Wissensbasis nennt, wurde auch von der Baseline abgelehnt: eine Grenze des Modells; nicht gewertet. | Info | Nicht gewertet |
-|  | Eine Stufe, die das angegebene Modell abweist, wurde bei zwei Anfragen akzeptiert, während der ungültige Wert abgelehnt wurde: Ein anderes Modell wird ausgeliefert. | Fehlgeschlagen · Hoch | 0 Pkt. |
-|  | Eine Stufe, die die Wissensbasis nicht nennt, wurde akzeptiert, der ungültige Wert aber auch, daher beweist das nichts; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+|  | Eine Stufe, die das angegebene Modell abweist, wurde bei zwei Anfragen akzeptiert, während der ungültige Wert abgelehnt wurde, auf dem nativen Protokoll des Anbieters oder bei Abweisung durch die Baseline: Ein anderes Modell wird ausgeliefert. | Fehlgeschlagen · Hoch | 0 Pkt. |
+|  | Eine Stufe, die das angegebene Modell abweist, wurde bei zwei Anfragen akzeptiert, während der ungültige Wert abgelehnt wurde, aber nicht auf dem nativen Protokoll des Anbieters: Eine Übersetzungsschicht kann die Stufe auf eine abbilden, die das Modell annimmt. | Warnung · Mittel | 30 Pkt. |
+|  | Eine Stufe, die die Wissensbasis nicht nennt, wurde akzeptiert, aber die Ablehnung des ungültigen Werts ist nicht belegt, daher beweist das nichts; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
 |  | Eine Stufe, die das angegebene Modell abweist, wurde einmal akzeptiert, bei der Wiederholung aber nicht; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
 |  | Serverfehler oder keine Antwort; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
 | `reasoning_support.applicable` | Das Profil gibt kein Reasoning-Modell an, daher wurde keine Aufwandsstufe gesendet. | Info | Nicht gewertet |
@@ -738,8 +761,10 @@ Relay, das eine Stufe verwirft, von einer Grenze des Modells unterscheiden.
 **Einschränkungen.** Das Ergebnis ist nur so gut wie die Stufenliste der
 Wissensbasis; fügt ein Anbieter einem Modell eine Stufe hinzu, sieht sie bis
 zur Aktualisierung des Profils wie eine akzeptierte, nicht unterstützte Stufe
-aus. Ein Relay, das den Parameter entfernt, macht jede abzuweisende Stufe
-unüberprüfbar statt verdächtig.
+aus. Ein Relay, das den Parameter entfernt, macht jede Stufe unüberprüfbar
+statt verdächtig und wertet nur den Kontrollwert. Ein Anbieter, dessen native
+API keines der Protokolle von ekte ist (z. B. Gemini), erhält ohne Baseline nie
+HIGH.
 
 ### `reasoning_channel` — Reasoning-Kanal
 

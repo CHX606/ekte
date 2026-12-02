@@ -60,6 +60,17 @@ Resonneringskontrollene (`reasoning_support`, `reasoning_channel`,
 `reasoning_effort`) kjører bare for en profil med denne blokken: en
 resonneringsmodell uten den får et informativt funn «ingen referanse», ingen
 probe og ingen poengsum.
+Det valgfrie feltet `validates` (standard `true`) sier om det native API-et
+avviser en innsatsverdi utenfor `efforts` med 4xx; sett det til `false` bare når
+leverandøren dokumenterer (eller er sett) å godta enhver verdi, og
+`reasoning_support` rapporterer da en godtatt ugyldig verdi som informativ. En
+profil som utelater det, beholder profil-hashen sin.
+`reasoning_support` gir sitt HIGH-funn bare på leverandørens native protokoll,
+som ekte utleder fra profilen i stedet for å lagre den: en modell med
+verktøyformatet `anthropic_tool_use` snakker Anthropic Messages; en leverandør
+med `openai_function` og `openai_compatible: true` snakker Chat Completions, og
+OpenAI også Responses API; ethvert annet format (som `gemini_function`) er ingen
+av ektes protokoller.
 
 Hver rapport registrerer profilen den reviderte mot (`knowledge`: leverandør,
 modell, hvordan ID-en passet, kilden, og et fullstendig øyeblikksbilde med

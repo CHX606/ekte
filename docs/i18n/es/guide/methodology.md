@@ -695,32 +695,52 @@ actuales.
 
 **Cómo funciona.** Desde standard, y solo cuando el perfil declara un modelo
 de razonamiento con un bloque `reasoning_control` en la base de conocimiento;
-si no, no se envía nada y no se puntúa. Los niveles de esfuerzo que acepta un
-modelo difieren entre modelos del mismo proveedor, así que es una prueba de
-identidad a nivel de modelo. Primero va un valor de control no válido: un 4xx
-muestra que el parámetro de esfuerzo llega a un endpoint que lo valida.
-Después se envía una vez cada nivel conocido (de `none` a `max`, más cualquier
-otro nivel del perfil) en la ruta de esfuerzo del protocolo, sin adaptar
-parámetros y con espacio para 1024 tokens de salida. Un nivel que la base de
-conocimiento incluye debe aceptarse, uno que no incluye debe rechazarse. Un
-nivel que debería rechazarse y se acepta se envía una segunda vez, y solo es
-HIGH cuando ambas llamadas se aceptan y el valor de control se rechazó. En
-modo comparación, los niveles que no se aceptan ni se rechazan como se espera
-van también a la referencia, que distingue un relay que descarta un nivel de
-un límite del modelo.
+si no, no se envía ni se puntúa nada. Los niveles de esfuerzo que acepta un
+modelo difieren entre modelos del mismo proveedor, así que esto es evidencia de
+identidad a nivel de modelo. Un valor de control no válido y cada nivel conocido
+(`none` a `max`, más cualquier otro nivel del perfil) se envían una vez por la
+ruta de esfuerzo del protocolo, sin adaptar parámetros y con margen para 1024
+tokens de salida. El control solo cuenta como validado cuando se rechaza con un
+4xx mientras al menos un nivel que la base de conocimiento lista se aceptó con
+el mismo cuerpo: entonces el rechazo se refiere al valor de esfuerzo, no a la
+solicitud. Un 408, 425 o 429 es una respuesta temporal, no un rechazo, y cuenta
+como sin respuesta para el control y para cada nivel. Tras un control validado,
+un nivel que la base de conocimiento lista debe aceptarse y uno que no lista
+debe rechazarse. Sin control validado, la aceptación no prueba nada, así que no
+se cuenta ningún nivel aceptado y la puntuación viene solo del control. Cuando
+la base de conocimiento dice que el proveedor no valida el valor
+(`validates: false`), o la línea base también lo acepta, un control aceptado es
+informativo. Un nivel que debía rechazarse y se acepta se envía una segunda vez
+y solo es HIGH cuando ambas llamadas se aceptan, el control se validó y la
+prueba corrió en el protocolo nativo del proveedor (Anthropic Messages para los
+modelos Claude, Chat Completions para proveedores cuya propia API lo habla, y
+además la Responses API para OpenAI; véase la guía de la base de conocimiento),
+o cuando la línea base en el mismo protocolo rechaza el nivel. En otro
+protocolo, una capa de traducción puede validar contra su propio vocabulario y
+convertir un nivel real pero no admitido en uno que el modelo acepta, así que el
+resultado se limita a medio. En modo comparación, los niveles rechazados o
+aceptados fuera del protocolo nativo también van a la línea base, lo que
+distingue un relay que descarta un nivel de un límite del modelo; un control
+aceptado también va a la línea base.
 
 | Comprobación | Resultado | Estado | Efecto |
 |---|---|---|---|
-| `reasoning_support.control` | El valor de esfuerzo no válido se rechazó con un 4xx: el parámetro llega a un endpoint que lo valida; no se cuenta. | Info | No computa |
+| `reasoning_support.control` | El valor de esfuerzo no válido se rechazó con un 4xx mientras se aceptaba un nivel que la base de conocimiento lista: el parámetro llega a un endpoint que lo valida; no se cuenta. | Info | No computa |
 |  | El valor de esfuerzo no válido se aceptó: el relay elimina el parámetro o no lo valida. | Advertencia · Baja | 60 pts |
+|  | El valor de esfuerzo no válido se aceptó, ya que según la base de conocimiento el proveedor no lo valida; no se cuenta. | Info | No computa |
+|  | El valor de esfuerzo no válido se aceptó, y la línea base también lo acepta; no se cuenta. | Info | No computa |
+|  | El valor de esfuerzo no válido se rechazó con un 4xx, pero no se aceptó ningún nivel que la base de conocimiento lista, así que el rechazo puede deberse a la solicitud y no al valor; no se cuenta. | No concluyente · Baja | No computa |
 |  | Error del servidor o sin respuesta; no se cuenta. | No concluyente · Baja | No computa |
-| `reasoning_support.level` (Niveles de esfuerzo de razonamiento) | Se aceptó un nivel que la base de conocimiento incluye. | Correcto | 100 pts |
+| `reasoning_support.level` (Niveles de esfuerzo de razonamiento) | Se aceptó un nivel que la base de conocimiento lista, mientras se rechazaba el valor no válido. | Correcto | 100 pts |
+|  | Se aceptó un nivel que la base de conocimiento lista, pero no consta que el valor no válido se rechazara, así que la aceptación no prueba nada; no se cuenta. | Info | No computa |
 |  | Se rechazó con un 4xx un nivel que la base de conocimiento no incluye. | Correcto | 100 pts |
+|  | Se rechazó un nivel que la base de conocimiento no lista, pero también todos los que lista, así que el rechazo puede deberse a la solicitud; no se cuenta. | No concluyente · Baja | No computa |
 |  | Se rechazó con un 4xx un nivel que la base de conocimiento incluye, sin referencia con la que comparar. | Advertencia · Media | 30 pts |
 |  | Se rechazó con un 4xx un nivel que la base de conocimiento incluye, mientras que la referencia lo acepta. | Fallo · Media | 15 pts |
 |  | La referencia también rechazó un nivel que la base de conocimiento incluye: un límite del modelo; no se cuenta. | Info | No computa |
-|  | Se aceptó en dos llamadas un nivel que el modelo declarado rechaza, mientras que el valor no válido se rechazó: se sirve otro modelo. | Fallo · Alta | 0 pts |
-|  | Se aceptó un nivel que la base de conocimiento no incluye, pero también el valor no válido, así que no prueba nada; no se cuenta. | No concluyente · Baja | No computa |
+|  | Un nivel que el modelo declarado rechaza se aceptó en dos llamadas, mientras se rechazaba el valor no válido, en el protocolo nativo del proveedor o con la línea base rechazándolo: se sirve otro modelo. | Fallo · Alta | 0 pts |
+|  | Un nivel que el modelo declarado rechaza se aceptó en dos llamadas, mientras se rechazaba el valor no válido, pero no en el protocolo nativo del proveedor: una capa de traducción puede convertir el nivel en uno que el modelo acepta. | Advertencia · Media | 30 pts |
+|  | Se aceptó un nivel que la base de conocimiento no lista, pero no consta que el valor no válido se rechazara, así que esto no prueba nada; no se cuenta. | No concluyente · Baja | No computa |
 |  | Se aceptó una vez un nivel que el modelo declarado rechaza, pero no en la repetición; no se cuenta. | No concluyente · Baja | No computa |
 |  | Error del servidor o sin respuesta; no se cuenta. | No concluyente · Baja | No computa |
 | `reasoning_support.applicable` | El perfil no declara un modelo de razonamiento, así que no se envió ningún nivel de esfuerzo. | Info | No computa |
@@ -729,7 +749,9 @@ un límite del modelo.
 **Advertencias.** El veredicto depende de la lista de niveles de la base de
 conocimiento; si un proveedor añade un nivel a un modelo, parecerá aceptado sin
 soporte hasta que se actualice el perfil. Un relay que elimina el parámetro
-vuelve inverificable, y no sospechoso, cada nivel que debería rechazarse.
+vuelve inverificable, y no sospechoso, cada nivel, y solo puntúa el control. Un
+proveedor cuya API nativa no es ninguno de los protocolos de ekte (p. ej.
+Gemini) nunca obtiene HIGH sin línea base.
 
 ### `reasoning_channel` — Canal de razonamiento
 

@@ -63,6 +63,18 @@ Die Reasoning-Prüfungen (`reasoning_support`, `reasoning_channel`,
 `reasoning_effort`) laufen nur für ein Profil mit diesem Block: Ein
 Reasoning-Modell ohne ihn erhält einen informativen Befund „keine Referenz“,
 keine Probe und keine Bewertung.
+Das optionale `validates` (Standard `true`) gibt an, ob die native API
+einen Aufwandswert außerhalb von `efforts` mit 4xx ablehnt; setzen Sie es nur
+auf `false`, wenn der Anbieter dokumentiert (oder beobachtet wurde), dass er
+jeden Wert akzeptiert; `reasoning_support` meldet einen akzeptierten
+ungültigen Wert dann nur informativ. Ein Profil ohne das Feld behält seinen
+Profil-Hash.
+`reasoning_support` meldet seinen HIGH-Befund nur auf dem nativen Protokoll des
+Anbieters, das ekte aus dem Profil ableitet statt es zu speichern: Ein Modell
+mit dem Tool-Format `anthropic_tool_use` spricht Anthropic Messages; ein
+Anbieter mit `openai_function` und `openai_compatible: true` spricht Chat
+Completions, OpenAI zusätzlich die Responses API; jedes andere Tool-Format (etwa
+`gemini_function`) ist keines der Protokolle von ekte.
 
 Jeder Bericht hält fest, gegen welches Profil er geprüft hat (`knowledge`:
 Anbieter, Modell, wie die ID zugeordnet wurde, ihre Quelle und ein vollständiger

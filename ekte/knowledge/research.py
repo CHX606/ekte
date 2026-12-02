@@ -94,6 +94,8 @@ _RC_HELP: dict[str, str] = {
     + ", ".join(f"{k} {v}" for k, v in DEFAULT_EFFORT_PARAMS.items()) + ")",
     "extra": "optional body fields the native API needs with every effort request, "
     "e.g. {thinking: {type: enabled}}; never the effort path itself",
+    "validates": "optional, default true; false only when the native API is documented (or seen) to "
+    "accept an effort value outside efforts instead of rejecting it with a 4xx",
     "verified": "YYYY-MM the entry was checked against its source URL",
     "source": "official documentation URL the block was checked against",
 }

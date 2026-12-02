@@ -33,11 +33,28 @@ def levels_to_probe(control: ReasoningControl) -> list[str]:
     return [*KNOWN_EFFORTS, *extra]
 
 
-def classify_control(o: CompletionOutcome) -> str:
-    """Outcome of the invalid control value: ``validated`` (4xx),
-    ``not_validated`` (accepted) or ``no_response`` (5xx / network)."""
-    if is_rejection(o):
-        return "validated"
+# Statuses that say "not now", not "not this value": rate limits, timeouts and
+# early-data refusals are retried by any client and prove nothing about the
+# effort value, so they count as no response (#363).
+TRANSIENT_STATUSES: frozenset[int] = frozenset({408, 425, 429})
+
+
+def is_refusal(o: CompletionOutcome) -> bool:
+    """A 4xx that refuses the request itself, not a transient one."""
+    return is_rejection(o) and o.status_code not in TRANSIENT_STATUSES
+
+
+def classify_control(o: CompletionOutcome, *, supported_ok: bool) -> str:
+    """Outcome of the invalid control value.
+
+    ``validated``: refused with a 4xx while at least one supported level sent
+    with the same body came back 2xx, so the refusal is about the effort value,
+    not the request. ``request_refused``: refused, but so was every supported level.
+    ``not_validated``: accepted. ``no_response``: 5xx, network or a transient
+    4xx (:data:`TRANSIENT_STATUSES`).
+    """
+    if is_refusal(o):
+        return "validated" if supported_ok else "request_refused"
     return "not_validated" if o.ok else "no_response"
 
 
@@ -54,28 +71,39 @@ def classify_level(
     control: str,
     repeat: CompletionOutcome | None = None,
     baseline: CompletionOutcome | None = None,
+    native: bool = False,
 ) -> str:
     """Outcome key of one effort level.
 
     ``supported``: the knowledge base lists the level. ``control``: the
-    :func:`classify_control` key. ``repeat``: the second call of a HIGH
-    candidate (:func:`is_candidate`); without a 2xx repeat the candidate is
-    ``unstable``, never ``accepted_unsupported``. ``baseline``: the same probe
-    against a trusted endpoint, when one was configured.
+    :func:`classify_control` key; without ``validated`` an accepted level
+    proves nothing either way (``accepted_unverified`` / ``unverifiable``).
+    ``repeat``: the second call of a HIGH candidate (:func:`is_candidate`);
+    without a 2xx repeat the candidate is ``unstable``, never
+    ``accepted_unsupported``. ``baseline``: the same probe against a trusted
+    endpoint on the same protocol, when one was configured. ``native``: the
+    probe ran on a protocol the vendor's own API speaks; elsewhere a
+    translation layer may validate against its own vocabulary and clamp a
+    real level, so the accepted level is only ``accepted_unsupported_translated``
+    (MEDIUM) unless the baseline refuses it (#364).
     """
     if o.ok:
+        if control != "validated":
+            return "accepted_unverified" if supported else "unverifiable"
         if supported:
             return "accepted"
-        if control != "validated":
-            return "unverifiable"
-        return "accepted_unsupported" if repeat is not None and repeat.ok else "unstable"
-    if not is_rejection(o):
+        if repeat is None or not repeat.ok:
+            return "unstable"
+        if native or (baseline is not None and is_refusal(baseline)):
+            return "accepted_unsupported"
+        return "accepted_unsupported_translated"
+    if not is_refusal(o):
         return "no_response"
     if not supported:
-        return "refused"
+        return "refused_unverified" if control == "request_refused" else "refused"
     if baseline is not None and baseline.ok:
         return "dropped_by_relay"
-    if baseline is not None and is_rejection(baseline):
+    if baseline is not None and is_refusal(baseline):
         return "model_limit"
     return "rejected"
 

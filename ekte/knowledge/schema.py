@@ -154,6 +154,11 @@ class ReasoningControl(BaseModel):
     params: dict[EffortProtocol, str] = Field(default_factory=dict)
     # Body fields sent with every effort probe, e.g. {"thinking": {"type": "enabled"}}.
     extra: dict[str, Any] = Field(default_factory=dict)
+    # Whether the native API rejects an effort value outside ``efforts`` with a
+    # 4xx. False when the vendor documents (or was seen) accepting any value:
+    # then ``reasoning_support`` does not count an accepted invalid value.
+    # Left out of the profile snapshot while True (the hash stays the same).
+    validates: bool = True
     source: str = ""
     verified: str | None = None  # YYYY-MM the entry was checked against ``source``
 
@@ -308,6 +313,26 @@ class ResolvedProfile(BaseModel):
     provider: ProviderProfile
     model: ModelProfile
     match_confidence: str = "exact"  # exact | alias | fuzzy | family | none
+
+    def native_protocols(self) -> frozenset[str]:
+        """The wire protocols (``detect_api`` names) the vendor's own API speaks.
+
+        The knowledge base has no explicit field for it, so it is derived from
+        the tool format and ``openai_compatible``: an ``anthropic_tool_use``
+        model speaks Anthropic Messages only (its OpenAI-compatible endpoint is
+        a translation layer); an ``openai_function`` provider with
+        ``openai_compatible`` speaks Chat Completions, and OpenAI itself also
+        the Responses API; any other format (e.g. Gemini's own API) is none of
+        ekte's protocols, so the set is empty.
+        """
+        fmt = self.model.tool_format or self.provider.default_tool_format
+        if fmt == "anthropic_tool_use":
+            return frozenset({"anthropic"})
+        if fmt == "openai_function" and self.provider.openai_compatible:
+            if self.provider.provider == "openai":
+                return frozenset({"openai", "responses"})
+            return frozenset({"openai"})
+        return frozenset()
 
     def all_fingerprints(self) -> list[FingerprintProbe]:
         return [*self.provider.fingerprints, *self.model.fingerprints]

@@ -189,7 +189,7 @@ models:
   - meta
   - deepseek
   fingerprints: []
-  notes: 'Launched around May 2026 (secondary sources). API id grok-4.3 (confirmed by several pricing pages; gateways prefix it). 1,000,000-token context per the docs.x.ai model page as summarised. Max output not published (-1). reasoning_effort none (turns reasoning off) | low (default) | medium per the reasoning guide (2026-12). Price $1.25 input / $2.50 output per MTok per xAI retirement page. Retirement redirect target: legacy ids grok-3, grok-3-mini family, grok-4-0709 and grok-4-fast/grok-4.1-fast ids all route here since 2026-05-15 (third-party and docs.x.ai retirement page, not fully confirmed). A relay answering legacy ids as the old model is suspect. No reasoning_control block: the reasoning guide (2026-12) lists none|low|medium and says high is available from grok-4.5 on, but not whether high or xhigh are rejected or mapped on grok-4.3 (grok-4.5 silently maps xhigh), so the accepted set is not settled.'
+  notes: 'Launched around May 2026 (secondary sources). API id grok-4.3 (confirmed by several pricing pages; gateways prefix it). 1,000,000-token context per the docs.x.ai model page as summarised. Max output not published (-1). reasoning_effort none (turns reasoning off) | low (default) | medium per the reasoning guide (2026-12). Price $1.25 input / $2.50 output per MTok per xAI retirement page. Retirement redirect target: legacy ids grok-3, grok-3-mini family, grok-4-0709 and grok-4-fast/grok-4.1-fast ids all route here since 2026-05-15 (third-party and docs.x.ai retirement page, not fully confirmed). A relay answering legacy ids as the old model is suspect. No reasoning_control block: xAI''s sources conflict (2026-12): the grok-4.3 model page (docs.grok.com/developers/models/grok-4.3) lists supported efforts none, low, medium, high and xhigh with default low, while the reasoning guide''s summary table lists only none|low (default)|medium, so the accepted set is not settled.'
 - id: grok-code-fast-1
   aliases:
   - x-ai/grok-code-fast-1
@@ -353,6 +353,7 @@ relay_red_flags:
 - Legacy ids (grok-3, grok-4-0709, grok-4-1-fast-reasoning, grok-4-1-fast-non-reasoning, grok-4-fast-*) answered as the old model rather than redirected to grok-4.3; those ids were retired on 2026-05-15 (third-party report of the retirement).
 - Context-length errors far below the claimed window (grok-4.3 1M, grok-4.5/4.6/4.7 500K), or a grok-code-fast-1 or grok-4.1-fast answer that cannot take a 2M/256K prompt that the model should accept.
 sources:
+- https://docs.grok.com/developers/models/grok-4.3
 - https://docs.x.ai/developers/models
 - https://docs.x.ai/developers/grok-4-7
 - https://docs.x.ai/developers/models/grok-4.7

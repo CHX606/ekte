@@ -883,7 +883,7 @@ models:
   modalities:
   - text
   - image
-  reasoning: false
+  reasoning: true
   tool_format: gemini_function
   supports_tools: true
   supports_json_mode: false
@@ -905,7 +905,7 @@ models:
   - deepseek
   - mistral
   - cohere
-  notes: Gemma 4 dense 31B instruction-tuned open-weight model, released 2026-04-02. Context 256K (262,144) and text+image input per the Google Gemma 4 model card (ai.google.dev/gemma/docs/core/model_card_4). Licence Apache 2.0 per the model cards. Max output not stated on the card, so -1. Knowledge cutoff not stated, so null. Served on OpenRouter as google/gemma-4-31b-it (catalog). Tool and JSON-schema support from the OpenRouter listing, not checked against the official card. reasoning set to false - no toggle verified.
+  notes: 'Gemma 4 dense 31B instruction-tuned open-weight model, released 2026-04-02. Context 256K (262,144) and text+image input per the Google Gemma 4 model card (ai.google.dev/gemma/docs/core/model_card_4). Licence Apache 2.0 per the model cards. Max output not stated on the card, so -1. Served on OpenRouter as google/gemma-4-31b-it (catalog). Tool and JSON-schema support from the OpenRouter listing, not checked against the official card. Reasoning per the Hugging Face card (google/gemma-4-31B-it, read 2026-12-02): configurable thinking, off unless the <|think|> token opens the system prompt (enable_thinking=True in the chat template). Knowledge cutoff January 2025 per the same card (pre-training data cutoff). No reasoning_control block: thinking is an on/off switch in the chat template, with no documented effort levels.'
 - id: gemma-4-26b-a4b-it
   aliases:
   - google/gemma-4-26B-A4B-it
@@ -918,7 +918,7 @@ models:
   modalities:
   - text
   - image
-  reasoning: false
+  reasoning: true
   tool_format: gemini_function
   supports_tools: true
   supports_json_mode: false
@@ -940,7 +940,7 @@ models:
   - deepseek
   - mistral
   - cohere
-  notes: Gemma 4 mixture-of-experts model, about 4B active of 26B total parameters, released 2026-04-02. Context 256K and text+image input per the Google Gemma 4 model card. Licence Apache 2.0 per the model cards. Max output and knowledge cutoff not stated, so -1 and null. Served on OpenRouter as google/gemma-4-26b-a4b-it (catalog). Tool and JSON-schema support from the OpenRouter/Vercel listing, not checked against the official card.
+  notes: 'Gemma 4 mixture-of-experts model, about 4B active of 26B total parameters, released 2026-04-02. Context 256K and text+image input per the Google Gemma 4 model card. Licence Apache 2.0 per the model cards. Max output not stated, so -1. Served on OpenRouter as google/gemma-4-26b-a4b-it (catalog). Tool and JSON-schema support from the OpenRouter/Vercel listing, not checked against the official card. Reasoning per the Hugging Face card (google/gemma-4-26B-A4B-it, read 2026-12-02): configurable thinking, off unless the <|think|> token opens the system prompt (enable_thinking=True in the chat template). Knowledge cutoff January 2025 per the same card (pre-training data cutoff). No reasoning_control block: thinking is an on/off switch in the chat template, with no documented effort levels.'
 - id: gemma-4-e4b-it
   aliases:
   - google/gemma-4-E4B-it
@@ -954,7 +954,7 @@ models:
   - text
   - image
   - audio
-  reasoning: false
+  reasoning: true
   tool_format: gemini_function
   supports_tools: true
   supports_json_mode: false
@@ -976,7 +976,7 @@ models:
   - deepseek
   - mistral
   - cohere
-  notes: Gemma 4 edge model, about 4.5B effective parameters (8B with embeddings), released 2026-04-02. Context 128K and audio input per the Google Gemma 4 model card. Licence Apache 2.0 per the model cards. Hosted on DeepInfra as google/gemma-4-E4B-it (host catalog). The official HF repo google/gemma-4-E4B is confirmed; the -it id is taken from the host listing (unverified on HF). Max output and knowledge cutoff not stated, so -1 and null. Tool and JSON-schema support copied from the Gemma 4 family, not verified for this size.
+  notes: 'Gemma 4 edge model, about 4.5B effective parameters (8B with embeddings), released 2026-04-02. Context 128K and audio input per the Google Gemma 4 model card. Licence Apache 2.0 per the model cards. Hosted on DeepInfra as google/gemma-4-E4B-it (host catalog). The official HF repos google/gemma-4-E4B and google/gemma-4-E4B-it are confirmed. Max output not stated, so -1. Tool and JSON-schema support copied from the Gemma 4 family, not verified for this size. Reasoning per the Hugging Face card (google/gemma-4-E4B-it, read 2026-12-02): configurable thinking, off unless the <|think|> token opens the system prompt (enable_thinking=True in the chat template). Knowledge cutoff January 2025 per the same card (pre-training data cutoff). No reasoning_control block: thinking is an on/off switch in the chat template, with no documented effort levels.'
 - id: gemma-3-27b-it
   aliases:
   - google/gemma-3-27b-it

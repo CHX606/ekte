@@ -152,6 +152,20 @@ ekte has three eras:
 
 ### Changed
 
+- **Knowledge base follow-ups from the reasoning audit** ([#339](https://github.com/mn567250/ekte/issues/339),
+  [#104](https://github.com/mn567250/ekte/issues/104)). Liquid AI gets its
+  first-party base URL `https://api.liquid.ai/openai/v1` (OpenAI-compatible,
+  per Liquid's API reference) and the API id `lfm2.5-24b-a2b` as an alias.
+  IBM watsonx.ai keeps one regional hint and `openai_compatible: false`: its
+  native chat API needs a project or space id and an IAM token, and the
+  OpenAI-shaped Model Gateway only forwards to tenant-configured providers.
+  From the vendors' own model cards, Gemma 4 (31B, 26B-A4B, E4B) and Arcee
+  Trinity Mini are now `reasoning: true`; every other open-weight flag was
+  confirmed. grok-4.3's reason for having no `reasoning_control` block now
+  names the conflict between xAI's model page and reasoning guide. Mistral and
+  xAI still publish no max output, and Mistral no cutoff, so those stay
+  unknown. These profiles get a new `profile_hash`.
+
 - **No more "Running" tabs on the Audit and Monitors pages** ([#327](https://github.com/mn567250/ekte/issues/327)).
   Both lists moved to the Jobs page, so the Audit page is one card (form,
   scan and report) and the Monitors page one list of monitors; a

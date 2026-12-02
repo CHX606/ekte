@@ -1,8 +1,18 @@
 # ekte knowledge base — IBM — Granite
 # Auto-generated from web-verified research (2026-11-05). Edit freely.
 provider: ibm
-last_verified: '2026-11-05'
+last_verified: '2026-12-02'
 display_name: IBM — Granite
+# watsonx.ai base URL (IBM Cloud API docs, Endpoint URLs, read 2026-12-02):
+# regional hosts us-south (Dallas), eu-de (Frankfurt), eu-gb (London),
+# jp-tok (Tokyo), au-syd (Sydney), ca-tor (Toronto) .ml.cloud.ibm.com and
+# Mumbai https://ap-south-1.aws.wxai.ibm.com. The native chat API is
+# POST /ml/v1/text/chat with a version query parameter, a project_id or
+# space_id in the body and a short-lived IAM bearer token, so it is not
+# OpenAI-compatible. The Model Gateway's POST /ml/gateway/v1/chat/completions
+# is OpenAI-shaped but forwards only to providers a tenant has configured
+# first (POST /ml/gateway/v1/tenant, /ml/gateway/v1/providers/watsonxai), so
+# it is no ready-made base URL either: one documented regional hint is kept.
 openai_compatible: false
 base_url_hints:
 - https://us-south.ml.cloud.ibm.com
@@ -207,4 +217,5 @@ sources:
 - https://www.ibm.com/products/watsonx-ai/pricing
 - https://replicate.com/ibm-granite/granite-embedding-small-english-r2
 - https://arxiv.org/pdf/2508.21085
-- https://docs.quarkiverse.io/quarkus-langchain4j/dev/watsonx-chat-model.html
+- https://cloud.ibm.com/apidocs/watsonx-ai
+- https://cloud.ibm.com/apidocs/watsonx-ai-cp

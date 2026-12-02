@@ -122,7 +122,7 @@ models:
   - deepseek
   - mistral
   fingerprints: []
-  notes: 'Granite 4.2 8B, released 2026-08-25 (HF card). Dense decoder-only reasoning model with built-in chain-of-thought in think tags; modes are thinking (default), non-thinking and low-effort, chosen per query. Apache-2.0 (HF card; community derivatives may carry other licences). Native context 128K per the card, stored as 131072; the card also advertises a 512K long-context extension (not used). Max output not published (-1).'
+  notes: 'Granite 4.2 8B, released 2026-08-25 (HF card). Dense decoder-only reasoning model with built-in chain-of-thought in think tags; modes are thinking (default), non-thinking and low-effort, chosen per query. Apache-2.0 (HF card; community derivatives may carry other licences). Native context 128K per the card, stored as 131072; the card also advertises a 512K long-context extension (not used). Max output not published (-1). No reasoning_control block: the records name thinking, non-thinking and low-effort modes but not how a request selects them.'
 - id: ibm-granite/granite-embedding-small-english-r2
   aliases:
   - granite-embedding-small-english-r2

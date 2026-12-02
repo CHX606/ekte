@@ -89,16 +89,39 @@ def test_levels_to_probe_is_the_vocabulary_plus_the_profiles_own_names():
 
 
 def test_control_classification():
-    assert classify_control(_out(400)) == "validated"
-    assert classify_control(_out(200)) == "not_validated"
-    assert classify_control(_out(503)) == "no_response"
-    assert classify_control(_out(None)) == "no_response"
+    assert classify_control(_out(400), supported_ok=True) == "validated"
+    assert classify_control(_out(200), supported_ok=True) == "not_validated"
+    assert classify_control(_out(503), supported_ok=True) == "no_response"
+    assert classify_control(_out(None), supported_ok=True) == "no_response"
+
+
+@pytest.mark.parametrize("status", [408, 425, 429])
+def test_a_transient_status_on_the_control_is_no_response(status):
+    # #363: a rate limit or timeout is "not now", not "not this value"
+    assert classify_control(_out(status), supported_ok=True) == "no_response"
+
+
+def test_a_control_refused_while_every_supported_level_is_refused_is_not_validated():
+    # #363: the rejection may concern the request, not the effort value
+    assert classify_control(_out(400), supported_ok=False) == "request_refused"
+    assert classify_control(_out(200), supported_ok=False) == "not_validated"
 
 
 @pytest.mark.parametrize(
     ("supported", "status", "control", "repeat", "baseline", "key"),
     [
         (True, 200, "validated", None, None, "accepted"),
+        # #368: without a validated control an accepted level proves nothing
+        (True, 200, "not_validated", None, None, "accepted_unverified"),
+        (True, 200, "not_validated_vendor", None, None, "accepted_unverified"),
+        (True, 200, "no_response", None, None, "accepted_unverified"),
+        (False, 400, "request_refused", None, None, "refused_unverified"),
+        (True, 400, "request_refused", None, None, "rejected"),
+        # #363: transient statuses are never a refusal or a rejection
+        (True, 429, "validated", None, None, "no_response"),
+        (False, 429, "validated", None, None, "no_response"),
+        (False, 408, "validated", None, None, "no_response"),
+        (True, 400, "validated", None, 429, "rejected"),
         (False, 400, "validated", None, None, "refused"),
         (True, 400, "validated", None, None, "rejected"),
         (True, 400, "validated", None, 200, "dropped_by_relay"),
@@ -119,9 +142,28 @@ def test_level_classification(supported, status, control, repeat, baseline, key)
         supported, _out(status), control=control,
         repeat=None if repeat is None else _out(repeat),
         baseline=None if baseline is None else _out(baseline),
+        native=True,
     )
     assert got == key
     assert key in SCALE.keys(LEVEL)
+
+
+@pytest.mark.parametrize(
+    ("native", "baseline", "key"),
+    [
+        (True, None, "accepted_unsupported"),
+        (False, None, "accepted_unsupported_translated"),
+        (False, 400, "accepted_unsupported"),  # a same-protocol baseline refuses it
+        (False, 200, "accepted_unsupported_translated"),
+        (False, 429, "accepted_unsupported_translated"),  # transient: no refusal
+        (False, 503, "accepted_unsupported_translated"),
+    ],
+)
+def test_high_only_on_the_native_protocol_or_with_a_refusing_baseline(native, baseline, key):
+    # #364
+    got = classify_level(False, _out(200), control="validated", repeat=_out(200),
+                         baseline=None if baseline is None else _out(baseline), native=native)
+    assert got == key
 
 
 def test_only_an_accepted_unsupported_level_behind_a_validating_endpoint_is_a_candidate():
@@ -137,6 +179,11 @@ def test_the_scale_matches_the_issue():
     assert rows[(CONTROL, "not_validated")] == (60.0, Status.WARN, Severity.LOW)
     assert rows[(LEVEL, "dropped_by_relay")] == (15.0, Status.FAIL, Severity.MEDIUM)
     assert rows[(LEVEL, "rejected")] == (30.0, Status.WARN, Severity.MEDIUM)
+    assert rows[(LEVEL, "accepted_unsupported_translated")] == (30.0, Status.WARN,
+                                                                Severity.MEDIUM)
+    for key in ("not_validated_vendor", "not_validated_baseline"):
+        assert rows[(CONTROL, key)] == (None, Status.INFO, Severity.INFO)
+    assert rows[(LEVEL, "accepted_unverified")] == (None, Status.INFO, Severity.INFO)
     # HIGH only on the one outcome that needs all three preconditions
     assert [k for k, v in rows.items() if v[2] == Severity.HIGH] == [(LEVEL, "accepted_unsupported")]
 
@@ -167,10 +214,13 @@ async def test_a_stripping_relay_proves_nothing_about_unsupported_levels(
     reasoning_server.strip_effort = True
     result = await _run(reasoning_audit_context)
     assert _control(result) == "not_validated"
-    assert _levels(result) == {lv: "accepted" if lv in SUPPORTED else "unverifiable" for lv in ALL}
+    assert _levels(result) == {
+        lv: "accepted_unverified" if lv in SUPPORTED else "unverifiable" for lv in ALL
+    }
     assert _high(result) == []
     assert result.status == Status.WARN
-    assert result.score == 90.0  # (60 + 3 × 100) / 4
+    # #368: no level row is counted; the score is the control row's alone
+    assert result.score == 60.0
     assert len(reasoning_server.requests) == 8  # no repeat without validation
 
 
@@ -371,3 +421,126 @@ def test_selected_in_standard_and_up_and_custom_model_identity():
     assert "reasoning_support" in _ids("custom", ["model_identity"])
     assert "reasoning_support" not in _ids("custom", ["capability"])
     assert "reasoning_support" not in _ids("smoke")
+
+
+# --------------------------------------------------------------------------- #
+# Review follow-ups: transient statuses (#363), unvalidated levels (#368),
+# HIGH on the native protocol only (#364)
+# --------------------------------------------------------------------------- #
+def _answer_with(server: MockServer, statuses: dict[str, int]) -> None:
+    """Answer the given effort values with the given status, the rest as usual."""
+    serve = server._chat_response
+
+    def handler(body: dict) -> httpx.Response:
+        status = statuses.get(body.get("reasoning_effort"))
+        if status is not None:
+            return httpx.Response(status, json={"error": {"message": f"status {status}"}})
+        return serve(body)
+
+    server._chat_response = handler  # type: ignore[method-assign]
+
+
+async def test_a_rate_limited_control_is_not_validated_and_raises_no_high(
+    reasoning_audit_context, reasoning_server
+):
+    reasoning_server.reasoning_efforts = ["low", "medium", "high", "max"]
+    _answer_with(reasoning_server, {CONTROL_VALUE: 429})
+    result = await _run(reasoning_audit_context)
+    assert _control(result) == "no_response"
+    assert _high(result) == []
+    levels = _levels(result)
+    assert levels["max"] == "unverifiable"
+    assert {levels[lv] for lv in SUPPORTED} == {"accepted_unverified"}
+    assert _sent_efforts(reasoning_server).count("max") == 1  # no candidate, no repeat
+
+
+async def test_rate_limited_levels_are_not_counted(reasoning_audit_context, reasoning_server):
+    _answer_with(reasoning_server, {"high": 429, "none": 429, "minimal": 408})
+    result = await _run(reasoning_audit_context)
+    levels = _levels(result)
+    assert _control(result) == "validated"
+    assert levels["high"] == "no_response"  # not "rejected"
+    assert levels["none"] == levels["minimal"] == "no_response"  # not "refused"
+    assert result.score == 100.0  # the counted rows: low, medium, xhigh, max
+
+
+async def test_a_control_rejected_with_every_supported_level_is_not_validated(
+    reasoning_audit_context, reasoning_server
+):
+    # a relay that refuses the request for another reason (a body field)
+    reasoning_server.reasoning_efforts = []
+    result = await _run(reasoning_audit_context)
+    assert _control(result) == "request_refused"
+    levels = _levels(result)
+    assert {levels[lv] for lv in SUPPORTED} == {"rejected"}
+    assert {levels[lv] for lv in ALL if lv not in SUPPORTED} == {"refused_unverified"}
+    assert _high(result) == []
+
+
+async def test_a_vendor_that_does_not_validate_is_info(reasoning_audit_context, reasoning_server):
+    reasoning_audit_context.profile = reasoning_profile(reasoning_control(validates=False))
+    reasoning_server.strip_effort = True  # every value accepted, as the vendor does
+    result = await _run(reasoning_audit_context)
+    assert _control(result) == "not_validated_vendor"
+    finding = next(f for f in result.findings if f.id == CONTROL)
+    assert finding.status == Status.INFO and finding.score is None
+    assert {_levels(result)[lv] for lv in SUPPORTED} == {"accepted_unverified"}
+    assert result.score is None  # nothing counted
+
+
+@pytest.mark.parametrize(("base_strips", "key"), [(True, "not_validated_baseline"),
+                                                  (False, "not_validated")])
+async def test_a_baseline_that_does_not_validate_either_is_info(
+    reasoning_audit_context, reasoning_server, base_strips, key
+):
+    reasoning_server.strip_effort = True
+    base = MockServer.for_reasoning(reasoning_control())
+    base.strip_effort = base_strips
+    result = await _with_baseline(reasoning_audit_context, base, _run)
+    assert _control(result) == key
+    assert _sent_efforts(base) == [CONTROL_VALUE]  # only the control goes to the baseline
+    finding = next(f for f in result.findings if f.id == CONTROL)
+    assert finding.evidence["baseline_status_code"] == 200 if base_strips else 400
+    assert result.score == (None if base_strips else 60.0)
+
+
+def _claude(**fields) -> object:
+    return reasoning_profile(provider="anthropic", tool_format="anthropic_tool_use", **fields)
+
+
+async def test_a_claude_profile_on_the_openai_protocol_is_never_high(
+    reasoning_audit_context, reasoning_server
+):
+    reasoning_audit_context.profile = _claude()
+    reasoning_server.reasoning_efforts = ["low", "medium", "high", "max"]
+    result = await _run(reasoning_audit_context)
+    assert _levels(result)["max"] == "accepted_unsupported_translated"
+    assert _high(result) == []
+    finding = next(f for f in result.findings if f.subject == "max")
+    assert finding.status == Status.WARN and finding.severity == Severity.MEDIUM
+    assert result.evidence["native_protocol"] is False
+
+
+@pytest.mark.parametrize("reasoning_protocol", ["anthropic"])
+async def test_a_claude_profile_on_its_native_protocol_is_high(
+    reasoning_audit_context, reasoning_server
+):
+    reasoning_audit_context.profile = _claude()
+    reasoning_server.reasoning_efforts = ["low", "medium", "high", "max"]
+    result = await _run(reasoning_audit_context)
+    assert _levels(result)["max"] == "accepted_unsupported"
+    assert _high(result) == ["reasoning_support.level.max"]
+    assert result.evidence["native_protocol"] is True
+
+
+async def test_a_baseline_refusing_the_level_makes_it_high_on_any_protocol(
+    reasoning_audit_context, reasoning_server
+):
+    reasoning_audit_context.profile = _claude()
+    reasoning_server.reasoning_efforts = ["low", "medium", "high", "max"]
+    base = MockServer.for_reasoning(reasoning_control())
+    result = await _with_baseline(reasoning_audit_context, base, _run)
+    assert _levels(result)["max"] == "accepted_unsupported"
+    assert _high(result) == ["reasoning_support.level.max"]
+    assert _sent_efforts(base) == ["max"]
+    assert result.baseline_compared is True

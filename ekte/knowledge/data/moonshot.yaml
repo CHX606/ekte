@@ -1,7 +1,7 @@
 # ekte knowledge base — Moonshot AI (月之暗面 / Kimi)
 # Auto-generated from web-verified research (2026-10-25). Edit freely.
 provider: moonshot
-last_verified: '2026-10-25'
+last_verified: '2026-12-02'
 display_name: Moonshot AI (月之暗面 / Kimi)
 openai_compatible: true
 base_url_hints:
@@ -57,8 +57,14 @@ models:
     - max
     default: max
     visible: raw
-    source: https://platform.kimi.ai/docs/models
-    verified: 2026-11
+    source: https://platform.kimi.ai/docs/guide/use-reasoning-effort
+    verified: 2026-12
+  unsupported_params:
+  - temperature
+  - top_p
+  - presence_penalty
+  - frequency_penalty
+  - n
   notes: 'Flagship as of 2026-11: open weights published 2026-11-02 as moonshotai/Kimi-K3.1-Pro (Hugging Face card: 2.8T-parameter MoE, 104B activated, 1048576-token context, text and image input; Kimi K3.1 Pro License, tagged "other"). Post-trained from Kimi K3; full-attention Gated MLA layers replaced by Gated DeepSeek Sparse Attention. API id kimi-k3.1-pro on https://api.moonshot.ai/v1 (OpenAI-compatible; Anthropic-compatible at /anthropic). max_completion_tokens defaults to 131072 and can be set up to 1048576 (max_tokens is deprecated); input plus output may not exceed the context. Multi-turn and tool use need the full assistant message passed back, including reasoning_content. Sources: Hugging Face card and the Kimi API quickstart, checked 2026-11-05.'
 - id: kimi-k3
   aliases:
@@ -98,7 +104,22 @@ models:
   - deepseek
   - llama
   - meta
-  notes: 'Flagship as of 2026-10: API opened 2026-07-16, open weights published 2026-07-27 (reported ~2.8T-parameter MoE). Model id kimi-k3 on https://api.moonshot.ai/v1 (OpenAI-compatible; Anthropic-compatible endpoint too). 1,048,576-token context, which is also the max output setting. Reasoning via top-level reasoning_effort low|high|max (default max); reports differ on whether thinking can be fully disabled. Multi-turn/tool use requires passing back reasoning_content. Text, image and video input. Official pricing ~$3/$15 per MTok ($0.30 cache hit). No reasoning_control block: the records give reasoning_effort low|high|max but say reports differ on whether thinking can be fully disabled, so whether other values are rejected is open.'
+  reasoning_control:
+    efforts:
+    - low
+    - high
+    - max
+    default: max
+    visible: raw
+    source: https://platform.kimi.ai/docs/guide/use-reasoning-effort
+    verified: 2026-12
+  unsupported_params:
+  - temperature
+  - top_p
+  - presence_penalty
+  - frequency_penalty
+  - n
+  notes: 'Flagship as of 2026-10: API opened 2026-07-16, open weights published 2026-07-27 (reported ~2.8T-parameter MoE). Model id kimi-k3 on https://api.moonshot.ai/v1 (OpenAI-compatible; Anthropic-compatible endpoint too). 1,048,576-token context, which is also the max output setting. Always thinks (the thinking parameter is not supported, per the K3 quickstart, 2026-12). Multi-turn/tool use requires passing back reasoning_content. Text, image and video input. Official pricing ~$3/$15 per MTok ($0.30 cache hit).'
 - id: kimi-k2.7-code
   aliases:
   - Kimi-K2.7-Code
@@ -611,3 +632,7 @@ sources:
 - https://github.com/MoonshotAI/Kimi-K3
 - https://platform.kimi.ai/docs/pricing/chat-k3
 - https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json
+- https://platform.kimi.ai/docs/guide/use-reasoning-effort
+- https://platform.kimi.ai/docs/guide/kimi-k3-quickstart
+- https://platform.kimi.ai/docs/guide/kimi-k3-1-pro-quickstart
+- https://platform.kimi.ai/docs/guide/use-thinking-models

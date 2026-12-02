@@ -168,7 +168,7 @@ models:
   - llama
   - meta
   - mistral
-  notes: 'Flagship as of 2026-10: announced 2026-08-03, Alibaba''s largest model (2.4T parameters); open weights followed 2026-08-12 as Qwen3.8-2.4T-A95B (without some cloud features such as image input). Snapshot qwen3.8-max-0902 (alias qwen3.8-max-2026-09-02) is a post-training upgrade. 1M context (~991,808 input), 131,072 max output. Hybrid thinking: enable_thinking switches reasoning per request. Structured output supported. ~$2.00/$6.00 per MTok.'
+  notes: 'Flagship as of 2026-10: announced 2026-08-03, Alibaba''s largest model (2.4T parameters); open weights followed 2026-08-12 as Qwen3.8-2.4T-A95B (without some cloud features such as image input). Snapshot qwen3.8-max-0902 (alias qwen3.8-max-2026-09-02) is a post-training upgrade. 1M context (~991,808 input), 131,072 max output. Hybrid thinking: enable_thinking switches reasoning per request. Structured output supported. ~$2.00/$6.00 per MTok. No reasoning_control block: the records show only the enable_thinking switch (with thinking_budget), no named effort levels.'
 - id: qwen3.8-flash
   aliases: []
   family: qwen3.8
@@ -205,7 +205,7 @@ models:
   - llama
   - meta
   - mistral
-  notes: Released ~2026-08-26. Fast/cheap Qwen3.8 tier, 1M context (~991,808 input), 131,072 max output, thinking-capable, structured output. ~$0.15/$0.47 per MTok. qwen3.8-omni-flash is the omni-modal sibling at the same price.
+  notes: 'Released ~2026-08-26. Fast/cheap Qwen3.8 tier, 1M context (~991,808 input), 131,072 max output, thinking-capable, structured output. ~$0.15/$0.47 per MTok. qwen3.8-omni-flash is the omni-modal sibling at the same price. No reasoning_control block: the records show only the enable_thinking switch (with thinking_budget), no named effort levels.'
 - id: qwen3.8-27b
   aliases:
   - Qwen/Qwen3.8-27B
@@ -246,7 +246,7 @@ models:
   - llama
   - meta
   - mistral
-  notes: 'Open-weight dense 27B vision-language model, published 2026-08-05 as Qwen/Qwen3.8-27B (Apache-2.0). Hugging Face card: 64 layers, context 262,144 natively and extensible up to 1,000,000 tokens (config.json max_position_embeddings 262144); thinking on by default, can be disabled per request, depth via reasoning_effort. Hosts serve it (OpenRouter qwen/qwen3.8-27b, about 1M context with YaRN); the hosted Qwen Cloud version (1M by default) was announced as coming soon, so a DashScope id is not confirmed. Context here is the native 262,144: a relay serving more is not at fault. Max output unverified (-1). Checked 2026-11-05.'
+  notes: 'Open-weight dense 27B vision-language model, published 2026-08-05 as Qwen/Qwen3.8-27B (Apache-2.0). Hugging Face card: 64 layers, context 262,144 natively and extensible up to 1,000,000 tokens (config.json max_position_embeddings 262144); thinking on by default, can be disabled per request, depth via reasoning_effort. Hosts serve it (OpenRouter qwen/qwen3.8-27b, about 1M context with YaRN); the hosted Qwen Cloud version (1M by default) was announced as coming soon, so a DashScope id is not confirmed. Context here is the native 262,144: a relay serving more is not at fault. Max output unverified (-1). Checked 2026-11-05. No reasoning_control block: the model card says depth is set by reasoning_effort but the records list no levels, and no first-party API id is confirmed.'
 - id: Qwen/Qwen3.8-Flash-Next
   aliases:
   - qwen3.8-flash-next
@@ -285,7 +285,7 @@ models:
   - llama
   - meta
   - mistral
-  notes: 'Open-weight preview of the architecture planned for Qwen4, published 2026-08-24 (Qwen Community License 1.0, tagged "other"). Hugging Face card: MoE with 125B parameters, 6B activated (plus 51B n-gram embedding and 4B MTP), Gated DeltaNet with Qwen Sparse Attention, context 262,144 natively and extensible up to 1,000,000 (config.json 262144). The hosted qwen3.8-flash (1M context) is built on it, so a relay may serve these weights under that name; their native context is smaller. Max output unverified (-1). Checked 2026-11-05.'
+  notes: 'Open-weight preview of the architecture planned for Qwen4, published 2026-08-24 (Qwen Community License 1.0, tagged "other"). Hugging Face card: MoE with 125B parameters, 6B activated (plus 51B n-gram embedding and 4B MTP), Gated DeltaNet with Qwen Sparse Attention, context 262,144 natively and extensible up to 1,000,000 (config.json 262144). The hosted qwen3.8-flash (1M context) is built on it, so a relay may serve these weights under that name; their native context is smaller. Max output unverified (-1). Checked 2026-11-05. No reasoning_control block: open weights with no first-party API recorded; reasoning is switched by the chat template or host, not by documented effort levels.'
 - id: qwen3.7-plus
   aliases: []
   family: qwen3.7
@@ -322,7 +322,7 @@ models:
   - llama
   - meta
   - mistral
-  notes: Qwen3.7-generation commercial mid tier. 1M context (~991,808 input), 65,536 max output. enable_thinking optional, default false (thinking_budget only applies when true). Structured output supported.
+  notes: 'Qwen3.7-generation commercial mid tier. 1M context (~991,808 input), 65,536 max output. enable_thinking optional, default false (thinking_budget only applies when true). Structured output supported. No reasoning_control block: the records show only the enable_thinking switch (with thinking_budget), no named effort levels.'
 - id: qwen3.7-max
   aliases:
   - qwen3.7-max-preview
@@ -359,7 +359,7 @@ models:
   - llama
   - meta
   - mistral
-  notes: 'Previous flagship (superseded by qwen3.8-max, 2026-08-03): proprietary agent/reasoning model announced at Alibaba Cloud Summit 2026-05-20. 1M-token context (up from 256K on 3.6 Max Preview). Marketed for long-horizon agentic runs (hundreds-thousands of steps, ~35h autonomous), coding, office automation. Text-only. DashScope-only / not open-weight. Approx price $2.50/$7.50 per 1M in/out. Thinking model: emits separate reasoning_content channel; thinking mode does not support structured output.'
+  notes: 'Previous flagship (superseded by qwen3.8-max, 2026-08-03): proprietary agent/reasoning model announced at Alibaba Cloud Summit 2026-05-20. 1M-token context (up from 256K on 3.6 Max Preview). Marketed for long-horizon agentic runs (hundreds-thousands of steps, ~35h autonomous), coding, office automation. Text-only. DashScope-only / not open-weight. Approx price $2.50/$7.50 per 1M in/out. Thinking model: emits separate reasoning_content channel; thinking mode does not support structured output. No reasoning_control block: reasoning is always on and the records name no effort levels.'
 - id: qwen3.5-plus
   aliases:
   - qwen3.5-plus-2026-02-15
@@ -396,7 +396,7 @@ models:
   - llama
   - meta
   - mistral
-  notes: 'Qwen3.5-generation hybrid model. 1M context. THINKING ENABLED BY DEFAULT (unlike commercial qwen-plus). Max input ~983616 tok in thinking mode / ~991808 non-thinking. reasoning_content returned in a separate field. Native tell: emits reasoning_content by default with no enable_thinking param; should differ from qwen-plus default behavior.'
+  notes: 'Qwen3.5-generation hybrid model. 1M context. THINKING ENABLED BY DEFAULT (unlike commercial qwen-plus). Max input ~983616 tok in thinking mode / ~991808 non-thinking. reasoning_content returned in a separate field. Native tell: emits reasoning_content by default with no enable_thinking param; should differ from qwen-plus default behavior. No reasoning_control block: the records show only the enable_thinking switch (with thinking_budget), no named effort levels.'
 - id: qwen3.6-plus
   aliases: []
   family: qwen3.6
@@ -432,7 +432,7 @@ models:
   - llama
   - meta
   - mistral
-  notes: Qwen3.6-generation commercial model (released ~2026-04-02), between qwen3.5 and qwen3.7-max. 1M context, 65,536 max output. ALWAYS-ON chain-of-thought — the enable_thinking toggle was removed, so reasoning_content is emitted on EVERY call. Text-only, served on Model Studio / DashScope. Source qwen.ai/blog?id=qwen3.6.
+  notes: 'Qwen3.6-generation commercial model (released ~2026-04-02), between qwen3.5 and qwen3.7-max. 1M context, 65,536 max output. ALWAYS-ON chain-of-thought — the enable_thinking toggle was removed, so reasoning_content is emitted on EVERY call. Text-only, served on Model Studio / DashScope. Source qwen.ai/blog?id=qwen3.6. No reasoning_control block: reasoning is always on and the records name no effort levels.'
 - id: qwen3.5-flash
   aliases:
   - qwen3.5-flash-2026-02-23
@@ -469,7 +469,7 @@ models:
   - llama
   - meta
   - mistral
-  notes: Fast/cheap Qwen3.5 tier, 1M context, thinking enabled by default. Open-weight variants exist (e.g. Qwen3.5-35B-A3B, 397B-A17B flagship open weights).
+  notes: 'Fast/cheap Qwen3.5 tier, 1M context, thinking enabled by default. Open-weight variants exist (e.g. Qwen3.5-35B-A3B, 397B-A17B flagship open weights). No reasoning_control block: the records show only the enable_thinking switch (with thinking_budget), no named effort levels.'
 - id: qwen3-max
   aliases:
   - qwen3-max-2026-01-23
@@ -508,7 +508,7 @@ models:
   - llama
   - meta
   - mistral
-  notes: Trillion-parameter-class flagship of the Qwen3 generation. 256K context. Supports both thinking and non-thinking. Max input ~258048 tok. Snapshot ids are dated. A dedicated qwen3-max-thinking variant (released ~2026-01-25) scores 100% AIME25/HMMT, 58.3 HLE.
+  notes: 'Trillion-parameter-class flagship of the Qwen3 generation. 256K context. Supports both thinking and non-thinking. Max input ~258048 tok. Snapshot ids are dated. A dedicated qwen3-max-thinking variant (released ~2026-01-25) scores 100% AIME25/HMMT, 58.3 HLE. No reasoning_control block: the records show only the enable_thinking switch (with thinking_budget), no named effort levels.'
 - id: qwen-plus
   aliases:
   - qwen-plus-2025-12-01
@@ -548,7 +548,7 @@ models:
   - llama
   - meta
   - mistral
-  notes: 'Commercial mid-tier rolling alias, currently backed by Qwen3-generation weights. 1M context. THINKING DISABLED BY DEFAULT on the commercial qwen-plus alias (must pass enable_thinking=true). Distinct default behavior from qwen3.5-plus: native qwen-plus emits NO reasoning_content by default.'
+  notes: 'Commercial mid-tier rolling alias, currently backed by Qwen3-generation weights. 1M context. THINKING DISABLED BY DEFAULT on the commercial qwen-plus alias (must pass enable_thinking=true). Distinct default behavior from qwen3.5-plus: native qwen-plus emits NO reasoning_content by default. No reasoning_control block: the records show only the enable_thinking switch (with thinking_budget), no named effort levels.'
 - id: qwen-flash
   aliases:
   - qwen-flash-2025-07-28
@@ -585,7 +585,7 @@ models:
   - llama
   - meta
   - mistral
-  notes: Commercial fast tier (replaced qwen-turbo as the cheap option), 1M context, thinking off by default on commercial alias.
+  notes: 'Commercial fast tier (replaced qwen-turbo as the cheap option), 1M context, thinking off by default on commercial alias. No reasoning_control block: the records show only the enable_thinking switch (with thinking_budget), no named effort levels.'
 - id: qwen-turbo
   aliases:
   - qwen-turbo-2025-04-28
@@ -623,7 +623,7 @@ models:
   - llama
   - meta
   - mistral
-  notes: 'Legacy cheap tier. 131K context (Qwen2.5-Turbo lineage advertised up to 1M for some snapshots). Lower max_output (16K) than qwen-plus. Useful as a substitution target: a relay claiming qwen-max/plus but truncating output near 16K may actually be turbo.'
+  notes: 'Legacy cheap tier. 131K context (Qwen2.5-Turbo lineage advertised up to 1M for some snapshots). Lower max_output (16K) than qwen-plus. Useful as a substitution target: a relay claiming qwen-max/plus but truncating output near 16K may actually be turbo. No reasoning_control block: the research did not record which effort levels this model accepts.'
 - id: qwen-max
   aliases:
   - qwen-max-2025-01-25
@@ -810,7 +810,7 @@ models:
   - llama
   - meta
   - mistral
-  notes: 'Reasoning-ONLY model (always thinks; cannot disable thinking). 131K context, low 8K max output. Emits reasoning_content always. Because it is always in thinking mode, native Qwen forbids structured output (json_schema). Useful tell: if a relay claims qwq-plus but returns empty reasoning_content, it is substituted.'
+  notes: 'Reasoning-ONLY model (always thinks; cannot disable thinking). 131K context, low 8K max output. Emits reasoning_content always. Because it is always in thinking mode, native Qwen forbids structured output (json_schema). Useful tell: if a relay claims qwq-plus but returns empty reasoning_content, it is substituted. No reasoning_control block: reasoning is always on and the records name no effort levels.'
 - id: qwen3-vl-plus
   aliases:
   - qwen3-vl-plus-2025-12-19
@@ -849,7 +849,7 @@ models:
   - llama
   - meta
   - mistral
-  notes: Vision-language flagship, 256K context, supports thinking. qwen3-vl-flash is the cheaper 256K sibling.
+  notes: 'Vision-language flagship, 256K context, supports thinking. qwen3-vl-flash is the cheaper 256K sibling. No reasoning_control block: the records show only the enable_thinking switch (with thinking_budget), no named effort levels.'
 - id: qwen3.5-omni-plus
   aliases:
   - qwen3.5-omni-plus-2026-03-15

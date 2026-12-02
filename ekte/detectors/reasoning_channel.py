@@ -134,15 +134,19 @@ def judge_shape(
 
     ``visible`` is the knowledge base's ``reasoning_control.visible``. Raw
     against summary text is not scored. A baseline returning text in the same
-    channel as the target shows the reference is stale: ``matches``."""
+    channel as the target shows the reference is stale: ``matches``.
+
+    Only readable text counts as unexpected: an encrypted reasoning block
+    (Anthropic ``redacted_thinking``) carries none, but it is reasoning returned
+    in the native form, so it is never ``stripped`` either."""
     if presence != "present":
         return "not_assessed"
-    text = any(returns_reasoning_text(o) for o in target)
+    text = any(o.reasoning_chars > 0 for o in target)
     if visible == "none" and text:
         if baseline is not None and _kinds(target) & _kinds([o for o in baseline if o.ok]):
             return "matches"
         return "unexpected_text"
-    if visible in ("raw", "summary") and not text:
+    if visible in ("raw", "summary") and not any(returns_reasoning_text(o) for o in target):
         return "stripped"
     return "matches"
 

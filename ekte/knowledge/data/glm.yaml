@@ -1,7 +1,7 @@
 # ekte knowledge base — Zhipu AI (智谱 / Z.ai) — BigModel open platform
 # Auto-generated from web-verified research (2026-10-25). Edit freely.
 provider: glm
-last_verified: '2026-10-25'
+last_verified: '2026-12-02'
 display_name: Zhipu AI (智谱 / Z.ai) — BigModel open platform
 openai_compatible: true
 base_url_hints:
@@ -49,7 +49,16 @@ models:
   - ernie
   - 文心
   - baidu
-  notes: 'Flagship as of 2026-10: launched 2026-08-14 (API live 2026-08-18). Post-training upgrade on the GLM-5.2 base (~753B MoE). 1M-token context, 128K max output, text-only input. Hybrid thinking (thinking={type:enabled/disabled}). ~$1.40/$4.40 per MTok. Open weights on Hugging Face as zai-org/GLM-5.3 (custom licence, tagged "other"; config.json max_position_embeddings 1048576), checked 2026-11-05. No reasoning_control block: the records show only the thinking on/off switch (thinking={type:enabled/disabled}), no named effort levels.'
+  reasoning_control:
+    efforts:
+    - low
+    - high
+    - max
+    default: max
+    visible: raw
+    source: https://docs.z.ai/guides/capabilities/thinking
+    verified: 2026-12
+  notes: 'Flagship as of 2026-10: launched 2026-08-14 (API live 2026-08-18). Post-training upgrade on the GLM-5.2 base (~753B MoE). 1M-token context, 128K max output, text-only input. Thinking is always on (thinking.type enabled only, per the thinking docs, 2026-12); reasoning_content carries the reasoning. ~$1.40/$4.40 per MTok. Open weights on Hugging Face as zai-org/GLM-5.3 (custom licence, tagged "other"; config.json max_position_embeddings 1048576), checked 2026-11-05.'
 - id: glm-5.3-flash
   aliases: []
   family: glm-5
@@ -89,7 +98,16 @@ models:
   - ernie
   - 文心
   - baidu
-  notes: 'Released ~2026-08-26 (single-source detail): ~320B total / 18B active MoE, natively multimodal, 1M context, 128K max output. Cheap tier, ~$0.15/$0.50 per MTok. Prime downgrade target behind a claimed glm-5.3. No reasoning_control block: the records show only the thinking on/off switch (thinking={type:enabled/disabled}), no named effort levels.'
+  reasoning_control:
+    efforts:
+    - low
+    - high
+    - max
+    default: max
+    visible: raw
+    source: https://docs.z.ai/guides/capabilities/thinking
+    verified: 2026-12
+  notes: 'Released ~2026-08-26 (single-source detail): ~320B total / 18B active MoE, natively multimodal, 1M context, 128K max output. Cheap tier, ~$0.15/$0.50 per MTok. Prime downgrade target behind a claimed glm-5.3. Thinking is always on; reasoning_effort low|high|max (default max), other values error (thinking docs, 2026-12).'
 - id: glm-5.2
   aliases: []
   family: glm-5
@@ -128,7 +146,20 @@ models:
   - ernie
   - 文心
   - baidu
-  notes: 'Released ~2026-06-13. ~753B MoE base of GLM-5.3; first GLM with a 1M-token context (GLM-5/5.1 were 200K). 128K max output, hybrid thinking. ~$1.40/$4.40 per MTok. No reasoning_control block: the records show only the thinking on/off switch (thinking={type:enabled/disabled}), no named effort levels.'
+  reasoning_control:
+    efforts:
+    - none
+    - minimal
+    - low
+    - medium
+    - high
+    - xhigh
+    - max
+    default: max
+    visible: raw
+    source: https://docs.z.ai/guides/capabilities/thinking
+    verified: 2026-12
+  notes: 'Released ~2026-06-13. ~753B MoE base of GLM-5.3; first GLM with a 1M-token context (GLM-5/5.1 were 200K). 128K max output, hybrid thinking (auto-decides whether to think). reasoning_effort accepts all seven names: none/minimal skip thinking, low/medium map to high, xhigh to max (thinking docs, 2026-12). ~$1.40/$4.40 per MTok.'
 - id: glm-5-code
   aliases: []
   family: glm-5
@@ -167,7 +198,7 @@ models:
   - ernie
   - 文心
   - baidu
-  notes: 'Coding-specialised GLM-5 variant. 200K context, 128K max output, thinking-capable. ~$1.20/$5.00 per MTok. No reasoning_control block: the records show only the thinking on/off switch (thinking={type:enabled/disabled}), no named effort levels.'
+  notes: 'Coding-specialised GLM-5 variant. 200K context, 128K max output, thinking-capable. ~$1.20/$5.00 per MTok. No reasoning_control block: reasoning_effort exists only from GLM-5.2 on (thinking docs, 2026-12); this model has only the thinking on/off switch (thinking={type:enabled/disabled}).'
 - id: glm-5.1
   aliases: []
   family: glm-5
@@ -207,7 +238,7 @@ models:
   - 文心
   - baidu
   fingerprints: []
-  notes: 'Superseded by GLM-5.2 / 5.3 (1M context); still served. Released ~2026-03-27. Flagship reasoning model, ~754B MoE. 200K (204800) context, 128K (131072) max output. Hybrid thinking via thinking={type:enabled/disabled}. Default temperature 1.0, top_p 0.95. No reasoning_control block: the records show only the thinking on/off switch (thinking={type:enabled/disabled}), no named effort levels.'
+  notes: 'Superseded by GLM-5.2 / 5.3 (1M context); still served. Released ~2026-03-27. Flagship reasoning model, ~754B MoE. 200K (204800) context, 128K (131072) max output. Hybrid thinking via thinking={type:enabled/disabled}. Default temperature 1.0, top_p 0.95. No reasoning_control block: reasoning_effort exists only from GLM-5.2 on (thinking docs, 2026-12); this model has only the thinking on/off switch (thinking={type:enabled/disabled}).'
 - id: glm-5
   aliases: []
   family: glm-5
@@ -247,7 +278,7 @@ models:
   - 文心
   - baidu
   fingerprints: []
-  notes: 'Released 2026-02-11. ~744-745B total MoE params, 256 experts / 8 active (~44B active). ''Agentic Engineering'' flagship. thinking param enabled/disabled. Default temp 1.0, top_p 0.95. No reasoning_control block: the records show only the thinking on/off switch (thinking={type:enabled/disabled}), no named effort levels.'
+  notes: 'Released 2026-02-11. ~744-745B total MoE params, 256 experts / 8 active (~44B active). ''Agentic Engineering'' flagship. thinking param enabled/disabled. Default temp 1.0, top_p 0.95. No reasoning_control block: reasoning_effort exists only from GLM-5.2 on (thinking docs, 2026-12); this model has only the thinking on/off switch (thinking={type:enabled/disabled}).'
 - id: glm-5-turbo
   aliases: []
   family: glm-5
@@ -287,7 +318,7 @@ models:
   - 文心
   - baidu
   fingerprints: []
-  notes: 'Faster/cheaper GLM-5 variant. 200K ctx, 128K max output. No reasoning_control block: the records show only the thinking on/off switch (thinking={type:enabled/disabled}), no named effort levels.'
+  notes: 'Faster/cheaper GLM-5 variant. 200K ctx, 128K max output. No reasoning_control block: reasoning_effort exists only from GLM-5.2 on (thinking docs, 2026-12); this model has only the thinking on/off switch (thinking={type:enabled/disabled}).'
 - id: glm-4.7
   aliases: []
   family: glm-4.7
@@ -327,7 +358,7 @@ models:
   - 文心
   - baidu
   fingerprints: []
-  notes: 'Released 2025-12-22. ~355B MoE. Three thinking modes: Interleaved (reason before each response/tool call), Preserved/Retained (reasoning kept across turns), Turn-level (toggle per turn). Context advertised 200K; some sources cite 202800 input. 128K max output. τ²-Bench tool-calling 84.7. No reasoning_control block: the records show only the thinking on/off switch (thinking={type:enabled/disabled}), no named effort levels.'
+  notes: 'Released 2025-12-22. ~355B MoE. Three thinking modes: Interleaved (reason before each response/tool call), Preserved/Retained (reasoning kept across turns), Turn-level (toggle per turn). Context advertised 200K; some sources cite 202800 input. 128K max output. τ²-Bench tool-calling 84.7. No reasoning_control block: reasoning_effort exists only from GLM-5.2 on (thinking docs, 2026-12); this model has only the thinking on/off switch (thinking={type:enabled/disabled}).'
 - id: glm-4.7-flash
   aliases: []
   family: glm-4.7
@@ -367,7 +398,7 @@ models:
   - 文心
   - baidu
   fingerprints: []
-  notes: 'Free/cheap tier of 4.7 generation. 200K ctx, 128K max output. Bilingual CoT. No reasoning_control block: the records show only the thinking on/off switch (thinking={type:enabled/disabled}), no named effort levels.'
+  notes: 'Free/cheap tier of 4.7 generation. 200K ctx, 128K max output. Bilingual CoT. No reasoning_control block: reasoning_effort exists only from GLM-5.2 on (thinking docs, 2026-12); this model has only the thinking on/off switch (thinking={type:enabled/disabled}).'
 - id: glm-4.7-flashx
   aliases: []
   family: glm-4.7
@@ -407,7 +438,7 @@ models:
   - 文心
   - baidu
   fingerprints: []
-  notes: 'Speed-optimized 4.7 variant. 200K ctx, 128K max output. No reasoning_control block: the records show only the thinking on/off switch (thinking={type:enabled/disabled}), no named effort levels.'
+  notes: 'Speed-optimized 4.7 variant. 200K ctx, 128K max output. No reasoning_control block: reasoning_effort exists only from GLM-5.2 on (thinking docs, 2026-12); this model has only the thinking on/off switch (thinking={type:enabled/disabled}).'
 - id: glm-4.6
   aliases: []
   family: glm-4.6
@@ -447,7 +478,7 @@ models:
   - 文心
   - baidu
   fingerprints: []
-  notes: 'Released 2025-09-30. 357B MoE (~32B active). Context EXPANDED from 128K to 200K (131072->204800 input). 128K max output. thinking={type:enabled/disabled}; default temp 1.0, top_p 0.95. Example default max_tokens shown as 65536. MIT-licensed open weights. Special tokens [gMASK]=151331, <sop>=151333, <|user|>=151336, <|assistant|>=151337, <|observation|>=151338. No reasoning_control block: the records show only the thinking on/off switch (thinking={type:enabled/disabled}), no named effort levels.'
+  notes: 'Released 2025-09-30. 357B MoE (~32B active). Context EXPANDED from 128K to 200K (131072->204800 input). 128K max output. thinking={type:enabled/disabled}; default temp 1.0, top_p 0.95. Example default max_tokens shown as 65536. MIT-licensed open weights. Special tokens [gMASK]=151331, <sop>=151333, <|user|>=151336, <|assistant|>=151337, <|observation|>=151338. No reasoning_control block: reasoning_effort exists only from GLM-5.2 on (thinking docs, 2026-12); this model has only the thinking on/off switch (thinking={type:enabled/disabled}).'
 - id: glm-4.5
   aliases: []
   family: glm-4.5
@@ -487,7 +518,7 @@ models:
   - 文心
   - baidu
   fingerprints: []
-  notes: 'Released July 2025. MoE 355B total / 32B active. 128K context, ~96K (98304) max output. Hybrid reasoning. Default temp 0.6, top_p 0.95 (LOWER default temp than 4.6/4.7/5). No reasoning_control block: the records show only the thinking on/off switch (thinking={type:enabled/disabled}), no named effort levels.'
+  notes: 'Released July 2025. MoE 355B total / 32B active. 128K context, ~96K (98304) max output. Hybrid reasoning. Default temp 0.6, top_p 0.95 (LOWER default temp than 4.6/4.7/5). No reasoning_control block: reasoning_effort exists only from GLM-5.2 on (thinking docs, 2026-12); this model has only the thinking on/off switch (thinking={type:enabled/disabled}).'
 - id: glm-4.5-air
   aliases: []
   family: glm-4.5
@@ -527,7 +558,7 @@ models:
   - 文心
   - baidu
   fingerprints: []
-  notes: 'Lighter MoE 106B/12B active. 128K ctx, 96K max output. Cost-efficient tier. No reasoning_control block: the records show only the thinking on/off switch (thinking={type:enabled/disabled}), no named effort levels.'
+  notes: 'Lighter MoE 106B/12B active. 128K ctx, 96K max output. Cost-efficient tier. No reasoning_control block: reasoning_effort exists only from GLM-5.2 on (thinking docs, 2026-12); this model has only the thinking on/off switch (thinking={type:enabled/disabled}).'
 - id: glm-4.5-airx
   aliases: []
   family: glm-4.5
@@ -567,7 +598,7 @@ models:
   - 文心
   - baidu
   fingerprints: []
-  notes: 'Speed-optimized Air. 128K ctx, 96K max output. No reasoning_control block: the records show only the thinking on/off switch (thinking={type:enabled/disabled}), no named effort levels.'
+  notes: 'Speed-optimized Air. 128K ctx, 96K max output. No reasoning_control block: reasoning_effort exists only from GLM-5.2 on (thinking docs, 2026-12); this model has only the thinking on/off switch (thinking={type:enabled/disabled}).'
 - id: glm-4.5-flash
   aliases: []
   family: glm-4.5
@@ -607,7 +638,7 @@ models:
   - 文心
   - baidu
   fingerprints: []
-  notes: 'Free tier; supports deep thinking mode. 128K ctx, 96K max output. No reasoning_control block: the records show only the thinking on/off switch (thinking={type:enabled/disabled}), no named effort levels.'
+  notes: 'Free tier; supports deep thinking mode. 128K ctx, 96K max output. No reasoning_control block: reasoning_effort exists only from GLM-5.2 on (thinking docs, 2026-12); this model has only the thinking on/off switch (thinking={type:enabled/disabled}).'
 - id: glm-4-plus
   aliases: []
   family: glm-4
@@ -895,3 +926,4 @@ sources:
 - https://docs.z.ai/guides/overview/pricing
 - https://help.aliyun.com/en/model-studio/glm-5-3-by-zhipu
 - https://github.com/BerriAI/litellm/blob/main/model_prices_and_context_window.json
+- https://docs.z.ai/guides/capabilities/thinking

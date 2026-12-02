@@ -39,6 +39,7 @@ from ekte.detectors.reasoning_probe import (
     spearman,
 )
 from ekte.detectors.scale import Scale, outcome
+from ekte.knowledge.schema import KNOWN_EFFORTS
 from ekte.models import (
     CompletionOutcome,
     DetectorResult,
@@ -110,6 +111,12 @@ _SINGLE_LEVEL = ("The knowledge base lists one effort level for this model, so t
                  "nothing to compare: add its other levels if it has them.")
 
 SAMPLES = 2  # per level
+
+
+def estimated_calls(suite: str) -> int:
+    """Upper bound of the target requests for a dry-run plan: two samples at
+    every known level on ``full``, at two levels otherwise (see :func:`ladder`)."""
+    return SAMPLES * (len(KNOWN_EFFORTS) if suite == "full" else 2)
 _OUTPUT_LIMIT = 8192  # room to think: no level is cut off before it answers
 
 
@@ -177,7 +184,7 @@ class ReasoningEffortDetector(Detector):
     name = "Reasoning effort"
     dimension = Dimension.CAPABILITY
     min_suite = "deep"
-    cost_hint = 14  # 2 × up to 7 levels in full; 4 in deep
+    cost_hint = 14  # 2 × up to 7 levels in full; 4 in deep (estimated_calls)
 
     async def run(self, ctx: AuditContext) -> DetectorResult:
         result = self.new_result(scoring=SCALE.scoring())

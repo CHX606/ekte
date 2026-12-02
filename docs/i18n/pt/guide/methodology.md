@@ -218,6 +218,10 @@ do núcleo, `integrity`, `protocol_request` e `performance` também registam
   com `--judge`); **full** executa os mesmos detetores que deep e mede o
   desempenho com e sem streaming; **custom** executa todos os detetores das
   dimensões selecionadas, com a profundidade de deep.
+  Das verificações de raciocínio, **standard** executa `reasoning_support`,
+  **deep** acrescenta `reasoning_channel` e `reasoning_effort`, e **full**
+  executa `reasoning_effort` em cada nível de esforço suportado em vez de
+  dois.
 - **Código puro (por omissão):** todos os detetores exceto `quality_judge`
   decidem com código determinístico — verificações de texto e de expressões
   regulares, aritmética, estatística de tempos. Não é necessário um segundo
@@ -236,6 +240,11 @@ do núcleo, `integrity`, `protocol_request` e `performance` também registam
   dois endpoints alternadamente. A confiança só pode ser alta com uma
   referência, e só quando pelo menos duas dimensões núcleo foram de facto
   comparadas com ela (ver [Confiança do veredito](#confiança-do-veredito)).
+  As verificações de raciocínio repetem as suas sondas decisivas na
+  referência: `reasoning_support` os níveis com resultado inesperado,
+  `reasoning_channel` as suas duas amostras e `reasoning_effort` toda a
+  escada, cuja taxa de raciocínio na referência fixa também o teto da sua
+  verificação de faturação.
 - **Base de conhecimento:** o perfil do modelo declarado
   (`ekte/knowledge/data/*.yaml` mais as suas próprias entradas em `kb.db`)
   fornece a janela de contexto declarada, a saída máxima, o tokenizer, as
@@ -269,6 +278,13 @@ do núcleo, `integrity`, `protocol_request` e `performance` também registam
   (faturação, determinismo, saída máxima, atributos do pedido, streaming) reconhecem-no
   todas da mesma maneira: o perfil di-lo, o cliente aprendeu-o com uma
   repetição destas, ou uma resposta reporta tokens de raciocínio.
+  As verificações de raciocínio verificam o próprio raciocínio — que níveis de
+  esforço o endpoint aceita (`reasoning_support`), se o modelo raciocina e por
+  que canal (`reasoning_channel`) e se mais esforço significa mais raciocínio
+  (`reasoning_effort`) — e só correm quando o perfil tem um bloco
+  `reasoning_control` (níveis de esforço aceites, nível por omissão,
+  raciocínio visível, parâmetro do pedido); sem ele não enviam nada e reportam
+  «sem referência».
 - **Parâmetros do pedido:** os modelos de raciocínio recusam alguns
   parâmetros: no Chat Completions `max_tokens` (usam `max_completion_tokens`) e,
   em qualquer protocolo, parâmetros de amostragem como `temperature`. O cliente
@@ -507,6 +523,9 @@ confiança para separar o comportamento do modelo do de uma camada intermédia.
 mais barato ou aberto), bem como sinais de `downgrade.reasoning-collapse`,
 `downgrade.quantized-distilled` e `downgrade.partial-probabilistic-routing`
 quando alteram o comportamento.
+`reasoning_channel` verifica diretamente `downgrade.reasoning-collapse`, e
+`reasoning_support` acrescenta como prova de identidade os níveis de esforço que
+um modelo aceita.
 
 ### `model_identity` — Identidade do modelo e impressão digital de degradação
 
@@ -749,7 +768,7 @@ isso a falta de texto é só um aviso baixo.
 ## `capability` — Capacidades declaradas
 
 **Deteta.** `capability.json-tool-fakery`: chamadas de ferramentas, modo JSON,
-esquemas estritos, comprimento de saída ou visão anunciados mas não cumpridos —
+esquemas estritos, comprimento de saída, visão ou esforço de raciocínio anunciados mas não cumpridos —
 ou *sobre*cumpridos, sinal de um substituto.
 
 ### `capability` — Verificação das capacidades declaradas
@@ -1036,7 +1055,7 @@ conta por defeito) não é assinalada, nem, na alternativa de um só pedido, tok
 de prompt abaixo de 2,5× a estimativa. O modo de comparação com uma referência
 do mesmo modelo deteta mais de 3 %. Se o modelo servido
 diferir do declarado, o tokenizer «certo» é desconhecido. Os tokens de
-raciocínio ocultos não se contam de fora. Três tamanhos até cerca de 2400
+raciocínio ocultos não se contam de fora. A partir de `deep`, `reasoning_effort.billing` confronta os tokens de raciocínio reportados com o tempo que levaram, o que deteta tokens de raciocínio inflacionados. Três tamanhos até cerca de 2400
 tokens separam um fator proporcional de uma sobrecarga fixa; um multiplicador
 que só surge em prompts muito maiores passa despercebido.
 
@@ -1573,14 +1592,14 @@ Os 16 truques de relay da investigação distribuem-se assim no ekte.
 
 | # | Truque (id) | Gravidade | Detetor(es) | Cobertura atual |
 |---|---|---|---|---|
-| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge` | autoidentificação, impressões, campo `model`; juiz; modo de comparação |
-| 2 | `downgrade.reasoning-collapse` | critical | `model_identity`, `quality_judge` | só impressões e juiz; ainda sem escada de dificuldade própria |
+| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge`, `reasoning_support` | autoidentificação, impressões, campo `model`; juiz; modo de comparação; níveis de esforço aceites (`reasoning_support`) |
+| 2 | `downgrade.reasoning-collapse` | critical | `reasoning_channel`, `reasoning_effort`, `model_identity`, `quality_judge` | nenhum sinal de raciocínio com esforço alto numa sonda de enigma (`reasoning_channel.presence`); um nível de esforço descartado ou fixado (`reasoning_effort.effect`); impressões e juiz |
 | 3 | `downgrade.quantized-distilled` | high | `quality_judge`, `model_identity` | juiz com referência; ainda sem teste de distribuição |
 | 4 | `downgrade.partial-probabilistic-routing` | high | `model_identity` | só se os pedidos amostrados atingirem o substituto; a amostragem em grande volume está no roteiro |
 | 5 | `context.window-truncation` | high | `context_window` | escada com agulha na extremidade + pesquisa binária; medida vs declarada |
 | 6 | `context.lost-in-middle-rag` | high | `context_window` | profundidades 0,1/0,5/0,9 num tamanho médio |
 | 7 | `stream.fake-streaming` | medium | `streaming` | número de fragmentos, momento do primeiro token, uniformidade dos intervalos |
-| 8 | `billing.usage-inflation` | high | `billing` | declive dos tokens de prompt reportados em três tamanhos de prompt face a uma estimativa heurística; no modo de comparação, as contagens exatas da referência |
+| 8 | `billing.usage-inflation` | high | `billing`, `reasoning_effort` | declive dos tokens de prompt reportados em três tamanhos de prompt face a uma estimativa heurística; no modo de comparação, as contagens exatas da referência; tokens de raciocínio reportados sem o tempo que custam (`reasoning_effort.billing`, a partir de deep) |
 | 9 | `billing.missing-usage` | medium | `billing`, `protocol_response`, `streaming` | presença, divisão e aritmética da utilização; fragmento de utilização do fluxo |
 | 10 | `privacy.prompt-logging-leakage` | high | `prompt_cache` | cache por prefixo via TTFT (informativo); a partilha entre utilizadores e o registo continuam impossíveis de provar com uma chave |
 | 11 | `infra.shared-upstream-key` | high | — | roteiro (quota que desce em repouso, identificadores de pedido upstream divulgados) |

@@ -48,6 +48,14 @@ NOTE_PASSIVE = (
 NOTE_REASONING = (
     "Reasoning tokens detected: TTFT is the time to the first visible token and "
     "includes hidden thinking, and usage-based throughput counts thinking tokens. "
+    "The performance requests set no reasoning effort, so the model thinks at its "
+    "default effort."
+)
+# The wording before the reasoning checks (#339); reports store their notes in
+# English, so the locales keep its translation for reports saved earlier.
+NOTE_REASONING_BEFORE_339 = (
+    "Reasoning tokens detected: TTFT is the time to the first visible token and "
+    "includes hidden thinking, and usage-based throughput counts thinking tokens. "
     "ekte does not set a reasoning effort (the modes a relay accepts are unknown), "
     "so the model thinks at its default effort."
 )

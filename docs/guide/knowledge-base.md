@@ -54,6 +54,9 @@ usual effort parameter does not fit, `params` and `extra`. The block is allowed
 only with `reasoning: true`; an effort name ekte does not know is accepted with
 a warning. The reasoning checks use it as their reference, so take it from the
 provider's official documentation.
+Those checks (`reasoning_support`, `reasoning_channel`, `reasoning_effort`) run
+only for a profile with this block: a reasoning model without it gets an
+informational "no reference" finding, no probe and no score.
 
 Every report records the profile it audited against (`knowledge`: provider,
 model, how the id matched, its source, and a full snapshot with its content

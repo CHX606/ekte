@@ -35,6 +35,7 @@ Qwen、GLM 和 Moonshot（用 `ekte kb` 查看）。共有三层，后面的优�
 `YYYY-MM` 格式的 `verified`），以及仅在协议常用的强度参数不适用时才填写的 `params` 和
 `extra`。该块只允许出现在 `reasoning: true` 的模型上；ekte 不认识的强度名称会被接受，
 但会给出警告。推理检查以它为参照，因此请依据厂商的官方文档填写。
+推理检查（`reasoning_support`、`reasoning_channel`、`reasoning_effort`）只对带有该块的画像运行：没有该块的推理模型只得到一条“无参考”的信息性发现，不发送探测，也不计分。
 
 每份报告都会记录它对照的画像（`knowledge`：厂商、模型、id 如何匹配、来源，以及带内容哈希的
 完整快照），因此即使知识库之后发生变化，报告依然可以核验。

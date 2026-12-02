@@ -213,6 +213,9 @@ det teller ikke for sikkerheten.
   `--judge`); **full** kjører de samme detektorene som deep og måler ytelsen både
   med og uten strømming; **custom** kjører hver detektor i de valgte
   dimensjonene med dybden deep.
+  Av resonneringskontrollene kjører **standard** `reasoning_support`, **deep**
+  legger til `reasoning_channel` og `reasoning_effort`, og **full** kjører
+  `reasoning_effort` over hvert støttede innsatsnivå i stedet for to.
 - **Ren kode (standard):** alle detektorer unntatt `quality_judge` avgjør med
   deterministisk kode — streng- og regex-kontroller, regning, tidsstatistikk.
   Ingen ekstra modell trengs.
@@ -231,6 +234,10 @@ det teller ikke for sikkerheten.
   høy med en referanse, og bare når minst to kjernedimensjoner faktisk ble
   sammenlignet med den (se
   [Sikkerhet i konklusjonen](#sikkerhet-i-konklusjonen)).
+  Resonneringskontrollene gjentar de avgjørende probene sine mot referansen:
+  `reasoning_support` nivåene med uventet utfall, `reasoning_channel` sine to
+  prøver og `reasoning_effort` hele stigen, der referansens resonneringstakt
+  også setter taket for faktureringskontrollen dens.
 - **Kunnskapsbase:** den oppgitte modellens profil (`ekte/knowledge/data/*.yaml`
   pluss dine egne oppføringer i `kb.db`) leverer det oppgitte kontekstvinduet,
   maks utdata, tokenizer, egenskapsflagg, identitetsnøkkelord og
@@ -263,6 +270,13 @@ det teller ikke for sikkerheten.
   determinisme, maksimal utdata, forespørselsattributter, strømming) gjenkjenner den alle
   på samme måte: profilen sier det, klienten har lært det av en slik
   gjentakelse, eller et svar rapporterer resonneringstokens.
+  Resonneringskontrollene verifiserer selve resonneringen – hvilke
+  innsatsnivåer endepunktet godtar (`reasoning_support`), om modellen
+  resonnerer i det hele tatt og i hvilken kanal (`reasoning_channel`), og om
+  mer innsats gir mer resonnering (`reasoning_effort`) – og kjører bare når
+  profilen har en `reasoning_control`-blokk (godtatte innsatsnivåer,
+  standardnivå, synlig resonnering, forespørselsparameter); uten den sender de
+  ingenting og melder «ingen referanse».
 - **Forespørselsparametere:** resonnerende modeller avviser noen parametere: på
   Chat Completions `max_tokens` (de tar `max_completion_tokens`), og på alle
   protokoller samplingsparametere som `temperature`. Klienten utelater
@@ -491,6 +505,9 @@ pålitelig referanse for å skille modellens atferd fra mellomleddets.
 åpen bakende), og signaler om `downgrade.reasoning-collapse`,
 `downgrade.quantized-distilled` og `downgrade.partial-probabilistic-routing` når
 de endrer atferden.
+`reasoning_channel` sjekker `downgrade.reasoning-collapse` direkte, og
+`reasoning_support` legger til innsatsnivåene en modell godtar som
+identitetsbevis.
 
 ### `model_identity` — Modellidentitet og fingeravtrykk for nedgradering
 
@@ -725,7 +742,7 @@ tekst bare en lav advarsel.
 ## `capability` — Påståtte egenskaper
 
 **Fanger.** `capability.json-tool-fakery`: verktøykall, JSON-modus, strenge
-skjemaer, utdatalengde eller syn som påstås, men ikke leveres — eller
+skjemaer, utdatalengde, syn eller resonneringsinnsats som påstås, men ikke leveres — eller
 *over*oppfylles, et hint om en erstatning.
 
 ### `capability` — Verifisering av påståtte egenskaper
@@ -1007,7 +1024,7 @@ heuristikken teller for lavt), flagges ikke, og heller ikke, i reserveløsningen
 med én forespørsel, prompt-tokens under 2,5× estimatet. Sammenligningsmodus med
 en referanse av samme modell fanger mer enn 3 %. Hvis den leverte modellen er en annen enn
 den oppgitte, er den «riktige» tokenizeren ukjent. Skjulte resonneringstokens kan
-ikke telles utenfra. Tre størrelser opptil omtrent 2 400 tokens skiller en
+ikke telles utenfra. Fra `deep` sammenligner `reasoning_effort.billing` rapporterte resonneringstokens med tiden de tok, og fanger slik oppblåste resonneringstokens. Tre størrelser opptil omtrent 2 400 tokens skiller en
 proporsjonal faktor fra en fast overhead; en multiplikator som først slår inn
 ved mye større prompter, forblir usett.
 
@@ -1542,14 +1559,14 @@ De 16 relétriksene fra undersøkelsen fordeler seg slik på ekte.
 
 | # | Triks (ID) | Alvorlighet | Detektor(er) | Nåværende dekning |
 |---|---|---|---|---|
-| 1 | `downgrade.silent-substitution` | kritisk | `model_identity`, `quality_judge` | selvidentifikasjon, fingeravtrykk, `model`-felt; dommer; sammenligningsmodus |
-| 2 | `downgrade.reasoning-collapse` | kritisk | `model_identity`, `quality_judge` | bare fingeravtrykk og dommer; ingen egen vanskelighetsstige ennå |
+| 1 | `downgrade.silent-substitution` | kritisk | `model_identity`, `quality_judge`, `reasoning_support` | selvidentifikasjon, fingeravtrykk, `model`-felt; dommer; sammenligningsmodus; godtatte innsatsnivåer (`reasoning_support`) |
+| 2 | `downgrade.reasoning-collapse` | kritisk | `reasoning_channel`, `reasoning_effort`, `model_identity`, `quality_judge` | ingen resonneringssignal ved høy innsats på en gåteprobe (`reasoning_channel.presence`); et innsatsnivå som forkastes eller låses (`reasoning_effort.effect`); fingeravtrykk og dommer |
 | 3 | `downgrade.quantized-distilled` | høy | `quality_judge`, `model_identity` | dommer med en referanse; ingen fordelingstest ennå |
 | 4 | `downgrade.partial-probabilistic-routing` | høy | `model_identity` | bare hvis de utvalgte forespørslene treffer erstatningen; sampling i stort volum står på veikartet |
 | 5 | `context.window-truncation` | høy | `context_window` | stige med nål ved kanten + binærsøk; målt mot oppgitt |
 | 6 | `context.lost-in-middle-rag` | høy | `context_window` | dybdene 0,1/0,5/0,9 ved en middels størrelse |
 | 7 | `stream.fake-streaming` | middels | `streaming` | antall biter, tidspunkt for første token, jevnhet i oppholdene |
-| 8 | `billing.usage-inflation` | høy | `billing` | stigningstallet for rapporterte prompttokens over tre promptstørrelser mot et heuristisk anslag; i sammenligningsmodus referansens eksakte tall |
+| 8 | `billing.usage-inflation` | høy | `billing`, `reasoning_effort` | stigningstallet for rapporterte prompttokens over tre promptstørrelser mot et heuristisk anslag; i sammenligningsmodus referansens eksakte tall; rapporterte resonneringstokens uten tiden de tar (`reasoning_effort.billing`, fra deep) |
 | 9 | `billing.missing-usage` | middels | `billing`, `protocol_response`, `streaming` | om usage finnes, fordelingen og regnestykket; usage-bit i strømmen |
 | 10 | `privacy.prompt-logging-leakage` | høy | `prompt_cache` | prefiksbufring etter TTFT (til informasjon); deling mellom brukere og logging kan fortsatt ikke bevises med én nøkkel |
 | 11 | `infra.shared-upstream-key` | høy | — | veikart (kvote som synker i ro, lekkede forespørsels-ID-er fra oppstrøms) |

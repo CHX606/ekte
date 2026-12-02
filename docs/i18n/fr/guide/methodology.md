@@ -221,6 +221,10 @@ confiance.
   détecteurs que deep et mesure la performance avec et sans streaming ;
   **custom** exécute tous les détecteurs des dimensions choisies, à la
   profondeur de deep.
+  Parmi les vérifications du raisonnement, **standard** exécute
+  `reasoning_support`, **deep** ajoute `reasoning_channel` et
+  `reasoning_effort`, et **full** exécute `reasoning_effort` sur chaque niveau
+  d'effort pris en charge au lieu de deux.
 - **Code pur (par défaut) :** tous les détecteurs sauf `quality_judge` décident
   par du code déterministe — vérifications de texte et d'expressions
   régulières, arithmétique, statistiques de temps. Aucun second modèle requis.
@@ -239,6 +243,11 @@ confiance.
   être élevée qu'avec une référence, et seulement si au moins deux dimensions
   cœur ont réellement été comparées à elle (voir
   [Confiance du verdict](#confiance-du-verdict)).
+  Les vérifications du raisonnement répètent leurs sondes décisives sur la
+  référence : `reasoning_support` les niveaux au résultat inattendu,
+  `reasoning_channel` ses deux échantillons, `reasoning_effort` toute
+  l'échelle, dont le débit de raisonnement de la référence fixe aussi le
+  plafond de sa vérification de facturation.
 - **Base de connaissances :** le profil du modèle annoncé
   (`ekte/knowledge/data/*.yaml` et vos propres entrées dans `kb.db`) fournit la
   fenêtre de contexte annoncée, la sortie maximale, le tokenizer, les capacités,
@@ -275,6 +284,13 @@ confiance.
   reconnaissent toutes de la même façon : le profil l'indique, le client l'a
   appris d'une telle répétition, ou une réponse signale des tokens de
   raisonnement.
+  Les vérifications du raisonnement vérifient le raisonnement lui-même — quels
+  niveaux d'effort le point d'accès accepte (`reasoning_support`), si le
+  modèle raisonne et par quel canal (`reasoning_channel`), et si plus d'effort
+  donne plus de raisonnement (`reasoning_effort`) — et ne s'exécutent que si
+  le profil a un bloc `reasoning_control` (niveaux d'effort acceptés, niveau
+  par défaut, raisonnement visible, paramètre de requête) ; sans lui, elles
+  n'envoient rien et signalent « aucune référence ».
 - **Paramètres de requête :** les modèles de raisonnement refusent certains
   paramètres : sur Chat Completions `max_tokens` (ils prennent
   `max_completion_tokens`) et, quel que soit le protocole, les paramètres
@@ -522,6 +538,9 @@ celui d'une couche intermédiaire.
 moins cher ou ouvert), ainsi que les signaux de
 `downgrade.reasoning-collapse`, `downgrade.quantized-distilled` et
 `downgrade.partial-probabilistic-routing` lorsqu'ils changent le comportement.
+`reasoning_channel` vérifie directement `downgrade.reasoning-collapse`, et
+`reasoning_support` ajoute comme indice d'identité les niveaux d'effort qu'un
+modèle accepte.
 
 ### `model_identity` — Identité du modèle et empreinte de déclassement
 
@@ -768,7 +787,7 @@ avertissement faible.
 ## `capability` — Capacités annoncées
 
 **Détecte.** `capability.json-tool-fakery` : appel d'outils, mode JSON, schémas
-stricts, longueur de sortie ou vision annoncés mais non fournis — ou
+stricts, longueur de sortie, vision ou effort de raisonnement annoncés mais non fournis — ou
 *sur*-fournis, signe d'un substitut.
 
 ### `capability` — Vérification des capacités annoncées
@@ -1063,7 +1082,7 @@ l'heuristique sous-comptant) n'est pas signalée, pas plus que, dans le repli à
 une seule requête, des tokens de prompt sous 2,5× l'estimation. Le mode
 comparaison avec une référence du même modèle détecte plus de 3 %. Si le modèle servi
 diffère du modèle annoncé, le « bon » tokenizer est inconnu. Les tokens de
-raisonnement cachés ne se comptent pas de l'extérieur. Trois tailles jusqu'à
+raisonnement cachés ne se comptent pas de l'extérieur. À partir de `deep`, `reasoning_effort.billing` confronte les tokens de raisonnement rapportés au temps qu'ils ont pris, ce qui détecte les tokens de raisonnement gonflés. Trois tailles jusqu'à
 environ 2 400 tokens séparent un facteur proportionnel d'un surcoût fixe ; un
 multiplicateur qui n'apparaît que sur des prompts bien plus grands reste
 invisible.
@@ -1611,14 +1630,14 @@ Les 16 astuces de relais issues de la recherche se répartissent ainsi dans ekte
 
 | # | Astuce (id) | Gravité | Détecteur(s) | Couverture actuelle |
 |---|---|---|---|---|
-| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge` | auto-identification, empreintes, champ `model` ; juge ; mode comparaison |
-| 2 | `downgrade.reasoning-collapse` | critical | `model_identity`, `quality_judge` | empreintes et juge seulement ; pas encore d'échelle de difficulté dédiée |
+| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge`, `reasoning_support` | auto-identification, empreintes, champ `model` ; juge ; mode comparaison ; niveaux d'effort acceptés (`reasoning_support`) |
+| 2 | `downgrade.reasoning-collapse` | critical | `reasoning_channel`, `reasoning_effort`, `model_identity`, `quality_judge` | aucun signal de raisonnement à effort élevé sur une sonde énigme (`reasoning_channel.presence`) ; un niveau d'effort ignoré ou figé (`reasoning_effort.effect`) ; empreintes et juge |
 | 3 | `downgrade.quantized-distilled` | high | `quality_judge`, `model_identity` | juge avec une référence ; pas encore de test de distribution |
 | 4 | `downgrade.partial-probabilistic-routing` | high | `model_identity` | seulement si les requêtes échantillonnées tombent sur le substitut ; l'échantillonnage massif est sur la feuille de route |
 | 5 | `context.window-truncation` | high | `context_window` | échelle à aiguille en bordure + recherche dichotomique ; mesuré vs annoncé |
 | 6 | `context.lost-in-middle-rag` | high | `context_window` | profondeurs 0,1/0,5/0,9 à taille moyenne |
 | 7 | `stream.fake-streaming` | medium | `streaming` | nombre de fragments, moment du premier token, uniformité des écarts |
-| 8 | `billing.usage-inflation` | high | `billing` | pente des tokens de prompt rapportés sur trois tailles de prompt par rapport à une estimation heuristique ; en mode comparaison, les décomptes exacts de la référence |
+| 8 | `billing.usage-inflation` | high | `billing`, `reasoning_effort` | pente des tokens de prompt rapportés sur trois tailles de prompt par rapport à une estimation heuristique ; en mode comparaison, les décomptes exacts de la référence ; tokens de raisonnement rapportés sans le temps qu'ils coûtent (`reasoning_effort.billing`, à partir de deep) |
 | 9 | `billing.missing-usage` | medium | `billing`, `protocol_response`, `streaming` | présence, répartition et arithmétique de l'usage ; fragment d'usage du flux |
 | 10 | `privacy.prompt-logging-leakage` | high | `prompt_cache` | mise en cache par préfixe via le TTFT (indicatif) ; partage entre utilisateurs et journalisation restent improuvables avec une clé |
 | 11 | `infra.shared-upstream-key` | high | — | feuille de route (quota qui baisse au repos, identifiants de requête amont divulgués) |

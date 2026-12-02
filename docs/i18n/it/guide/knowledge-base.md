@@ -58,6 +58,10 @@ effort abituale del protocollo non va bene, `params` ed `extra`. Il blocco è
 ammesso solo con `reasoning: true`; un nome di effort che ekte non conosce viene
 accettato con un avviso. I controlli sul ragionamento lo usano come riferimento,
 quindi va preso dalla documentazione ufficiale del fornitore.
+I controlli sul ragionamento (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) vengono eseguiti solo per un profilo con questo blocco: un
+modello di ragionamento senza di esso riceve un rilievo informativo «nessun
+riferimento», nessuna sonda e nessun punteggio.
 
 Ogni rapporto registra il profilo rispetto a cui ha verificato (`knowledge`:
 fornitore, modello, come è stato risolto l'id, la sua origine e un'istantanea

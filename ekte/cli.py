@@ -464,6 +464,7 @@ def _build_dry_run_plan(target, options, baseline, judge_target, mode: str) -> d
     import ekte.detectors  # noqa: F401  -- populate the registry
     from ekte.detectors.base import select_detectors
     from ekte.detectors.performance import estimated_calls as estimated_probe_calls
+    from ekte.detectors.reasoning_effort import estimated_calls as estimated_effort_calls
 
     has_judge = bool(options.judge and (judge_target or baseline))
     has_baseline = baseline is not None
@@ -482,6 +483,9 @@ def _build_dry_run_plan(target, options, baseline, judge_target, mode: str) -> d
             calls = probe_calls = _surface_probe_calls(d, options, has_baseline=has_baseline)
         elif d.id == "reliability":
             calls = options.reliability_requests
+        elif d.id == "reasoning_effort":
+            # the effort ladder: two levels on deep/custom, every level on full
+            calls = estimated_effort_calls(options.suite)
         else:
             calls = d.cost_hint
         rows.append(

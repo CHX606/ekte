@@ -56,6 +56,10 @@ protokollens vanlige innsatsparameter ikke passer, `params` og `extra`. Blokken
 er bare tillatt med `reasoning: true`; et innsatsnavn ekte ikke kjenner, godtas
 med en advarsel. Resonneringskontrollene bruker den som referanse, så hent den
 fra leverandørens offisielle dokumentasjon.
+Resonneringskontrollene (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) kjører bare for en profil med denne blokken: en
+resonneringsmodell uten den får et informativt funn «ingen referanse», ingen
+probe og ingen poengsum.
 
 Hver rapport registrerer profilen den reviderte mot (`knowledge`: leverandør,
 modell, hvordan ID-en passet, kilden, og et fullstendig øyeblikksbilde med

@@ -97,7 +97,12 @@ A detector is one self-contained file in `ekte/detectors/`: a subclass of
 runs in (`min_suite`), an approximate `cost_hint` for `--dry-run`, and
 `async def run(self, ctx) -> DetectorResult`. `@register` adds it to the
 registry; `ekte/detectors/__init__.py` imports every module so the registry is
-complete.
+complete. Detectors that judge the same thing share a pure helper module with no
+client and no registered detector: `wire_attrs.py` serves `protocol_attrs.py`,
+and `reasoning_probe.py` serves `reasoning_support`, `reasoning_channel` and
+`reasoning_effort` (effort levels to probe, the puzzle prompt, reasoning signals
+and the effect and billing judgements), so their judgement is tested without a
+relay.
 
 Each detector publishes its **scoring scale** (`SCALE`, built with `scale.py`):
 every possible outcome of each check with its points, status and severity.

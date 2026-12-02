@@ -5,15 +5,23 @@
 | Suite | Détecteurs | Coût |
 |---|---|---|
 | `smoke` | connectivity, security | très faible |
-| `standard` | + protocol, protocol_request, protocol_response, model_identity, capability, streaming, billing, reliability | faible à moyen |
-| `deep` | + context_window, determinism, vision, injected_prompt, integrity, prompt_cache, performance, quality_judge (avec `--judge`) | plus élevé (les sondes de contexte long et de timing coûtent des tokens) |
-| `full` | les détecteurs de `deep`, performance mesurée avec et sans streaming | le plus élevé |
+| `standard` | + protocol, protocol_request, protocol_response, model_identity, capability, streaming, billing, reliability, reasoning_support | faible à moyen |
+| `deep` | + context_window, determinism, vision, injected_prompt, integrity, prompt_cache, performance, reasoning_channel, reasoning_effort, quality_judge (avec `--judge`) | plus élevé (les sondes de contexte long et de timing coûtent des tokens) |
+| `full` | les détecteurs de `deep`, performance mesurée avec et sans streaming, `reasoning_effort` sonde chaque niveau d'effort pris en charge | le plus élevé |
 | `custom` | uniquement les dimensions choisies, à la profondeur de `deep` | selon la sélection |
 
 La sonde de fenêtre de contexte est bornée par `--max-context-tokens` (200K par
 défaut), afin que l'audit d'un modèle à 1M de tokens reste abordable. `--only` /
 `--skip` exécutent ou écartent des détecteurs par leur id.
 Une fenêtre plus grande que le plafond `--max-context-tokens` est signalée comme *vérifiée jusqu'au plafond*, jamais comme tronquée.
+
+Les vérifications du raisonnement (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) ne s'exécutent que si le profil du modèle annoncé dans la
+base de connaissances a un bloc `reasoning_control` ; sinon chacune signale
+« aucune référence » et n'envoie rien. `reasoning_effort` envoie ses requêtes
+l'une après l'autre, chacune avec jusqu'à 8 192 tokens de sortie : 4 en `deep`
+et `custom`, jusqu'à 14 en `full`, le double en mode comparaison, ce qui en
+fait la plus lente des trois.
 
 ## Suite personnalisée
 

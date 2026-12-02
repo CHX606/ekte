@@ -59,6 +59,10 @@ ne convient pas, `params` et `extra`. Le bloc n'est permis qu'avec
 `reasoning: true` ; un nom d'effort inconnu d'ekte est accepté avec un
 avertissement. Les contrôles du raisonnement s'en servent comme référence :
 reprenez-le de la documentation officielle du fournisseur.
+Les contrôles du raisonnement (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) ne s'exécutent que pour un profil doté de ce bloc : un
+modèle de raisonnement sans lui reçoit un constat informatif « aucune référence
+», aucune sonde et aucun score.
 
 Chaque rapport consigne le profil utilisé pour l'audit (`knowledge` : fournisseur,
 modèle, manière dont l'id a été résolu, sa source et un instantané complet avec

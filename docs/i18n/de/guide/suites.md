@@ -5,9 +5,9 @@
 | Suite | Detektoren | Kosten |
 |---|---|---|
 | `smoke` | connectivity, security | sehr gering |
-| `standard` | + protocol, protocol_request, protocol_response, model_identity, capability, streaming, billing, reliability | gering–mittel |
-| `deep` | + context_window, determinism, vision, injected_prompt, integrity, prompt_cache, performance, quality_judge (mit `--judge`) | höher (Langkontext- und Timing-Tests kosten Token) |
-| `full` | die Detektoren von `deep`, Leistung mit und ohne Streaming gemessen | am höchsten |
+| `standard` | + protocol, protocol_request, protocol_response, model_identity, capability, streaming, billing, reliability, reasoning_support | gering–mittel |
+| `deep` | + context_window, determinism, vision, injected_prompt, integrity, prompt_cache, performance, reasoning_channel, reasoning_effort, quality_judge (mit `--judge`) | höher (Langkontext- und Timing-Tests kosten Token) |
+| `full` | die Detektoren von `deep`, Leistung mit und ohne Streaming gemessen, `reasoning_effort` prüft jede unterstützte Aufwandsstufe | am höchsten |
 | `custom` | nur die gewählten Dimensionen, in `deep`-Tiefe | je nach Auswahl |
 
 Der Kontextfenster-Test ist durch `--max-context-tokens` (Standard 200K)
@@ -15,6 +15,13 @@ begrenzt, sodass die Prüfung eines Modells mit 1M Token bezahlbar bleibt.
 `--only` / `--skip` führen einzelne Detektoren anhand ihrer Kennung aus oder
 lassen sie weg.
 Ein Fenster oberhalb der `--max-context-tokens`-Grenze wird als *bis zur Grenze verifiziert* gemeldet, nie als gekürzt.
+
+Die Reasoning-Prüfungen (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) laufen nur, wenn das Wissensbasis-Profil des angegebenen
+Modells einen `reasoning_control`-Block hat; sonst meldet jede „keine Referenz“
+und sendet nichts. `reasoning_effort` sendet seine Anfragen nacheinander, jede
+mit bis zu 8.192 Ausgabe-Token: 4 bei `deep` und `custom`, bis zu 14 bei
+`full`, im Vergleichsmodus doppelt so viele – damit ist es die langsamste der drei.
 
 ## Benutzerdefinierte Suite
 

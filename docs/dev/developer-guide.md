@@ -154,6 +154,28 @@ project's [Apache-2.0](../../LICENSE) license.
    detector id in backticks; `tests/test_methodology_scales.py` checks the
    tables against the `SCALE`.
 
+A few things that are easy to miss:
+
+- The finding catalog (`findings`) lives only in the main locale files
+  (`<code>.json`, not `en.json`); a detector's UI strings (name, scale labels,
+  check and result titles, recommendations) can go in a fragment of their own.
+- A result title built from a template with one subject (`f"Effort level
+  {level}"`) needs its pattern (`"Effort level {1}"`) in
+  `ekte.i18n.RESULT_TITLE_PATTERNS`; fixed titles per outcome are best looked
+  up from a module-level dict, which `tests/test_web_locales.py` can read.
+- The translated methodology tables need not be typed by hand:
+  `expected_rows(det_id)` and the vocabulary in
+  `tests/test_methodology_scales.py` give each row; only the prose is written
+  per language.
+- A new `standard`-suite detector changes what an old evidence file replays:
+  `tests/test_replay.py` allows the new detector's entry explicitly. A
+  detector that sends requests on the default mock target changes
+  `tests/fixtures/standard_audit_requests.jsonl`; regenerate it with
+  `EKTE_UPDATE_REQUEST_SNAPSHOT=1` and review the diff.
+- Detectors that judge the same thing share a pure helper module
+  (`wire_attrs.py`, `reasoning_probe.py`) so the judgement is tested without a
+  relay.
+
 ### Changing probe prompts
 
 Probe texts are calibration data. Changing one in `ekte/prompts/en.json` can

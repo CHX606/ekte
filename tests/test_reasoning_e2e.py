@@ -198,21 +198,23 @@ async def test_a_profile_without_reasoning_control_scores_as_before_the_feature(
 # --------------------------------------------------------------------------- #
 # Dry run and re-score
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize(("suite", "effort_calls"), [("deep", 4), ("full", 14)])
+@pytest.mark.parametrize(("suite", "effort_calls"), [("deep", 4), ("full", 10)])
 def test_the_dry_run_lists_the_reasoning_detectors_with_their_cost(suite, effort_calls):
     from typer.testing import CliRunner
 
     from ekte.cli import app
 
+    # gpt-5.5: none/low/medium/high/xhigh (#371: counted from the profile;
+    # tests/test_reasoning_cost.py checks the counts against the mock relay)
     res = CliRunner().invoke(
         app,
-        ["check", "--base-url", BASE_URL, "--model", REASONING_MODEL,
+        ["check", "--base-url", BASE_URL, "--model", "gpt-5.5",
          "--suite", suite, "--dry-run", "--json"],
     )
     assert res.exit_code == 0, res.output
     rows = {d["id"]: d for d in json.loads(res.stdout)["detectors"]}
     assert {d: rows[d]["est_calls"] for d in REASONING} == {
-        "reasoning_support": 9, "reasoning_channel": 2, "reasoning_effort": effort_calls,
+        "reasoning_support": 10, "reasoning_channel": 2, "reasoning_effort": effort_calls,
     }
     assert rows["reasoning_support"]["min_suite"] == "standard"
     assert rows["reasoning_channel"]["min_suite"] == rows["reasoning_effort"]["min_suite"] == "deep"

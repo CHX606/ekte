@@ -27,6 +27,7 @@ from ekte.detectors.reasoning_channel import (
     judge_shape,
 )
 from ekte.detectors.reasoning_probe import (
+    BILLING_CEILING_TPS,
     make_puzzle,
     probe_level,
     puzzle_answer,
@@ -35,6 +36,7 @@ from ekte.detectors.reasoning_probe import (
     shows_reasoning,
     timing_plausible,
 )
+from ekte.knowledge.schema import PerformanceReference
 from ekte.models import CompletionOutcome, DetectorResult, RiskLevel, Severity, Status, TargetConfig
 from ekte.runner import _fit_client
 from ekte.scoring import build_dimensions, build_verdict
@@ -471,11 +473,30 @@ async def test_fake_reasoning_tokens_without_time_are_not_present(
     assert presence.evidence["samples"][0]["reasoning_tokens"] == 4000
 
 
-async def test_padding_on_an_honest_model_without_extra_time_is_implausible(
+async def test_a_fast_genuine_host_without_a_measured_rate_is_present(
     reasoning_audit_context, reasoning_server
 ):
+    """#371: 7500 reasoning tokens in 3 s (2,500 tokens/s) is what a
+    wafer-scale or LPU host decodes; without a profile or baseline rate the
+    constant ceiling lies well above it, so it is credited, not implausible."""
     reasoning_server.phantom_reasoning_tokens = 6000  # 7500 tokens in 3 s
     result = await _run(reasoning_audit_context)
+    assert _keys(result)[0] == "present" and _high(result) == []
+    presence = next(f for f in result.findings if f.id == PRESENCE)
+    assert presence.evidence["ceiling_source"] == "constant"
+    assert presence.evidence["ceiling_tps"] == BILLING_CEILING_TPS
+    rate = presence.evidence["samples"][0]["claimed_tokens_per_s"]
+    assert 2000 < rate < BILLING_CEILING_TPS
+
+
+async def test_padding_against_a_measured_profile_rate_is_implausible(
+    reasoning_audit_context, reasoning_server
+):
+    """The same padding is implausible against a measured decode rate."""
+    ctx = reasoning_audit_context
+    ctx.profile = reasoning_profile(performance=PerformanceReference(decode_tps=(60.0, 100.0)))
+    reasoning_server.phantom_reasoning_tokens = 6000
+    result = await _run(ctx)
     assert _keys(result)[0] == "implausible" and _high(result) == []
 
 

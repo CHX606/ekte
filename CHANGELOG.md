@@ -64,8 +64,10 @@ ekte has three eras:
     of the claimed reasoning tokens, or a raw-only channel of the native
     protocol); summary-sized text or text in one sample is informational
     (`summary_text`). Reasoning tokens claimed faster than 3× the baseline's or
-    the profile's decode rate (else 1500 tokens/s) are not credited: presence
-    becomes a medium warning (`implausible`), never PASS or HIGH. The puzzle
+    the profile's decode rate (else 10,000 tokens/s, well above the fastest
+    known hosts, so a fast genuine host is not judged without a measured rate,
+    [#371](https://github.com/mn567250/ekte/issues/371)) are not credited:
+    presence becomes a medium warning (`implausible`), never PASS or HIGH. The puzzle
     and the `reasoning_support` probe vary their wording (and the puzzle its
     answer keyword) with the run nonce, so no fixed text marks them. The
     puzzle answer stays unscored, with the reason documented.
@@ -76,7 +78,7 @@ ekte has three eras:
     tokens and more time; on `full` also a rank correlation of at least 0.6)
     is a medium failure, the parameter dropped or pinned. Reported reasoning
     tokens that grow without the time to produce them (faster than 3× the
-    profile's decode rate, the baseline's rate, or 1,500 tokens/s) are a
+    profile's decode rate, the baseline's rate, or 10,000 tokens/s) are a
     medium billing failure, but only when the missing time exceeds the latency
     noise (the spread between a level's samples, at least 1 s), so a fast host
     with queueing jitter is not called padded; reasoning that grows without
@@ -86,8 +88,12 @@ ekte has three eras:
     adaptive-thinking models may think little at any effort; a small increase
     (at least 1.2×, or out of order on `full`) without a baseline is only a
     `weak` warning. These thresholds are uncalibrated first estimates
-    (#290, #366, #367). It is the slowest of the three: 4
-    requests on `deep`, up to 14 on `full`, each allowed 8,192 output tokens.
+    (#290, #366, #367). On `full` the levels follow the profile's own order
+    (a vendor-specific level where the vendor ranks it), and the rank
+    correlation needs at least three levels with a median, else the effect is
+    not assessed (#371). It is the slowest of the three: 4
+    requests on `deep`, two per supported level on `full`, each allowed 8,192
+    output tokens.
   - In compare mode each detector repeats its decisive probes on the baseline
     and sets `baseline_compared`, so a stale reference cannot raise a HIGH.
   - **Knowledge base:** the optional `reasoning_control` block records the
@@ -136,8 +142,12 @@ ekte has three eras:
     Completions only for a model that refuses `max_tokens` (OpenAI's reasoning
     models), otherwise as `max_tokens`, so a strict non-OpenAI vendor no longer
     rejects every probe.
-  - `ekte check --dry-run` counts `reasoning_effort` as 4 calls on `deep` and
-    14 on `full`. Re-scoring a run recorded before these detectors leaves them
+  - `ekte check --dry-run` counts the three reasoning detectors' requests from
+    the claimed model's profile (#371): `reasoning_support` the control, every
+    level including vendor-specific ones and a possible repeat of each level the
+    model refuses; `reasoning_effort` two per ladder level; the baseline's
+    requests in compare mode; none without a `reasoning_control` reference. A
+    test counts them against the mock relay. Re-scoring a run recorded before these detectors leaves them
     inconclusive (`replay.missing`) and every other result unchanged.
   - For developers: the mock relay can serve a reasoning model (accepted
     effort levels, reasoning tokens and text per level, thinking time on a
@@ -151,9 +161,13 @@ ekte has three eras:
   - **Known limitations, to verify against live models:** the puzzle's
     reasoning cost at low and high effort is not calibrated on a real model
     (the 128-token floor for a usable top level and the 1.5× effect ratio are
-    first estimates), nor is the 1,500 tokens/s fallback ceiling of the
+    first estimates), nor is the 10,000 tokens/s fallback ceiling of the
     billing check; the Anthropic effort path `output_config.effort` comes from
-    the API reference, not a live call. See
+    the API reference, not a live call. `gemini-2.5-pro` no longer lists
+    `none`: it cannot turn thinking off (thinking budget at least 128), and the
+    compatibility layer maps `none` to a budget of 0 (#371). `reasoning_control`
+    `default` is informational (no check reads it), and `efforts` must keep the
+    vocabulary levels lowest to highest. See
     [Reasoning checks: open calibration](docs/dev/knowledge-base.md#reasoning-checks-open-calibration).
 - **A Jobs page for everything that is running** ([#327](https://github.com/mn567250/ekte/issues/327)).
   `/jobs` lists every running and queued audit and monitor run in one list,

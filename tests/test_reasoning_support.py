@@ -261,7 +261,10 @@ async def test_a_level_the_claimed_model_refuses_is_accepted(
     assert levels["max"] == "accepted_unsupported"
     assert _high(result) == ["reasoning_support.level.max"]
     assert _sent_efforts(reasoning_server).count("max") == 2  # reproduced
-    assert result.evidence["calls"] == 9 == ReasoningSupportDetector.cost_hint
+    # the control, 7 levels, one repeat; at most the planned count (#371)
+    assert result.evidence["calls"] == 9 == len(reasoning_server.requests)
+    assert ReasoningSupportDetector.planned_calls(
+        reasoning_audit_context.options, reasoning_audit_context.profile, has_baseline=False) > 9
     assert result.status == Status.FAIL
     finding = next(f for f in result.findings if f.subject == "max")
     assert finding.evidence["repeat_status_code"] == 200

@@ -720,38 +720,38 @@ får aldri HIGH uten referanse.
 
 ### `reasoning_channel` — Resonneringskanal
 
-**Slik virker den.** Deep og full, og bare når profilen oppgir en resonneringsmodell med en
-`reasoning_control`-blokk i kunnskapsbasen; ellers sendes ingenting og
-ingenting telles. En liten gåte (det minste tallet med tre gitte rester;
-tallene, ordlyden og svarnøkkelordet endres for hver kjøring, slik at ingen fast
-formulering kjennetegner proben) sendes to ganger med innsatsen `high`, eller
-det høyeste støttede nivået under, uten strømming og med plass til 8192
-utdata-tokens. En prøve viser resonnering når bruken spesifiserer
+**Slik virker den.** Deep og full, og bare når profilen oppgir en
+resonneringsmodell med en `reasoning_control`-blokk i kunnskapsbasen; ellers
+sendes ingenting og ingenting telles. En liten gåte (det minste tallet med tre
+gitte rester; tallene, ordlyden og svarnøkkelordet endres for hver kjøring, slik
+at ingen fast formulering kjennetegner proben) sendes to ganger med innsatsen
+`high`, eller det høyeste støttede nivået under, uten strømming og med plass til
+8192 utdata-tokens. En prøve viser resonnering når bruken spesifiserer
 resonneringstokens, når resonneringstekst eller -blokker kommer tilbake, eller
 når de rapporterte utdata-tokenene er minst 1,5 ganger det synlige svaret og
-minst 20 flere. Resonneringstokens som bruken oppgir (256 eller flere), må
-passe med tiden forespørselen tok: høyst 3 ganger referansens egen rate i
-sammenligningsmodus, ellers 3 ganger profilens dekoderate, ellers 1500 tokens
-per sekund. En prøve som oppgir dem raskere, godskrives ikke og gjør
-tilstedeværelsen til en middels advarsel, for et relé kan skrive hvilket som
-helst tall i bruken, men ikke spare tiden. Tilstedeværelse: begge prøvene
-besvart og ingen viser resonnering er HIGH, en erstatning uten resonnering
-(`downgrade.reasoning-collapse`); en mislykket prøve gjør at den ikke vurderes.
-Form, vurdert bare når resonnering er til stede: rå resonneringstekst i begge
-prøvene fra en modell der kunnskapsbasen sier `visible: none`, er HIGH. Tekst
-er rå når lengden (4 tegn per token) er minst en firedel av de oppgitte
-resonneringstokenene, eller når den kommer på en kanal bare for råtekst i
-leverandørens native protokoll (Responses `reasoning_text`). Tekst i
-sammendragsstørrelse, eller tekst i bare én prøve, kan komme fra et relé som
-legger til sammendrag, og er informativ. Ingen tekst der oppføringen sier `raw`
-eller `summary`, er en lav advarsel. Råtekst mot sammendrag telles ellers ikke;
-bevisene registrerer resonneringstegn mot resonneringstokens, de oppgitte
+minst 20 flere. Resonneringstokens som bruken oppgir (256 eller flere), må passe
+med tiden forespørselen tok: høyst 3 ganger referansens egen rate i
+sammenligningsmodus, ellers 3 ganger profilens dekoderate, ellers 10 000 tokens
+per sekund, godt over de raskeste kjente vertene. En prøve som oppgir dem
+raskere, godskrives ikke og gjør tilstedeværelsen til en middels advarsel, for
+et relé kan skrive hvilket som helst tall i bruken, men ikke spare tiden.
+Tilstedeværelse: begge prøvene besvart og ingen viser resonnering er HIGH, en
+erstatning uten resonnering (`downgrade.reasoning-collapse`); en mislykket prøve
+gjør at den ikke vurderes. Form, vurdert bare når resonnering er til stede: rå
+resonneringstekst i begge prøvene fra en modell der kunnskapsbasen sier
+`visible: none`, er HIGH. Tekst er rå når lengden (4 tegn per token) er minst en
+firedel av de oppgitte resonneringstokenene, eller når den kommer på en kanal
+bare for råtekst i leverandørens native protokoll (Responses `reasoning_text`).
+Tekst i sammendragsstørrelse, eller tekst i bare én prøve, kan komme fra et relé
+som legger til sammendrag, og er informativ. Ingen tekst der oppføringen sier
+`raw` eller `summary`, er en lav advarsel. Råtekst mot sammendrag telles ellers
+ikke; bevisene registrerer resonneringstegn mot resonneringstokens, de oppgitte
 tokenene per sekund og om gåten ble løst. Svaret telles ikke: en sterk modell
-uten resonnering løser også en liten restgåte, og en ekte resonneringsmodell
-kan ta feil, så riktigheten skiller de to i ingen retning. I
-sammenligningsmodus får referansen de samme to prøvene: en referanse uten
-resonnering gjør at tilstedeværelsen ikke vurderes, og en referanse som
-returnerer tekst i samme kanal, gjør uventet tekst om til samsvar.
+uten resonnering løser også en liten restgåte, og en ekte resonneringsmodell kan
+ta feil, så riktigheten skiller de to i ingen retning. I sammenligningsmodus får
+referansen de samme to prøvene: en referanse uten resonnering gjør at
+tilstedeværelsen ikke vurderes, og en referanse som returnerer tekst i samme
+kanal, gjør uventet tekst om til samsvar.
 
 | Kontroll | Utfall | Status | Effekt |
 |---|---|---|---|
@@ -885,7 +885,8 @@ ikke hele det oppgitte taket. Ett bilde er en indikasjon, ikke bevis.
 profilen oppgir en resonneringsmodell med en `reasoning_control`-blokk i
 kunnskapsbasen; ellers sendes ingenting og ingenting vurderes. Stigen er i deep
 og custom det laveste støttede innsatsnivået og `high` (eller det høyeste
-støttede nivået under), og i full hvert støttet nivå; en modell med bare ett
+støttede nivået under), og i full hvert støttet nivå i profilens rekkefølge (et
+leverandørspesifikt nivå der leverandøren plasserer det); en modell med bare ett
 nivå gir ingen kontrast, og ingenting sendes. Hvert nivå får kjøringens gåte to
 ganger, uten strømming og med plass til 8192 utdatatokener, flettet (hvert nivå
 én gang med én gåte, så hvert nivå igjen med en annen) og én forespørsel om
@@ -896,8 +897,10 @@ ellers resonneringstegnene delt på 4; tiden T er forespørselens totale
 forsinkelse; begge tas som median per nivå. Effekt: `scales` når median R på
 øverste nivå er minst 1,5 ganger det laveste nivåets og median T er lengre; i
 full må også Spearmans rangkorrelasjon mellom nivårekkefølgen og median R være
-minst 0,6 (nivåene imellom er belegg, ikke vurdert for seg). En median R under
-128 tokener på øverste nivå betyr at gåten ikke krevde resonnering: ikke
+minst 0,6 (nivåene imellom er belegg, ikke vurdert for seg). Svarer færre enn
+tre nivåer på en stige med tre eller flere, rangeres ikke rekkefølgen og
+effekten vurderes ikke; en stige med to nivåer vurderes som i deep. En median R
+under 128 tokener på øverste nivå betyr at gåten ikke krevde resonnering: ikke
 vurdert, aldri flat. Resonnering som vokser uten lengre median for T, vurderes
 ikke: med to prøver per nivå avgjør køjitter tiden, og om tokenene er ekte, er
 faktureringskontrollens spørsmål. Uten en referanse som skalerer, krever `flat`
@@ -911,13 +914,13 @@ hver prøve spesifiserer resonneringstokenene sine, ΔR er minst 256 (token-gulv
 i tidskontrollen per forespørsel i `reasoning_channel`), og tiden ΔR trenger ved
 taket, overstiger ΔT med mer enn latensstøyen: det største latensspennet mellom
 ett nivås prøver, minst 1 s. Taket er 3 × den øvre enden av profilens
-`performance.decode_tps`, ellers 1 500 tokener/s. Disse tersklene (128, 512,
-1,2, 1,5, 0,6, 256, 1 s) er ukalibrerte første anslag. I sammenligningsmodus får
-referansen samme stige: et flatt mål mot en referanse som skalerer er
-`ignored_by_relay`, begge flate er ikke vurdert, og taket blir 3 × referansens
-egen implisitte rate. Belegget viser per nivå hver prøves R, T og kilden til R,
-medianene, forholdet, ρ (full), ΔR, ΔT, den implisitte raten og taket med
-opphav.
+`performance.decode_tps`, ellers 10 000 tokener/s, godt over de raskeste kjente
+vertene. Disse tersklene (128, 512, 1,2, 1,5, 0,6, 256, 1 s) er ukalibrerte
+første anslag. I sammenligningsmodus får referansen samme stige: et flatt mål
+mot en referanse som skalerer er `ignored_by_relay`, begge flate er ikke
+vurdert, og taket blir 3 × referansens egen implisitte rate. Belegget viser per
+nivå hver prøves R, T og kilden til R, medianene, forholdet, ρ (full), ΔR, ΔT,
+den implisitte raten og taket med opphav.
 
 | Kontroll | Utfall | Status | Effekt |
 |---|---|---|---|

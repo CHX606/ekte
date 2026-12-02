@@ -22,6 +22,7 @@ from ekte.detectors.reasoning_effort import (
     EFFECT,
     SCALE,
     ReasoningEffortDetector,
+    _judge,
 )
 from ekte.detectors.reasoning_probe import (
     BILLING_CEILING_TPS,
@@ -82,7 +83,7 @@ def _sent(server: MockServer) -> list[str | None]:
         (["low", "medium", "high"], "deep", ["low", "high"]),
         (["low", "medium", "high"], "custom", ["low", "high"]),
         (["low", "medium", "high"], "full", ["low", "medium", "high"]),
-        (["high", "low", "minimal"], "deep", ["minimal", "high"]),  # vocabulary order
+        (["minimal", "low", "high"], "deep", ["minimal", "high"]),
         (["minimal", "low", "medium", "high", "xhigh"], "deep", ["minimal", "high"]),
         (["minimal", "low", "medium", "high", "xhigh"], "full",
          ["minimal", "low", "medium", "high", "xhigh"]),
@@ -90,7 +91,10 @@ def _sent(server: MockServer) -> list[str | None]:
         (["high"], "deep", ["high"]),  # no contrast
         (["high"], "full", ["high"]),
         (["xhigh", "max"], "deep", ["xhigh"]),  # probe_level = the lowest
-        (["low", "turbo"], "full", ["low", "turbo"]),  # own names last
+        (["low", "turbo"], "full", ["low", "turbo"]),
+        # #371: a vendor-specific name sits where the profile ranks it
+        (["low", "turbo", "high", "max"], "full", ["low", "turbo", "high", "max"]),
+        (["low", "turbo", "high", "max"], "deep", ["low", "high"]),
     ],
 )
 def test_ladder(efforts, suite, levels):
@@ -220,9 +224,32 @@ def test_thresholds_are_named_and_shared_with_the_timing_check():
     assert 1 < EFFECT_WEAK_RATIO < EFFECT_RATIO
 
 
+def _stats(medians: dict[str, float | None]) -> dict[str, dict]:
+    return {lv: {"median_reasoning": m, "median_latency_ms": None if m is None else 1000 + m}
+            for lv, m in medians.items()}
+
+
+def test_rank_correlation_needs_three_levels():
+    """#371: a missing median is not silently dropped from the ranking."""
+    levels = ["low", "medium", "high", "xhigh"]
+    ok = _stats({"low": 200, "medium": 600, "high": 1500, "xhigh": 3000})
+    assert _judge(levels, ok, True) == ("scales", {"ratio": 15.0, "rho": 1.0})
+    # two middle levels failed: two points left, no ranking, no verdict
+    gaps = _stats({"low": 200, "medium": None, "high": None, "xhigh": 3000})
+    key, metrics = _judge(levels, gaps, True)
+    assert key == "not_assessed" and metrics["reason"] == "too_few_levels"
+    assert metrics["rho"] is None
+    # three of four answered: ranked over those
+    one_gap = _stats({"low": 200, "medium": None, "high": 1500, "xhigh": 3000})
+    assert _judge(levels, one_gap, True)[0] == "scales"
+    # a two-level ladder on full is judged as on deep (nothing to rank)
+    two = _stats({"none": 200, "high": 1500})
+    assert _judge(["none", "high"], two, True) == ("scales", {"ratio": 7.5, "rho": None})
+
+
 def test_billing_ceiling_sources():
     assert billing_ceiling(None) == (BILLING_CEILING_TPS, "constant")
-    assert BILLING_CEILING_TPS == 1500
+    assert BILLING_CEILING_TPS == 10000
     assert billing_ceiling((40.0, 120.0)) == (360.0, "profile")
     assert billing_ceiling((40.0, 120.0), 500.0) == (1500.0, "baseline")
     assert billing_ceiling(None, 0.0) == (BILLING_CEILING_TPS, "constant")
@@ -276,7 +303,7 @@ async def test_honest_relay_deep(reasoning_audit_context, reasoning_server):
     billing = _finding(result, BILLING).evidence
     assert billing["delta_reasoning"] == 1300
     assert billing["implied_rate"] == pytest.approx(500, rel=0.05)
-    assert billing["ceiling_tps"] == 1500 and billing["ceiling_source"] == "constant"
+    assert billing["ceiling_tps"] == 10000 and billing["ceiling_source"] == "constant"
     assert result.evidence["calls"] == 4 and result.baseline_compared is False
 
 
@@ -383,17 +410,33 @@ async def test_phantom_tokens_scale_but_are_billed_without_time(
     reasoning_audit_context, reasoning_server, suite
 ):
     reasoning_audit_context.options.suite = suite
-    reasoning_server.phantom_reasoning_tokens = {"medium": 2000, "high": 6000}
+    reasoning_server.phantom_reasoning_tokens = {"medium": 20000, "high": 40000}
     result = await _run(reasoning_audit_context)
     assert _keys(result) == ("scales", "phantom")
     billing = _finding(result, BILLING)
     assert billing.severity == Severity.MEDIUM and billing.status == Status.FAIL
     ev = billing.evidence
     assert ev["ceiling_source"] == "constant" and ev["ceiling_tps"] == BILLING_CEILING_TPS
-    assert ev["delta_reasoning"] == 7300
+    assert ev["delta_reasoning"] == 41300
     assert ev["implied_rate"] > BILLING_CEILING_TPS
     assert billing.recommendation
     assert result.score == 65.0
+
+
+@pytest.mark.parametrize("suite", ["deep", "full"])
+async def test_a_fast_genuine_host_without_a_measured_rate_is_consistent(
+    reasoning_audit_context, reasoning_server, suite
+):
+    """#371: padding of a few thousand tokens over a few seconds is what a
+    wafer-scale or LPU host decodes (about 2,800 tokens/s here): without a
+    profile or baseline rate it is not phantom."""
+    reasoning_audit_context.options.suite = suite
+    reasoning_server.phantom_reasoning_tokens = {"medium": 2000, "high": 6000}
+    result = await _run(reasoning_audit_context)
+    assert _keys(result) == ("scales", "consistent")
+    ev = _finding(result, BILLING).evidence
+    assert ev["ceiling_source"] == "constant"
+    assert 2000 < ev["implied_rate"] < BILLING_CEILING_TPS
 
 
 async def test_a_profile_decode_rate_sets_the_ceiling(reasoning_audit_context, reasoning_server):

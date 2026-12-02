@@ -25,12 +25,14 @@ from __future__ import annotations
 from typing import Any
 
 from ekte.clients import detect_api
+from ekte.config import AuditOptions
 from ekte.context import AuditContext
 from ekte.detectors import advice
 from ekte.detectors.base import Detector, register
 from ekte.detectors.reasoning_probe import (
     BILLING_MIN_DELTA,
     BILLING_NOISE_FLOOR_MS,
+    EFFECT_MIN_RHO_POINTS,
     billing_ceiling,
     implied_rate,
     judge_billing,
@@ -39,12 +41,13 @@ from ekte.detectors.reasoning_probe import (
     make_puzzle,
     median,
     output_limit,
+    profile_control,
     puzzle_correct,
     reasoning_amount,
     spearman,
 )
 from ekte.detectors.scale import Scale, outcome
-from ekte.knowledge.schema import KNOWN_EFFORTS
+from ekte.knowledge.schema import ReasoningControl, ResolvedProfile
 from ekte.models import (
     CompletionOutcome,
     DetectorResult,
@@ -126,10 +129,17 @@ _SINGLE_LEVEL = ("The knowledge base lists one effort level for this model, so t
 SAMPLES = 2  # per level
 
 
-def estimated_calls(suite: str) -> int:
-    """Upper bound of the target requests for a dry-run plan: two samples at
-    every known level on ``full``, at two levels otherwise (see :func:`ladder`)."""
-    return SAMPLES * (len(KNOWN_EFFORTS) if suite == "full" else 2)
+def planned_calls(control: ReasoningControl | None, suite: str, *, has_baseline: bool) -> int:
+    """The requests :class:`ReasoningEffortDetector` sends for a profile's
+    control (``None``: no reference, none sent): two samples at every level of
+    its :func:`ladder`, none for a single level, and the same sweep on the
+    baseline in compare mode (#371)."""
+    if control is None:
+        return 0
+    levels = ladder(control, suite)
+    if len(levels) < 2:
+        return 0
+    return SAMPLES * len(levels) * (2 if has_baseline else 1)
 _OUTPUT_LIMIT = 8192  # room to think: no level is cut off before it answers
 
 
@@ -171,14 +181,21 @@ def level_stats(level: str, samples: list[CompletionOutcome]) -> dict[str, Any]:
 def _judge(levels: list[str], stats: dict[str, dict[str, Any]], full: bool,
            baseline: str | None = None) -> tuple[str, dict[str, Any]]:
     low, top = stats[levels[0]], stats[levels[-1]]
-    medians = [stats[lv]["median_reasoning"] for lv in levels]
-    rho = spearman([m for m in medians if m is not None]) if full else None
-    key = judge_effect(low["median_reasoning"], top["median_reasoning"],
-                       low["median_latency_ms"], top["median_latency_ms"],
-                       rho=rho, full=full, baseline=baseline)
+    # The level order needs a third level to mean anything: a two-level ladder
+    # on full is judged as on deep (#371).
+    ranked = full and len(levels) >= EFFECT_MIN_RHO_POINTS
+    points = [m for lv in levels if (m := stats[lv]["median_reasoning"]) is not None]
+    rho = spearman(points) if ranked and len(points) >= EFFECT_MIN_RHO_POINTS else None
     r_low, r_top = low["median_reasoning"], top["median_reasoning"]
     ratio = r_top / r_low if r_low and r_top is not None else None
-    return key, {"ratio": _round(ratio, 2), "rho": _round(rho, 3)}
+    metrics = {"ratio": _round(ratio, 2), "rho": _round(rho, 3)}
+    if ranked and rho is None:
+        # Too few levels answered to rank them: no verdict, not a silently
+        # shorter ladder.
+        return "not_assessed", {**metrics, "reason": "too_few_levels"}
+    key = judge_effect(r_low, r_top, low["median_latency_ms"], top["median_latency_ms"],
+                       rho=rho, full=ranked, baseline=baseline)
+    return key, metrics
 
 
 def _deltas(levels: list[str], stats: dict[str, dict[str, Any]]) -> dict[str, Any]:
@@ -200,7 +217,14 @@ class ReasoningEffortDetector(Detector):
     name = "Reasoning effort"
     dimension = Dimension.CAPABILITY
     min_suite = "deep"
-    cost_hint = 14  # 2 × up to 7 levels in full; 4 in deep (estimated_calls)
+    # 2 samples × the 7 vocabulary levels on full (4 on deep); the profile's
+    # own count, baseline included, is planned_calls (--dry-run uses it).
+    cost_hint = 14
+
+    @classmethod
+    def planned_calls(cls, options: AuditOptions, profile: ResolvedProfile | None, *,
+                      has_baseline: bool) -> int:
+        return planned_calls(profile_control(profile), options.suite, has_baseline=has_baseline)
 
     async def run(self, ctx: AuditContext) -> DetectorResult:
         result = self.new_result(scoring=SCALE.scoring())

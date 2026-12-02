@@ -358,3 +358,26 @@ def test_constants_are_defined_once():
     assert research.KNOWN_EFFORTS is KNOWN_EFFORTS
     assert research.DEFAULT_EFFORT_PARAMS is DEFAULT_EFFORT_PARAMS
     assert KNOWN_EFFORTS == ("none", "minimal", "low", "medium", "high", "xhigh", "max")
+
+
+def test_efforts_must_keep_the_vocabulary_order():
+    """#371: the checks take ``efforts`` as lowest to highest; vendor names sit
+    anywhere, the vocabulary names keep their order."""
+
+    from ekte.knowledge.schema import ReasoningControl
+
+    assert ReasoningControl(efforts=["low", "turbo", "high"], visible="none").efforts == [
+        "low", "turbo", "high"]
+    with pytest.raises(ValidationError, match="lowest to highest"):
+        ReasoningControl(efforts=["high", "low"], visible="none")
+
+
+def test_gemini_2_5_pro_cannot_turn_thinking_off():
+    """#371: 2.5 Pro refuses a thinking budget of 0 (minimum 128), which the
+    compatibility layer sends for reasoning_effort none; the Flash tiers take it."""
+    kb = load_knowledge_base(include_user=False)
+    efforts = {m: kb.resolve(m, "google").model.reasoning_control.efforts
+               for m in ("gemini-2.5-pro", "gemini-2.5-flash", "gemini-2.5-flash-lite")}
+    assert "none" not in efforts["gemini-2.5-pro"]
+    assert efforts["gemini-2.5-pro"] == ["minimal", "low", "medium", "high"]
+    assert efforts["gemini-2.5-flash"][0] == efforts["gemini-2.5-flash-lite"][0] == "none"

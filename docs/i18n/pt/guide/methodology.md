@@ -748,40 +748,40 @@ pontuado. Um fornecedor cuja API nativa não é nenhum dos protocolos do ekte
 
 ### `reasoning_channel` — Canal de raciocínio
 
-**Como funciona.** Deep e full, e só quando o perfil declara um modelo de raciocínio com um
-bloco `reasoning_control` na base de conhecimento; caso contrário nada é
-enviado nem pontuado. Um pequeno enigma (o menor número com três restos dados;
-os números, a formulação e a palavra-chave da resposta mudam a cada execução,
-para que nenhuma frase fixa denuncie a sonda) é enviado duas vezes com esforço
-`high`, ou o nível suportado mais alto abaixo dele, sem streaming e com espaço
-para 8192 tokens de saída. Uma amostra mostra raciocínio quando o uso
-discrimina tokens de raciocínio, quando voltam texto ou blocos de raciocínio,
-ou quando os tokens de saída reportados são pelo menos 1,5 vezes a resposta
-visível e pelo menos 20 a mais. Os tokens de raciocínio que o uso declara (256
-ou mais) têm de caber no tempo que o pedido demorou: no máximo 3 vezes a taxa
-própria da referência em modo de comparação, senão 3 vezes a taxa de
-descodificação do perfil, senão 1500 tokens por segundo. Uma amostra que os
-declara mais depressa não é creditada e torna a presença um aviso médio, pois
-um relay pode escrever qualquer número no uso, mas não poupar o tempo.
-Presença: ambas as amostras respondidas e nenhuma com raciocínio é HIGH, um
-substituto sem raciocínio (`downgrade.reasoning-collapse`); uma amostra
-falhada deixa-a por avaliar. Forma, avaliada só quando há raciocínio: texto de
-raciocínio em bruto em ambas as amostras de um modelo cuja entrada na base de
-conhecimento diz `visible: none` é HIGH. O texto é em bruto quando o seu
-comprimento (4 caracteres por token) é pelo menos um quarto dos tokens de
-raciocínio declarados, ou quando chega por um canal só de texto em bruto do
-protocolo nativo do fornecedor (Responses `reasoning_text`). Texto do tamanho
-de um resumo, ou texto numa só amostra, pode vir de um relay que acrescenta
-resumos e é informativo. Nenhum texto onde a entrada diz `raw` ou `summary` é
-um aviso baixo. Texto bruto contra resumo não é pontuado de outro modo; a
-evidência regista os caracteres de raciocínio face aos tokens de raciocínio,
-os tokens por segundo declarados e se o enigma foi resolvido. A resposta não é
-pontuada: um modelo forte sem raciocínio também resolve um pequeno enigma de
-restos, e um modelo de raciocínio genuíno pode enganar-se, por isso a
-correção não separa os dois em nenhum sentido. Em modo de comparação a
-referência recebe as mesmas duas amostras: uma referência sem raciocínio deixa
-a presença por avaliar, e uma referência que devolve texto no mesmo canal
-transforma o texto inesperado em correspondência.
+**Como funciona.** Deep e full, e só quando o perfil declara um modelo de
+raciocínio com um bloco `reasoning_control` na base de conhecimento; caso
+contrário nada é enviado nem pontuado. Um pequeno enigma (o menor número com
+três restos dados; os números, a formulação e a palavra-chave da resposta mudam
+a cada execução, para que nenhuma frase fixa denuncie a sonda) é enviado duas
+vezes com esforço `high`, ou o nível suportado mais alto abaixo dele, sem
+streaming e com espaço para 8192 tokens de saída. Uma amostra mostra raciocínio
+quando o uso discrimina tokens de raciocínio, quando voltam texto ou blocos de
+raciocínio, ou quando os tokens de saída reportados são pelo menos 1,5 vezes a
+resposta visível e pelo menos 20 a mais. Os tokens de raciocínio que o uso
+declara (256 ou mais) têm de caber no tempo que o pedido demorou: no máximo 3
+vezes a taxa própria da referência em modo de comparação, senão 3 vezes a taxa
+de descodificação do perfil, senão 10.000 tokens por segundo, bem acima dos
+fornecedores conhecidos mais rápidos. Uma amostra que os declara mais depressa
+não é creditada e torna a presença um aviso médio, pois um relay pode escrever
+qualquer número no uso, mas não poupar o tempo. Presença: ambas as amostras
+respondidas e nenhuma com raciocínio é HIGH, um substituto sem raciocínio
+(`downgrade.reasoning-collapse`); uma amostra falhada deixa-a por avaliar.
+Forma, avaliada só quando há raciocínio: texto de raciocínio em bruto em ambas
+as amostras de um modelo cuja entrada na base de conhecimento diz `visible:
+none` é HIGH. O texto é em bruto quando o seu comprimento (4 caracteres por
+token) é pelo menos um quarto dos tokens de raciocínio declarados, ou quando
+chega por um canal só de texto em bruto do protocolo nativo do fornecedor
+(Responses `reasoning_text`). Texto do tamanho de um resumo, ou texto numa só
+amostra, pode vir de um relay que acrescenta resumos e é informativo. Nenhum
+texto onde a entrada diz `raw` ou `summary` é um aviso baixo. Texto bruto contra
+resumo não é pontuado de outro modo; a evidência regista os caracteres de
+raciocínio face aos tokens de raciocínio, os tokens por segundo declarados e se
+o enigma foi resolvido. A resposta não é pontuada: um modelo forte sem
+raciocínio também resolve um pequeno enigma de restos, e um modelo de raciocínio
+genuíno pode enganar-se, por isso a correção não separa os dois em nenhum
+sentido. Em modo de comparação a referência recebe as mesmas duas amostras: uma
+referência sem raciocínio deixa a presença por avaliar, e uma referência que
+devolve texto no mesmo canal transforma o texto inesperado em correspondência.
 
 | Verificação | Resultado | Estado | Efeito |
 |---|---|---|---|
@@ -916,8 +916,9 @@ não uma prova.
 perfil declara um modelo de raciocínio com um bloco `reasoning_control` na base
 de conhecimento; caso contrário nada é enviado nem pontuado. A escala é, em deep
 e custom, o nível de esforço suportado mais baixo e `high` (ou o nível suportado
-mais alto abaixo dele) e, em full, todos os níveis suportados; um modelo com um
-só nível não oferece contraste e nada é enviado. Cada nível recebe duas vezes o
+mais alto abaixo dele) e, em full, todos os níveis suportados pela ordem do
+perfil (um nível próprio do fornecedor onde este o coloca); um modelo com um só
+nível não oferece contraste e nada é enviado. Cada nível recebe duas vezes o
 enigma da execução, sem streaming e com espaço para 8192 tokens de saída,
 intercalados (cada nível uma vez com um enigma e depois cada nível de novo com
 um segundo) e um pedido de cada vez, para que variações de carga do relay não
@@ -928,24 +929,27 @@ tempo T é a latência total do pedido; ambos entram como mediana por nível.
 Efeito: `scales` quando a mediana de R no nível mais alto é pelo menos 1,5 vezes
 a do nível mais baixo e a mediana de T é maior; em full, a correlação de postos
 de Spearman entre a ordem dos níveis e a mediana de R também tem de ser pelo
-menos 0,6 (os níveis intermédios são evidência, não pontuam sozinhos). Uma
-mediana de R abaixo de 128 tokens no nível mais alto significa que o enigma não
-precisou de raciocínio: não avaliado, nunca flat. Raciocínio que cresce sem uma
-mediana de T mais longa não é avaliado: com duas amostras por nível, a variação
-das filas decide o tempo, e se os tokens são reais é a pergunta da verificação
-de cobrança. Sem uma referência que escale, `flat` e `weak` exigem uma mediana
-de R de pelo menos 512 tokens no nível mais alto, pois um modelo de pensamento
-adaptativo pode decidir que o enigma precisa de pouca reflexão em qualquer
-esforço (abaixo disso: não avaliado); um nível mais alto de pelo menos 1,2 vezes
-o mais baixo que falha a regra acima (no full também 1,5 vezes fora da ordem dos
-níveis) é `weak`, um aviso, e menos é `flat`. Cobrança: ΔR e ΔT são as
-diferenças das medianas entre o nível mais alto e o mais baixo; `phantom` quando
-cada amostra discrimina os seus tokens de raciocínio, ΔR é pelo menos 256 (o
-mínimo de tokens da verificação de tempo por pedido de `reasoning_channel`) e o
-tempo de que ΔR precisa no teto excede ΔT em mais do que o ruído de latência: o
-maior intervalo de latência entre as amostras de um nível, pelo menos 1 s. O
-teto é 3 × o extremo alto de `performance.decode_tps` do perfil, senão 1.500
-tokens/s. Estes limiares (128, 512, 1,2, 1,5, 0,6, 256, 1 s) são primeiras
+menos 0,6 (os níveis intermédios são evidência, não pontuam sozinhos). Se numa
+escala de três ou mais níveis responderem menos de três, a ordem não é
+classificada e o efeito não é avaliado; uma escala de dois níveis é julgada como
+em deep. Uma mediana de R abaixo de 128 tokens no nível mais alto significa que
+o enigma não precisou de raciocínio: não avaliado, nunca flat. Raciocínio que
+cresce sem uma mediana de T mais longa não é avaliado: com duas amostras por
+nível, a variação das filas decide o tempo, e se os tokens são reais é a
+pergunta da verificação de cobrança. Sem uma referência que escale, `flat` e
+`weak` exigem uma mediana de R de pelo menos 512 tokens no nível mais alto, pois
+um modelo de pensamento adaptativo pode decidir que o enigma precisa de pouca
+reflexão em qualquer esforço (abaixo disso: não avaliado); um nível mais alto de
+pelo menos 1,2 vezes o mais baixo que falha a regra acima (no full também 1,5
+vezes fora da ordem dos níveis) é `weak`, um aviso, e menos é `flat`. Cobrança:
+ΔR e ΔT são as diferenças das medianas entre o nível mais alto e o mais baixo;
+`phantom` quando cada amostra discrimina os seus tokens de raciocínio, ΔR é pelo
+menos 256 (o mínimo de tokens da verificação de tempo por pedido de
+`reasoning_channel`) e o tempo de que ΔR precisa no teto excede ΔT em mais do
+que o ruído de latência: o maior intervalo de latência entre as amostras de um
+nível, pelo menos 1 s. O teto é 3 × o extremo alto de `performance.decode_tps`
+do perfil, senão 10.000 tokens/s, bem acima dos fornecedores conhecidos mais
+rápidos. Estes limiares (128, 512, 1,2, 1,5, 0,6, 256, 1 s) são primeiras
 estimativas não calibradas. No modo de comparação a referência recebe a mesma
 escala: um alvo plano diante de uma referência que escala é `ignored_by_relay`,
 ambos planos é não avaliado, e o teto passa a 3 × a taxa implícita da própria

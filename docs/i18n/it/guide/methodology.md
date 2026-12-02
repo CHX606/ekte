@@ -759,28 +759,28 @@ dei protocolli di ekte (ad es. Gemini) non ottiene mai HIGH senza baseline.
 
 ### `reasoning_channel` — Canale di ragionamento
 
-**Come funziona.** Deep e full, e solo quando il profilo dichiara un modello di ragionamento con
-un blocco `reasoning_control` nella base di conoscenza; altrimenti non viene
-inviato né valutato nulla. Un piccolo rompicapo (il più piccolo numero con tre
-resti dati; numeri, formulazione e parola chiave della risposta cambiano a ogni
-esecuzione, così nessuna frase fissa contraddistingue la sonda) viene inviato
-due volte con sforzo `high`, o il livello supportato più alto al di sotto,
-senza streaming e con spazio per 8192 token di output. Un campione mostra
-ragionamento quando l'utilizzo indica token di ragionamento, quando tornano
-testo o blocchi di ragionamento, o quando i token di output dichiarati sono
-almeno 1,5 volte la risposta visibile e almeno 20 in più. I token di
-ragionamento che l'utilizzo dichiara (256 o più) devono essere compatibili con
-il tempo impiegato dalla richiesta: al massimo 3 volte la velocità propria del
-riferimento in modalità confronto, altrimenti 3 volte la velocità di
-decodifica del profilo, altrimenti 1500 token al secondo. Un campione che li
-dichiara più in fretta non viene riconosciuto e rende la presenza un avviso
-medio, perché un relay può scrivere qualsiasi numero nell'utilizzo ma non
-risparmiare il tempo. Presenza: entrambi i campioni con risposta e nessuno con
-ragionamento è HIGH, un sostituto senza ragionamento
-(`downgrade.reasoning-collapse`); un campione fallito la lascia non valutata.
-Forma, valutata solo se il ragionamento è presente: testo di ragionamento
-grezzo in entrambi i campioni da un modello la cui voce nella base di
-conoscenza dice `visible: none` è HIGH. Il testo è grezzo quando la sua
+**Come funziona.** Deep e full, e solo quando il profilo dichiara un modello di
+ragionamento con un blocco `reasoning_control` nella base di conoscenza;
+altrimenti non viene inviato né valutato nulla. Un piccolo rompicapo (il più
+piccolo numero con tre resti dati; numeri, formulazione e parola chiave della
+risposta cambiano a ogni esecuzione, così nessuna frase fissa contraddistingue
+la sonda) viene inviato due volte con sforzo `high`, o il livello supportato più
+alto al di sotto, senza streaming e con spazio per 8192 token di output. Un
+campione mostra ragionamento quando l'utilizzo indica token di ragionamento,
+quando tornano testo o blocchi di ragionamento, o quando i token di output
+dichiarati sono almeno 1,5 volte la risposta visibile e almeno 20 in più. I
+token di ragionamento che l'utilizzo dichiara (256 o più) devono essere
+compatibili con il tempo impiegato dalla richiesta: al massimo 3 volte la
+velocità propria del riferimento in modalità confronto, altrimenti 3 volte la
+velocità di decodifica del profilo, altrimenti 10.000 token al secondo, ben
+oltre gli host noti più veloci. Un campione che li dichiara più in fretta non
+viene riconosciuto e rende la presenza un avviso medio, perché un relay può
+scrivere qualsiasi numero nell'utilizzo ma non risparmiare il tempo. Presenza:
+entrambi i campioni con risposta e nessuno con ragionamento è HIGH, un sostituto
+senza ragionamento (`downgrade.reasoning-collapse`); un campione fallito la
+lascia non valutata. Forma, valutata solo se il ragionamento è presente: testo
+di ragionamento grezzo in entrambi i campioni da un modello la cui voce nella
+base di conoscenza dice `visible: none` è HIGH. Il testo è grezzo quando la sua
 lunghezza (4 caratteri per token) è almeno un quarto dei token di ragionamento
 dichiarati, o quando arriva su un canale solo per testo grezzo del protocollo
 nativo del fornitore (Responses `reasoning_text`). Un testo della dimensione di
@@ -789,13 +789,12 @@ riassunti ed è informativo. Nessun testo dove la voce dice `raw` o `summary` è
 un avviso basso. Testo grezzo rispetto a riassunto non è valutato per il resto;
 l'evidenza registra i caratteri di ragionamento rispetto ai token di
 ragionamento, i token al secondo dichiarati e se il rompicapo è stato risolto.
-La risposta non è valutata: un modello forte senza ragionamento risolve anche
-un piccolo rompicapo sui resti, e un vero modello di ragionamento può
-sbagliare, quindi la correttezza non distingue i due in nessuna direzione. In
-modalità confronto il riferimento riceve gli stessi due campioni: un
-riferimento senza ragionamento lascia la presenza non valutata, e un
-riferimento che restituisce testo nello stesso canale trasforma il testo
-inatteso in una corrispondenza.
+La risposta non è valutata: un modello forte senza ragionamento risolve anche un
+piccolo rompicapo sui resti, e un vero modello di ragionamento può sbagliare,
+quindi la correttezza non distingue i due in nessuna direzione. In modalità
+confronto il riferimento riceve gli stessi due campioni: un riferimento senza
+ragionamento lascia la presenza non valutata, e un riferimento che restituisce
+testo nello stesso canale trasforma il testo inatteso in una corrispondenza.
 
 | Controllo | Esito | Stato | Effetto |
 |---|---|---|---|
@@ -933,11 +932,12 @@ Una sola immagine è un indizio, non una prova.
 profilo dichiara un modello di ragionamento con un blocco `reasoning_control`
 nella base di conoscenza; altrimenti non viene inviato né valutato nulla. La
 scala è, in deep e custom, il livello di sforzo supportato più basso e `high` (o
-il livello supportato più alto sotto di esso), in full ogni livello supportato;
-un modello con un solo livello non offre contrasto e non viene inviato nulla.
-Ogni livello riceve due volte l'enigma dell'esecuzione, senza streaming e con
-spazio per 8192 token di output, in alternanza (ogni livello una volta con un
-enigma, poi ogni livello di nuovo con un secondo) e una richiesta alla volta,
+il livello supportato più alto sotto di esso), in full ogni livello supportato
+nell'ordine del profilo (un livello specifico del fornitore dove il fornitore lo
+colloca); un modello con un solo livello non offre contrasto e non viene inviato
+nulla. Ogni livello riceve due volte l'enigma dell'esecuzione, senza streaming e
+con spazio per 8192 token di output, in alternanza (ogni livello una volta con
+un enigma, poi ogni livello di nuovo con un secondo) e una richiesta alla volta,
 perché le variazioni di carico del relay non sembrino un effetto. Per campione,
 la quantità di ragionamento R sono i token di ragionamento dichiarati,
 altrimenti i token di output dichiarati meno la stima locale della risposta
@@ -947,30 +947,32 @@ Effetto: `scales` quando la mediana di R al livello più alto è almeno 1,5 volt
 quella del livello più basso e la mediana di T è più lunga; in full anche la
 correlazione di rango di Spearman tra l'ordine dei livelli e la mediana di R
 deve essere almeno 0,6 (i livelli intermedi sono indizi, non valutati da soli).
-Una mediana di R sotto i 128 token al livello più alto significa che l'enigma
-non richiedeva ragionamento: non valutato, mai flat. Un ragionamento che cresce
-senza una mediana di T più lunga non è valutato: con due campioni per livello,
-il jitter delle code decide il tempo, e se i token siano reali è la domanda del
-controllo di fatturazione. Senza un riferimento che scala, `flat` e `weak`
-richiedono una mediana di R di almeno 512 token al livello più alto, perché un
-modello a ragionamento adattivo può decidere che l'enigma richiede poca
-riflessione a qualsiasi sforzo (sotto: non valutato); un livello più alto di
-almeno 1,2 volte il più basso che manca la regola sopra (in full anche 1,5 volte
-fuori dall'ordine dei livelli) è `weak`, un avviso, e meno è `flat`.
-Fatturazione: ΔR e ΔT sono le differenze delle mediane tra il livello più alto e
-il più basso; `phantom` quando ogni campione dettaglia i propri token di
-ragionamento, ΔR è almeno 256 (la soglia di token del controllo dei tempi per
+Se su una scala di tre o più livelli ne rispondono meno di tre, l'ordine non
+viene classificato e l'effetto non viene valutato; una scala di due livelli è
+giudicata come in deep. Una mediana di R sotto i 128 token al livello più alto
+significa che l'enigma non richiedeva ragionamento: non valutato, mai flat. Un
+ragionamento che cresce senza una mediana di T più lunga non è valutato: con due
+campioni per livello, il jitter delle code decide il tempo, e se i token siano
+reali è la domanda del controllo di fatturazione. Senza un riferimento che
+scala, `flat` e `weak` richiedono una mediana di R di almeno 512 token al
+livello più alto, perché un modello a ragionamento adattivo può decidere che
+l'enigma richiede poca riflessione a qualsiasi sforzo (sotto: non valutato); un
+livello più alto di almeno 1,2 volte il più basso che manca la regola sopra (in
+full anche 1,5 volte fuori dall'ordine dei livelli) è `weak`, un avviso, e meno
+è `flat`. Fatturazione: ΔR e ΔT sono le differenze delle mediane tra il livello
+più alto e il più basso; `phantom` quando ogni campione dettaglia i propri token
+di ragionamento, ΔR è almeno 256 (la soglia di token del controllo dei tempi per
 richiesta di `reasoning_channel`) e il tempo che ΔR richiede al tetto supera ΔT
 di più del rumore di latenza: il più ampio intervallo di latenza tra i campioni
 di un livello, almeno 1 s. Il tetto è 3 × l'estremo alto di
-`performance.decode_tps` del profilo, altrimenti 1.500 token/s. Queste soglie
-(128, 512, 1,2, 1,5, 0,6, 256, 1 s) sono prime stime non calibrate. In modalità
-confronto il riferimento riceve la stessa scala: un target piatto contro un
-riferimento che scala è `ignored_by_relay`, entrambi piatti è non valutato, e il
-tetto diventa 3 × il tasso implicito del riferimento stesso. Le evidenze
-elencano per livello R, T e la fonte di R di ogni campione, le mediane, il
-rapporto, ρ (full), ΔR, ΔT, il tasso implicito e il tetto con la sua
-provenienza.
+`performance.decode_tps` del profilo, altrimenti 10.000 token/s, ben oltre gli
+host noti più veloci. Queste soglie (128, 512, 1,2, 1,5, 0,6, 256, 1 s) sono
+prime stime non calibrate. In modalità confronto il riferimento riceve la stessa
+scala: un target piatto contro un riferimento che scala è `ignored_by_relay`,
+entrambi piatti è non valutato, e il tetto diventa 3 × il tasso implicito del
+riferimento stesso. Le evidenze elencano per livello R, T e la fonte di R di
+ogni campione, le mediane, il rapporto, ρ (full), ΔR, ΔT, il tasso implicito e
+il tetto con la sua provenienza.
 
 | Controllo | Esito | Stato | Effetto |
 |---|---|---|---|

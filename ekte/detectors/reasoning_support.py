@@ -25,6 +25,7 @@ from typing import Any
 
 from ekte import prompts
 from ekte.clients import detect_api
+from ekte.config import AuditOptions
 from ekte.context import AuditContext
 from ekte.detectors import advice
 from ekte.detectors.base import Detector, register
@@ -37,8 +38,10 @@ from ekte.detectors.reasoning_probe import (
     is_refusal,
     levels_to_probe,
     output_limit,
+    profile_control,
 )
 from ekte.detectors.scale import Scale, outcome
+from ekte.knowledge.schema import ReasoningControl, ResolvedProfile
 from ekte.models import (
     CompletionOutcome,
     DetectorResult,
@@ -142,6 +145,20 @@ _OUTPUT_LIMIT = 1024
 _PREVIEW = 120
 
 
+def planned_calls(control: ReasoningControl | None, *, has_baseline: bool) -> int:
+    """At most the requests :class:`ReasoningSupportDetector` sends for a
+    profile's control (``None``: no reference, none sent): the control, every
+    level of :func:`levels_to_probe` (the vocabulary plus the profile's own
+    names), a repeat of each level the profile does not list (sent only for
+    one that was accepted), and in compare mode the baseline's probes, at most
+    every level and the control (#371)."""
+    if control is None:
+        return 0
+    levels = levels_to_probe(control)
+    unsupported = sum(1 for lv in levels if lv not in control.efforts)
+    return 1 + len(levels) + unsupported + ((len(levels) + 1) if has_baseline else 0)
+
+
 def _finish(result: DetectorResult) -> DetectorResult:
     result.score = Scale.mean(result.findings)
     result.status = Scale.roll_up(result.findings)
@@ -154,7 +171,15 @@ class ReasoningSupportDetector(Detector):
     name = "Reasoning effort support"
     dimension = Dimension.MODEL_IDENTITY
     min_suite = "standard"
-    cost_hint = 9  # the control, 7 known levels and one repeat
+    # The control, the 7 vocabulary levels and a repeat of each of the 6 a
+    # one-level profile does not list; the profile's own count, vendor levels
+    # and baseline included, is planned_calls (--dry-run uses it).
+    cost_hint = 14
+
+    @classmethod
+    def planned_calls(cls, options: AuditOptions, profile: ResolvedProfile | None, *,
+                      has_baseline: bool) -> int:
+        return planned_calls(profile_control(profile), has_baseline=has_baseline)
 
     async def run(self, ctx: AuditContext) -> DetectorResult:
         result = self.new_result(scoring=SCALE.scoring())

@@ -712,37 +712,37 @@ without a baseline.
 
 ### `reasoning_channel` — Reasoning channel
 
-**How it works.** Deep and full, and only when the profile claims a reasoning model with a
-`reasoning_control` block in the knowledge base; otherwise nothing is sent and
-nothing is scored. A small puzzle (the smallest number with three given
-remainders; its numbers, its wording and its answer keyword change with every
-run, so no fixed phrase marks the probe) is sent twice at `high` effort, or the
-highest supported level below it, without streaming and with room for 8192
-output tokens. A sample shows reasoning when usage itemizes reasoning tokens,
-when reasoning text or blocks come back, or when the reported output tokens
-are at least 1.5 times the visible answer and at least 20 more. Reasoning
+**How it works.** Deep and full, and only when the profile claims a reasoning
+model with a `reasoning_control` block in the knowledge base; otherwise nothing
+is sent and nothing is scored. A small puzzle (the smallest number with three
+given remainders; its numbers, its wording and its answer keyword change with
+every run, so no fixed phrase marks the probe) is sent twice at `high` effort,
+or the highest supported level below it, without streaming and with room for
+8192 output tokens. A sample shows reasoning when usage itemizes reasoning
+tokens, when reasoning text or blocks come back, or when the reported output
+tokens are at least 1.5 times the visible answer and at least 20 more. Reasoning
 tokens the usage claims (256 or more) must fit the time the request took: at
-most 3 times the baseline's own rate in compare mode, else 3 times the
-profile's decode rate, else 1500 tokens per second. A sample that claims them
-faster is not credited and makes presence a medium warning, since a relay can
-write any number into the usage but not save the time. Presence: both samples
-answered and neither shows reasoning is HIGH, a non-reasoning substitute
-(`downgrade.reasoning-collapse`); a failed sample leaves it not assessed.
-Shape, judged only when reasoning is present: raw reasoning text in both
-samples from a model whose knowledge-base entry says `visible: none` is HIGH.
-Text is raw when its length (4 characters per token) is at least a quarter of
-the reasoning tokens the usage claims, or when it arrives on a raw-only
-channel of the vendor's native protocol (Responses `reasoning_text`).
-Summary-sized text, or text in one sample only, may come from a relay that
-adds summaries and is informational. No text where the entry says `raw` or
-`summary` is a low warning. Raw against summary text is not scored otherwise;
-the evidence records reasoning characters against reasoning tokens, the
-claimed tokens per second and whether the puzzle was solved. The answer is
+most 3 times the baseline's own rate in compare mode, else 3 times the profile's
+decode rate, else 10,000 tokens per second, well above the fastest known hosts.
+A sample that claims them faster is not credited and makes presence a medium
+warning, since a relay can write any number into the usage but not save the
+time. Presence: both samples answered and neither shows reasoning is HIGH, a
+non-reasoning substitute (`downgrade.reasoning-collapse`); a failed sample
+leaves it not assessed. Shape, judged only when reasoning is present: raw
+reasoning text in both samples from a model whose knowledge-base entry says
+`visible: none` is HIGH. Text is raw when its length (4 characters per token) is
+at least a quarter of the reasoning tokens the usage claims, or when it arrives
+on a raw-only channel of the vendor's native protocol (Responses
+`reasoning_text`). Summary-sized text, or text in one sample only, may come from
+a relay that adds summaries and is informational. No text where the entry says
+`raw` or `summary` is a low warning. Raw against summary text is not scored
+otherwise; the evidence records reasoning characters against reasoning tokens,
+the claimed tokens per second and whether the puzzle was solved. The answer is
 not scored: a strong non-reasoning model solves a small remainder puzzle too,
 and a genuine reasoning model may slip, so correctness separates the two in
 neither direction. In compare mode the baseline gets the same two samples: a
-baseline without reasoning makes presence not assessed, and a baseline
-returning text in the same channel turns unexpected text into a match.
+baseline without reasoning makes presence not assessed, and a baseline returning
+text in the same channel turns unexpected text into a match.
 
 | Check | Outcome | Status | Effect |
 |---|---|---|---|
@@ -874,9 +874,10 @@ ceiling. One image is suggestive, not proof.
 profile claims a reasoning model with a `reasoning_control` block in the
 knowledge base; otherwise nothing is sent and nothing is scored. The ladder is
 the lowest supported effort level and `high` (or the highest supported level
-below it) in deep and custom, and every supported level in full; a model with a
-single level has no contrast and nothing is sent. Each level gets the run's
-puzzle twice, without streaming and with room for 8192 output tokens,
+below it) in deep and custom, and every supported level in full, in the
+profile's order (a vendor-specific level where the vendor ranks it); a model
+with a single level has no contrast and nothing is sent. Each level gets the
+run's puzzle twice, without streaming and with room for 8192 output tokens,
 interleaved (every level once with one puzzle, then every level again with a
 second) and one request at a time, so that drift in relay load does not look
 like an effect. Per sample the reasoning amount R is the reported reasoning
@@ -886,8 +887,10 @@ total latency; both are taken as medians per level. Effect: `scales` when the
 median R at the top level is at least 1.5 times the lowest level's and the
 median T is longer; in full the Spearman rank correlation between level order
 and median R must also be at least 0.6 (the levels in between are evidence, not
-scored on their own). A median R below 128 tokens at the top level means the
-puzzle needed no reasoning: not assessed, never flat. Reasoning that grows
+scored on their own). With fewer than three levels answered on a ladder of three
+or more, the order is not ranked and the effect is not assessed; a two-level
+ladder is judged as in deep. A median R below 128 tokens at the top level means
+the puzzle needed no reasoning: not assessed, never flat. Reasoning that grows
 without a longer median T is not assessed: with two samples per level, queueing
 jitter decides the time, and whether the tokens are real is the billing check's
 question. Without a scaling baseline, `flat` and `weak` need a median R of at
@@ -900,13 +903,14 @@ and ΔT are the differences of the medians between the top and the lowest level;
 (the token floor of the per-request timing check of `reasoning_channel`), and
 the time ΔR needs at the ceiling exceeds ΔT by more than the latency noise: the
 widest latency range between one level's samples, at least 1 s. The ceiling is 3
-× the high end of the profile's `performance.decode_tps`, else 1,500 tokens/s.
-These thresholds (128, 512, 1.2, 1.5, 0.6, 256, 1 s) are uncalibrated first
-estimates. In compare mode the baseline gets the same ladder: a flat target
-against a scaling baseline is `ignored_by_relay`, both flat is not assessed, and
-the ceiling becomes 3 × the baseline's own implied rate. The evidence lists per
-level each sample's R, T and R source, the medians, the ratio, ρ (full), ΔR, ΔT,
-the implied rate and the ceiling with its source.
+× the high end of the profile's `performance.decode_tps`, else 10,000 tokens/s,
+well above the fastest known hosts. These thresholds (128, 512, 1.2, 1.5, 0.6,
+256, 1 s) are uncalibrated first estimates. In compare mode the baseline gets
+the same ladder: a flat target against a scaling baseline is `ignored_by_relay`,
+both flat is not assessed, and the ceiling becomes 3 × the baseline's own
+implied rate. The evidence lists per level each sample's R, T and R source, the
+medians, the ratio, ρ (full), ΔR, ΔT, the implied rate and the ceiling with its
+source.
 
 | Check | Outcome | Status | Effect |
 |---|---|---|---|

@@ -956,24 +956,38 @@ das 1,5-Fache der niedrigsten Stufe beträgt und der Median von T länger ist; i
 full muss zusätzlich die Spearman-Rangkorrelation zwischen Stufenreihenfolge und
 Median von R mindestens 0,6 betragen (die Stufen dazwischen sind Belege, keine
 eigene Wertung). Ein Median von R unter 128 Tokens auf der obersten Stufe heißt,
-dass das Rätsel kein Reasoning brauchte: nicht beurteilt, nie flat. Abrechnung:
-ΔR und ΔT sind die Differenzen der Mediane zwischen oberster und niedrigster
-Stufe; `phantom`, wenn jede Stichprobe ihre Reasoning-Tokens ausweist, ΔR
-mindestens 256 beträgt und entweder ΔT nicht positiv ist oder ΔR/ΔT über der
-Obergrenze liegt: 3 × das obere Ende von `performance.decode_tps` des Profils,
-sonst 1.500 Tokens/s. Im Vergleichsmodus bekommt die Baseline dieselbe Leiter:
-Ein flaches Ziel gegenüber einer skalierenden Baseline ist `ignored_by_relay`,
-beide flach ist nicht beurteilt, und die Obergrenze wird 3 × die eigene
-implizite Rate der Baseline. Die Belege nennen pro Stufe R, T und die Quelle von
-R jeder Stichprobe, die Mediane, das Verhältnis, ρ (full), ΔR, ΔT, die implizite
-Rate und die Obergrenze mit ihrer Herkunft.
+dass das Rätsel kein Reasoning brauchte: nicht beurteilt, nie flat. Reasoning,
+das ohne längeren Median von T wächst, wird nicht beurteilt: Bei zwei
+Stichproben pro Stufe entscheidet Warteschlangen-Jitter über die Zeit, und ob
+die Tokens echt sind, ist die Frage der Abrechnungsprüfung. Ohne skalierende
+Baseline brauchen `flat` und `weak` einen Median von R von mindestens 512 Tokens
+auf der obersten Stufe, da ein Modell mit adaptivem Denken bei jedem Aufwand
+entscheiden kann, dass das Rätsel wenig Nachdenken braucht (darunter: nicht
+beurteilt); eine oberste Stufe von mindestens dem 1,2-Fachen der niedrigsten,
+die die Regel oben verfehlt (in full auch das 1,5-Fache außerhalb der
+Stufenreihenfolge), ist `weak`, eine Warnung, und weniger ist `flat`.
+Abrechnung: ΔR und ΔT sind die Differenzen der Mediane zwischen oberster und
+niedrigster Stufe; `phantom`, wenn jede Stichprobe ihre Reasoning-Tokens
+ausweist, ΔR mindestens 256 beträgt (die Token-Untergrenze der Zeitprüfung pro
+Anfrage von `reasoning_channel`) und die Zeit, die ΔR bei der Obergrenze
+braucht, ΔT um mehr als das Latenzrauschen übersteigt: die größte Latenzspanne
+zwischen den Stichproben einer Stufe, mindestens 1 s. Die Obergrenze ist 3 × das
+obere Ende von `performance.decode_tps` des Profils, sonst 1.500 Tokens/s. Diese
+Schwellen (128, 512, 1,2, 1,5, 0,6, 256, 1 s) sind unkalibrierte erste
+Schätzungen. Im Vergleichsmodus bekommt die Baseline dieselbe Leiter: Ein
+flaches Ziel gegenüber einer skalierenden Baseline ist `ignored_by_relay`, beide
+flach ist nicht beurteilt, und die Obergrenze wird 3 × die eigene implizite Rate
+der Baseline. Die Belege nennen pro Stufe R, T und die Quelle von R jeder
+Stichprobe, die Mediane, das Verhältnis, ρ (full), ΔR, ΔT, die implizite Rate
+und die Obergrenze mit ihrer Herkunft.
 
 | Prüfung | Ergebnis | Status | Wirkung |
 |---|---|---|---|
 | `reasoning_effort.effect` (Wirkung des Reasoning-Aufwands) | Höherer Aufwand lässt das Modell mehr reasonen und länger brauchen. | Bestanden | 100 Pkt. |
 |  | Höherer Aufwand bringt kein zusätzliches Reasoning: Der Aufwandsparameter wird entfernt oder festgesetzt. | Fehlgeschlagen · Mittel | 30 Pkt. |
+|  | Höherer Aufwand bringt nur wenig zusätzliches Reasoning oder bringt es außerhalb der Stufenreihenfolge, ohne Baseline zum Vergleich: Der Parameter ist vielleicht festgesetzt, oder das Modell hielt das Rätsel für einfach. | Warnung · Niedrig | 60 Pkt. |
 |  | Höherer Aufwand bringt auf dem Relay kein zusätzliches Reasoning, während die Baseline skaliert: Das Relay ignoriert den Aufwandsparameter. | Fehlgeschlagen · Mittel | 15 Pkt. |
-|  | Nur eine Aufwandsstufe, eine fehlgeschlagene Stichprobe, ein Rätsel, das wenig Reasoning brauchte, oder eine Baseline, die ebenfalls nicht skaliert; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+|  | Nur eine Aufwandsstufe, eine fehlgeschlagene Stichprobe, ein Rätsel, das wenig Reasoning brauchte, Reasoning, das wuchs, ohne länger zu dauern, oder eine Baseline, die ebenfalls nicht skaliert; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
 | `reasoning_effort.billing` | Die gemeldeten Reasoning-Tokens wachsen nicht schneller als die Zeit, sie zu erzeugen. | Bestanden | 100 Pkt. |
 |  | Reasoning-Tokens wachsen ohne die Zeit, sie zu erzeugen: Die gemeldete Nutzung ist aufgebläht. | Fehlgeschlagen · Mittel | 30 Pkt. |
 |  | Keine gemeldeten Reasoning-Tokens oder kein Unterschied zwischen den Aufwandsstufen; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |

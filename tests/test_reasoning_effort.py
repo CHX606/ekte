@@ -451,13 +451,24 @@ async def test_a_weak_increase_without_baseline_warns(reasoning_audit_context, r
 async def test_reasoning_that_grows_while_latency_jitters_is_not_flat(
     reasoning_audit_context, reasoning_server
 ):
-    """Token growth with no extra time to show for it (as when queueing
-    jitter hides it): neither flat (#366) nor, within the noise, phantom."""
-    reasoning_server.reasoning_ms_per_token = 0.0
-    reasoning_server.reasoning_tokens_by_effort = {"low": 300, "medium": 400, "high": 900}
+    """Honest token growth, but the first lowest-level sample queues 3 s: the
+    top level is not slower, which is neither flat (#366) nor, within the
+    noise, phantom."""
+    server = reasoning_server
+    server.reasoning_tokens_by_effort = {"low": 300, "medium": 400, "high": 900}
+    think = server._think
+    calls = []
+
+    def queued(ms: float) -> None:
+        calls.append(ms)
+        think(ms + (3000 if len(calls) == 1 else 0))
+
+    server._think = queued
     result = await _run(reasoning_audit_context)
     assert _keys(result) == ("not_assessed", "consistent")
-    assert _finding(result, BILLING).evidence["noise_ms"] == BILLING_NOISE_FLOOR_MS
+    ev = _finding(result, BILLING).evidence
+    assert ev["delta_latency_ms"] < 0
+    assert ev["noise_ms"] == pytest.approx(3000, abs=50)
 
 
 async def test_little_reasoning_at_every_level_is_not_assessed_never_flat(

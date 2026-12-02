@@ -954,24 +954,37 @@ la médiane de T est plus longue ; en full, la corrélation de rang de Spearman
 entre l'ordre des niveaux et la médiane de R doit aussi valoir au moins 0,6 (les
 niveaux intermédiaires sont des indices, pas notés à part). Une médiane de R
 inférieure à 128 jetons au niveau le plus haut signifie que l'énigme ne
-demandait pas de raisonnement : non évalué, jamais flat. Facturation : ΔR et ΔT
-sont les écarts des médianes entre le niveau le plus haut et le plus bas ;
-`phantom` quand chaque échantillon détaille ses jetons de raisonnement, que ΔR
-vaut au moins 256 et que ΔT n'est pas positif ou que ΔR/ΔT dépasse le plafond :
-3 × le haut de la plage `performance.decode_tps` du profil, sinon 1 500
-jetons/s. En mode comparaison, la référence reçoit la même échelle : une cible
-plate face à une référence qui progresse donne `ignored_by_relay`, les deux
-plates donnent non évalué, et le plafond devient 3 × le débit implicite propre à
-la référence. Les preuves listent par niveau R, T et la source de R de chaque
-échantillon, les médianes, le rapport, ρ (full), ΔR, ΔT, le débit implicite et
-le plafond avec sa provenance.
+demandait pas de raisonnement : non évalué, jamais flat. Un raisonnement qui
+croît sans médiane de T plus longue n'est pas évalué : avec deux échantillons
+par niveau, la gigue des files d'attente décide du temps, et la réalité des
+jetons relève du contrôle de facturation. Sans référence qui progresse, `flat`
+et `weak` exigent une médiane de R d'au moins 512 jetons au niveau le plus haut,
+car un modèle à réflexion adaptative peut juger que l'énigme demande peu de
+réflexion à tout niveau d'effort (en dessous : non évalué) ; un niveau le plus
+haut d'au moins 1,2 fois le plus bas qui manque la règle ci-dessus (en full
+aussi 1,5 fois hors de l'ordre des niveaux) donne `weak`, un avertissement, et
+moins donne `flat`. Facturation : ΔR et ΔT sont les écarts des médianes entre le
+niveau le plus haut et le plus bas ; `phantom` quand chaque échantillon détaille
+ses jetons de raisonnement, que ΔR vaut au moins 256 (le plancher de jetons du
+contrôle de durée par requête de `reasoning_channel`) et que le temps qu'exige
+ΔR au plafond dépasse ΔT de plus que le bruit de latence : le plus grand écart
+de latence entre les échantillons d'un niveau, au moins 1 s. Le plafond vaut 3 ×
+le haut de la plage `performance.decode_tps` du profil, sinon 1 500 jetons/s.
+Ces seuils (128, 512, 1,2, 1,5, 0,6, 256, 1 s) sont des premières estimations
+non calibrées. En mode comparaison, la référence reçoit la même échelle : une
+cible plate face à une référence qui progresse donne `ignored_by_relay`, les
+deux plates donnent non évalué, et le plafond devient 3 × le débit implicite
+propre à la référence. Les preuves listent par niveau R, T et la source de R de
+chaque échantillon, les médianes, le rapport, ρ (full), ΔR, ΔT, le débit
+implicite et le plafond avec sa provenance.
 
 | Contrôle | Résultat | Statut | Effet |
 |---|---|---|---|
 | `reasoning_effort.effect` (Effet de l'effort de raisonnement) | Un effort plus élevé fait raisonner le modèle davantage et plus longtemps. | Réussi | 100 pts |
 |  | Un effort plus élevé n'ajoute pas de raisonnement : le paramètre d'effort est supprimé ou figé. | Échec · Moyenne | 30 pts |
+|  | Un effort plus élevé n'ajoute qu'un peu de raisonnement, ou l'ajoute hors de l'ordre des niveaux, sans référence pour comparer : le paramètre est peut-être figé, ou le modèle a jugé l'énigme facile. | Avertissement · Faible | 60 pts |
 |  | Un effort plus élevé n'ajoute pas de raisonnement sur le relais alors que la référence progresse : le relais ignore le paramètre d'effort. | Échec · Moyenne | 15 pts |
-|  | Un seul niveau d'effort, un échantillon en échec, une énigme qui demandait peu de raisonnement, ou une référence qui ne progresse pas non plus ; non compté. | Non concluant · Faible | Non compté |
+|  | Un seul niveau d'effort, un échantillon en échec, une énigme qui demandait peu de raisonnement, un raisonnement qui a crû sans prendre plus de temps, ou une référence qui ne progresse pas non plus ; non compté. | Non concluant · Faible | Non compté |
 | `reasoning_effort.billing` | Les jetons de raisonnement déclarés ne croissent pas plus vite que le temps nécessaire pour les produire. | Réussi | 100 pts |
 |  | Les jetons de raisonnement croissent sans le temps nécessaire pour les produire : l'usage déclaré est gonflé. | Échec · Moyenne | 30 pts |
 |  | Aucun jeton de raisonnement déclaré ou aucun écart entre les niveaux d'effort ; non compté. | Non concluant · Faible | Non compté |

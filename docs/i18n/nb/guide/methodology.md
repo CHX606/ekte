@@ -898,22 +898,34 @@ forsinkelse; begge tas som median per nivå. Effekt: `scales` når median R på
 full må også Spearmans rangkorrelasjon mellom nivårekkefølgen og median R være
 minst 0,6 (nivåene imellom er belegg, ikke vurdert for seg). En median R under
 128 tokener på øverste nivå betyr at gåten ikke krevde resonnering: ikke
-vurdert, aldri flat. Fakturering: ΔR og ΔT er forskjellene mellom medianene på
-øverste og laveste nivå; `phantom` når hver prøve spesifiserer
-resonneringstokenene sine, ΔR er minst 256, og enten ΔT ikke er positiv eller
-ΔR/ΔT er over taket: 3 × den øvre enden av profilens `performance.decode_tps`,
-ellers 1 500 tokener/s. I sammenligningsmodus får referansen samme stige: et
-flatt mål mot en referanse som skalerer er `ignored_by_relay`, begge flate er
-ikke vurdert, og taket blir 3 × referansens egen implisitte rate. Belegget viser
-per nivå hver prøves R, T og kilden til R, medianene, forholdet, ρ (full), ΔR,
-ΔT, den implisitte raten og taket med opphav.
+vurdert, aldri flat. Resonnering som vokser uten lengre median for T, vurderes
+ikke: med to prøver per nivå avgjør køjitter tiden, og om tokenene er ekte, er
+faktureringskontrollens spørsmål. Uten en referanse som skalerer, krever `flat`
+og `weak` en median for R på minst 512 tokener på øverste nivå, siden en modell
+med adaptiv tenkning kan avgjøre at gåten trenger lite tenkning ved enhver
+innsats (under det: ikke vurdert); et øverste nivå på minst 1,2 ganger det
+laveste som ikke oppfyller regelen over (i full også 1,5 ganger utenfor
+nivårekkefølgen), er `weak`, en advarsel, og mindre er `flat`. Fakturering: ΔR
+og ΔT er forskjellene mellom medianene på øverste og laveste nivå; `phantom` når
+hver prøve spesifiserer resonneringstokenene sine, ΔR er minst 256 (token-gulvet
+i tidskontrollen per forespørsel i `reasoning_channel`), og tiden ΔR trenger ved
+taket, overstiger ΔT med mer enn latensstøyen: det største latensspennet mellom
+ett nivås prøver, minst 1 s. Taket er 3 × den øvre enden av profilens
+`performance.decode_tps`, ellers 1 500 tokener/s. Disse tersklene (128, 512,
+1,2, 1,5, 0,6, 256, 1 s) er ukalibrerte første anslag. I sammenligningsmodus får
+referansen samme stige: et flatt mål mot en referanse som skalerer er
+`ignored_by_relay`, begge flate er ikke vurdert, og taket blir 3 × referansens
+egen implisitte rate. Belegget viser per nivå hver prøves R, T og kilden til R,
+medianene, forholdet, ρ (full), ΔR, ΔT, den implisitte raten og taket med
+opphav.
 
 | Kontroll | Utfall | Status | Effekt |
 |---|---|---|---|
 | `reasoning_effort.effect` (Effekt av resonneringsinnsatsen) | Høyere innsats får modellen til å resonnere mer og bruke lengre tid. | Bestått | 100 poeng |
 |  | Høyere innsats gir ikke mer resonnering: innsatsparameteren fjernes eller låses. | Ikke bestått · Middels | 30 poeng |
+|  | Høyere innsats gir bare litt mer resonnering, eller gir den utenfor nivårekkefølgen, uten referanse å sammenligne med: parameteren kan være låst, eller modellen vurderte gåten som enkel. | Advarsel · Lav | 60 poeng |
 |  | Høyere innsats gir ikke mer resonnering på reléet mens referansen skalerer: reléet ignorerer innsatsparameteren. | Ikke bestått · Middels | 15 poeng |
-|  | Bare ett innsatsnivå, en mislykket prøve, en gåte som krevde lite resonnering, eller en referanse som heller ikke skalerer; telles ikke. | Uavklart · Lav | Telles ikke |
+|  | Bare ett innsatsnivå, en mislykket prøve, en gåte som trengte lite resonnering, resonnering som vokste uten å ta lengre tid, eller en referanse som heller ikke skalerer; telles ikke. | Uavklart · Lav | Telles ikke |
 | `reasoning_effort.billing` | De rapporterte resonneringstokenene vokser ikke raskere enn tiden det tar å produsere dem. | Bestått | 100 poeng |
 |  | Resonneringstokenene vokser uten tiden det tar å produsere dem: den rapporterte bruken er oppblåst. | Ikke bestått · Middels | 30 poeng |
 |  | Ingen rapporterte resonneringstokener eller ingen forskjell mellom innsatsnivåene; telles ikke. | Uavklart · Lav | Telles ikke |

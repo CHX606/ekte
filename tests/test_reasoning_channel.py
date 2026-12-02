@@ -129,6 +129,10 @@ def test_shape_rules():
     other = _o(chars=10, kinds=["reasoning"])
     assert judge_shape("present", "none", [raw, raw], [other, other]) == "unexpected_text"
     assert judge_shape("present", "none", [raw, raw], [hidden, hidden]) == "unexpected_text"
+    # an encrypted block carries no text: not unexpected, and not stripped (#358)
+    redacted = _o(usage=_usage(300), kinds=["redacted_thinking"])
+    assert judge_shape("present", "none", [redacted, redacted]) == "matches"
+    assert judge_shape("present", "summary", [redacted, hidden]) == "matches"
 
 
 def test_the_scale_matches_the_issue():

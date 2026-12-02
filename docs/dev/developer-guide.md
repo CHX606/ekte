@@ -227,23 +227,42 @@ pytest -k streaming          # by keyword
 pytest -n auto               # in parallel, one worker per CPU (pytest-xdist)
 ```
 
-- `tests/conftest.py` provides `MockServer`, an OpenAI-compatible endpoint on
+- `tests/conftest.py` provides `MockServer`, a relay endpoint on
   `httpx.MockTransport` with knobs for every divergence ekte hunts for (served
   model, self-identity, context truncation, fake streaming, missing or inflated
   usage, tool calls, JSON mode, …). Every knob defaults to an honest relay.
-- Reasoning (Chat Completions only): by default the mock serves a
+  `protocol` picks the wire protocol: `openai` (Chat Completions, the
+  default), `anthropic` (Messages) or `responses`; `tool_call` is served on
+  Chat only.
+- Reasoning, on all three protocols: by default the mock serves a
   non-reasoning model and ignores the effort parameter. The knobs
-  `reasoning_efforts` (accepted levels, others get a 400 naming the parameter),
-  `reasoning_default`, `reasoning_effort_param`, `reasoning_tokens_by_effort`
-  (reported in `usage.completion_tokens_details.reasoning_tokens`),
-  `reasoning_visible` (`raw` / `summary` / `none` text in `reasoning_content`),
-  `reasoning_ms_per_token` (simulated thinking time) and the relay tricks
-  `strip_effort`, `pin_effort`, `phantom_reasoning_tokens` and
-  `reasoning_collapse` are listed with an example each in the `MockServer`
-  docstring. `MockServer.for_reasoning(reasoning_control())` builds a model
-  that behaves as a `reasoning_control` block says; `reasoning_profile()`
-  (in `tests/_helpers.py`) is the matching knowledge-base profile. The
-  fixtures `reasoning_server` and `reasoning_audit_context` wire both up.
+  `reasoning_efforts` (accepted levels, others get a 400 naming the
+  parameter, in the protocol's error shape), `reasoning_default`,
+  `reasoning_effort_param` (default: `DEFAULT_EFFORT_PARAMS[protocol]`),
+  `reasoning_tokens_by_effort` (counted in the output tokens; itemized in
+  `completion_tokens_details` on Chat and `output_tokens_details` on
+  Responses, never on Anthropic), `reasoning_visible`, `reasoning_ms_per_token`
+  (simulated thinking time) and the relay tricks `strip_effort`, `pin_effort`,
+  `phantom_reasoning_tokens` and `reasoning_collapse` are listed with an
+  example each in the `MockServer` docstring. One knob engine (`_reason`)
+  serves every protocol; only the request parsing and the response shapes
+  (JSON and SSE) differ. `reasoning_visible` and the channel it lands on:
+
+  | `reasoning_visible` | Chat Completions | Anthropic Messages | Responses |
+  |---|---|---|---|
+  | `raw` | `reasoning_content` | `thinking` block | reasoning item `content` (`reasoning_text`) |
+  | `summary` | `reasoning_content` | `thinking` block | reasoning item `summary` |
+  | `redacted` | nothing | `redacted_thinking` block | reasoning item with only `encrypted_content` |
+  | `none` | nothing | nothing | nothing |
+
+  `MockServer.for_reasoning(reasoning_control(), protocol="anthropic")`
+  builds a model that behaves as a `reasoning_control` block says, reading the
+  level from that protocol's path; `reasoning_profile()` (in
+  `tests/_helpers.py`) is the matching knowledge-base profile. The fixtures
+  `reasoning_server` and `reasoning_audit_context` wire both up on the
+  protocol of the `reasoning_protocol` fixture (`openai`; override it with
+  `@pytest.mark.parametrize("reasoning_protocol", ["anthropic", "responses"])`,
+  as `test_mock_reasoning_protocols.py` and `test_reasoning_protocols.py` do).
 - Thinking time is never slept for real: the `virtual_clock` fixture (also
   used by `reasoning_server`) adds it to the clock the clients measure
   latency with, per asyncio task, so a "3 s" probe takes milliseconds. Without

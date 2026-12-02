@@ -81,7 +81,10 @@ ekte has three eras:
   - For developers: the mock relay can serve a reasoning model (accepted
     effort levels, reasoning tokens and text per level, thinking time on a
     virtual clock) and misbehave like a relay that strips, pins or fakes the
-    effort or serves a non-reasoning substitute.
+    effort or serves a non-reasoning substitute, on Chat Completions,
+    Anthropic Messages and Responses alike
+    ([#358](https://github.com/mn567250/ekte/issues/358)); the three
+    reasoning detectors are tested end to end on each protocol.
   - **Known limitations, to verify against live models:** the puzzle's
     reasoning cost at low and high effort is not calibrated on a real model
     (the 128-token floor for a usable top level and the 1.5× effect ratio are
@@ -142,6 +145,13 @@ ekte has three eras:
   named region and a focused heading per view.
 
 ### Fixed
+
+- **`reasoning_channel` no longer calls an encrypted reasoning block unexpected text** ([#358](https://github.com/mn567250/ekte/issues/358)).
+  An Anthropic answer whose reasoning came back only as a `redacted_thinking`
+  block was judged "reasoning text where the native API returns none", a HIGH
+  finding, although the block carries no text. Only readable reasoning text
+  counts now; the block still counts as reasoning present (no false
+  collapse) and as reasoning returned in its native form (not "stripped").
 
 - **On a phone, the buttons of an action row span the full width** ([#337](https://github.com/mn567250/ekte/issues/337)).
   Below 600 px, every button in an action row is a full-width row of its own,

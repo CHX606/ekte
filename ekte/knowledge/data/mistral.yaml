@@ -1,7 +1,7 @@
 # ekte knowledge base — Mistral AI (Paris)
 # Auto-generated from web-verified research (2026-11-05). Edit freely.
 provider: mistral
-last_verified: '2026-11-05'
+last_verified: '2026-12-02'
 display_name: Mistral AI (Paris)
 openai_compatible: true
 base_url_hints:
@@ -43,7 +43,16 @@ models:
   - llama
   - meta
   - deepseek
-  notes: 'Public Preview since 2026-10-06 (model card version 26.10). Open weights under the Mistral Ecosystem Open Weight License. 1.05T total / 52B active MoE, 1.6B vision encoder, text and image input. Reasoning with three effort levels. API price $0.70 input / $2.10 output per MTok (docs.mistral.ai pricing). Max output not stated in the sources (-1). Knowledge cutoff and tokenizer not found in the sources (null). The alias mistral-large-latest is NOT assigned here: docs.mistral.ai function-calling and Vibe configuration pages still map it to mistral-large-2512 (unverified whether it has moved). No reasoning_control block: the records say it has three effort levels but do not name them.'
+  reasoning_control:
+    efforts:
+    - low
+    - medium
+    - high
+    default: high
+    visible: raw
+    source: https://docs.mistral.ai/inference/conversations/reasoning
+    verified: 2026-12
+  notes: 'Public Preview since 2026-10-06 (model card version 26.10). Open weights under the Mistral Ecosystem Open Weight License. 1.05T total / 52B active MoE, 1.6B vision encoder, text and image input. Reasoning trace returned as thinking chunks in message.content. API price $0.70 input / $2.10 output per MTok (docs.mistral.ai pricing). Max output not stated in the sources (-1). Knowledge cutoff and tokenizer not found in the sources (null). The alias mistral-large-latest is NOT assigned here: docs.mistral.ai function-calling and Vibe configuration pages still map it to mistral-large-2512 (unverified whether it has moved).'
 - id: mistral-small-2603
   aliases:
   - mistral-small-latest
@@ -79,7 +88,15 @@ models:
   - llama
   - meta
   - deepseek
-  notes: 'Released 2026-03-16. Hybrid model unifying instruct, reasoning and coding in one multimodal model. 119B total / 6.5B active parameters (model card). 256K context (model card and known-limitations table). Reasoning controlled per request by reasoning_effort ("high" or "none"). License Apache 2.0 per the model selection guide and card header. mistral-small-latest maps to this model per the Vibe configuration page. Max output and knowledge cutoff not stated (-1 / null). No reasoning_control block: the records give reasoning_effort high or none, but neither the default nor what reasoning text the native API returns.'
+  reasoning_control:
+    efforts:
+    - none
+    - high
+    default: null
+    visible: raw
+    source: https://docs.mistral.ai/inference/conversations/reasoning
+    verified: 2026-12
+  notes: Released 2026-03-16. Hybrid model unifying instruct, reasoning and coding in one multimodal model. 119B total / 6.5B active parameters (model card). 256K context (model card and known-limitations table). At reasoning_effort high the reasoning trace comes back as a thinking chunk in message.content; at none it is omitted (default not documented). License Apache 2.0 per the model selection guide and card header. mistral-small-latest maps to this model per the Vibe configuration page. Max output and knowledge cutoff not stated (-1 / null).
 - id: mistral-medium-3-5
   aliases:
   - mistral-medium-latest
@@ -90,7 +107,7 @@ models:
   tokenizer: null
   modalities:
   - text
-  reasoning: false
+  reasoning: true
   tool_format: openai_function
   supports_tools: true
   supports_json_mode: true
@@ -114,7 +131,15 @@ models:
   - llama
   - meta
   - deepseek
-  notes: 'Model card release date 2026-04-28; the changelog lists it under 2026-04-26 (conflict unresolved). Open weights under a Modified MIT license, 128B parameters (model selection guide). 256K context (model card and known-limitations table). Model card marks it DEPRECATED with deprecation date 2026-10-31; replacement Mistral Large 4. Already past that date at 2026-11-05 but still resold, so it is a decoy candidate. Reasoning and vision support NOT verified (reasoning false and modalities text are defaults, not checked). mistral-medium-latest maps to this model per the Vibe configuration page, which may have moved.'
+  reasoning_control:
+    efforts:
+    - none
+    - high
+    default: null
+    visible: raw
+    source: https://docs.mistral.ai/inference/conversations/reasoning
+    verified: 2026-12
+  notes: 'Model card release date 2026-04-28; the changelog lists it under 2026-04-26 (conflict unresolved). Open weights under a Modified MIT license, 128B parameters (model selection guide). 256K context (model card and known-limitations table). Model card marks it DEPRECATED with deprecation date 2026-10-31; replacement Mistral Large 4. Already past that date at 2026-11-05 but still resold, so it is a decoy candidate. Reasoning and vision support NOT verified (reasoning false and modalities text are defaults, not checked). mistral-medium-latest maps to this model per the Vibe configuration page, which may have moved. Reasoning model per the Mistral reasoning docs (checked 2026-12): reasoning_effort none or high, with the thinking chunk only at high; it was wrongly marked non-reasoning before. The model card marks it deprecated.'
 - id: mistral-large-2512
   aliases: []
   family: mistral-large-3
@@ -501,3 +526,6 @@ sources:
 - https://docs.mistral.ai/resources/cookbooks/mistral-embeddings-embeddings
 - https://docs.mistral.ai/inference/pricing
 - https://docs.mistral.ai/inference/model-lifecycle
+- https://docs.mistral.ai/inference/conversations/reasoning
+- https://docs.mistral.ai/models/mistral-large-4-0
+- https://docs.mistral.ai/models/mistral-medium-3-5-26-04

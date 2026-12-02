@@ -703,7 +703,8 @@ che un modello accetta differiscono tra modelli dello stesso fornitore, quindi
 questa è una prova d'identità a livello di modello. Un valore di controllo non
 valido e ogni livello noto (da `none` a `max`, più ogni altro livello del
 profilo) vengono inviati una volta sul percorso di effort del protocollo, senza
-adattare i parametri e con spazio per 1024 token di output. Il controllo conta
+adattare i parametri e con spazio per 1024 token di output. Il prompt è una breve richiesta in una di diverse formulazioni, scelta dal nonce dell'esecuzione, così nessun testo fisso contraddistingue la sonda; ogni chiamata di un'esecuzione invia lo stesso testo.
+Il controllo conta
 come validato solo se viene rifiutato con un 4xx mentre almeno un livello
 elencato dalla base di conoscenza è stato accettato con lo stesso body: allora il
 rifiuto riguarda il valore di effort, non la richiesta. Un 408, 425 o 429 è una
@@ -761,31 +762,50 @@ dei protocolli di ekte (ad es. Gemini) non ottiene mai HIGH senza baseline.
 **Come funziona.** Deep e full, e solo quando il profilo dichiara un modello di ragionamento con
 un blocco `reasoning_control` nella base di conoscenza; altrimenti non viene
 inviato né valutato nulla. Un piccolo rompicapo (il più piccolo numero con tre
-resti dati; i numeri cambiano a ogni esecuzione) viene inviato due volte con
-sforzo `high`, o il livello supportato più alto al di sotto, senza streaming e
-con spazio per 8192 token di output. Un campione mostra ragionamento quando
-l'utilizzo indica token di ragionamento, quando tornano testo o blocchi di
-ragionamento, o quando i token di output dichiarati sono almeno 1,5 volte la
-risposta visibile e almeno 20 in più. Presenza: entrambi i campioni con
-risposta e nessuno con ragionamento è HIGH, un sostituto senza ragionamento
+resti dati; numeri, formulazione e parola chiave della risposta cambiano a ogni
+esecuzione, così nessuna frase fissa contraddistingue la sonda) viene inviato
+due volte con sforzo `high`, o il livello supportato più alto al di sotto,
+senza streaming e con spazio per 8192 token di output. Un campione mostra
+ragionamento quando l'utilizzo indica token di ragionamento, quando tornano
+testo o blocchi di ragionamento, o quando i token di output dichiarati sono
+almeno 1,5 volte la risposta visibile e almeno 20 in più. I token di
+ragionamento che l'utilizzo dichiara (256 o più) devono essere compatibili con
+il tempo impiegato dalla richiesta: al massimo 3 volte la velocità propria del
+riferimento in modalità confronto, altrimenti 3 volte la velocità di
+decodifica del profilo, altrimenti 1500 token al secondo. Un campione che li
+dichiara più in fretta non viene riconosciuto e rende la presenza un avviso
+medio, perché un relay può scrivere qualsiasi numero nell'utilizzo ma non
+risparmiare il tempo. Presenza: entrambi i campioni con risposta e nessuno con
+ragionamento è HIGH, un sostituto senza ragionamento
 (`downgrade.reasoning-collapse`); un campione fallito la lascia non valutata.
-Forma, valutata solo se il ragionamento è presente: testo di ragionamento da un
-modello la cui voce nella base di conoscenza dice `visible: none` è HIGH;
-nessun testo dove dice `raw` o `summary` è un avviso basso. Testo grezzo
-rispetto a riassunto non è valutato; l'evidenza registra i caratteri di
-ragionamento rispetto ai token di ragionamento e se il rompicapo è stato
-risolto (non valutato). In modalità confronto il riferimento riceve gli stessi
-due campioni: un riferimento senza ragionamento lascia la presenza non
-valutata, e un riferimento che restituisce testo nello stesso canale trasforma
-il testo inatteso in una corrispondenza.
+Forma, valutata solo se il ragionamento è presente: testo di ragionamento
+grezzo in entrambi i campioni da un modello la cui voce nella base di
+conoscenza dice `visible: none` è HIGH. Il testo è grezzo quando la sua
+lunghezza (4 caratteri per token) è almeno un quarto dei token di ragionamento
+dichiarati, o quando arriva su un canale solo per testo grezzo del protocollo
+nativo del fornitore (Responses `reasoning_text`). Un testo della dimensione di
+un riassunto, o testo in un solo campione, può venire da un relay che aggiunge
+riassunti ed è informativo. Nessun testo dove la voce dice `raw` o `summary` è
+un avviso basso. Testo grezzo rispetto a riassunto non è valutato per il resto;
+l'evidenza registra i caratteri di ragionamento rispetto ai token di
+ragionamento, i token al secondo dichiarati e se il rompicapo è stato risolto.
+La risposta non è valutata: un modello forte senza ragionamento risolve anche
+un piccolo rompicapo sui resti, e un vero modello di ragionamento può
+sbagliare, quindi la correttezza non distingue i due in nessuna direzione. In
+modalità confronto il riferimento riceve gli stessi due campioni: un
+riferimento senza ragionamento lascia la presenza non valutata, e un
+riferimento che restituisce testo nello stesso canale trasforma il testo
+inatteso in una corrispondenza.
 
 | Controllo | Esito | Stato | Effetto |
 |---|---|---|---|
 | `reasoning_channel.presence` | Il modello di ragionamento dichiarato mostra un segnale di ragionamento con sforzo alto. | Superato | 100 pt |
 |  | Nessun segnale di ragionamento in nessuno dei due campioni con sforzo alto: viene servito un modello senza ragionamento. | Fallito · Alta | 0 pt |
+|  | Sono stati dichiarati token di ragionamento, ma la risposta è arrivata troppo in fretta per averli prodotti: il ragionamento dichiarato non viene riconosciuto. | Avviso · Media | 30 pt |
 |  | Un campione è fallito, oppure anche il riferimento non mostra ragionamento; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
 | `reasoning_channel.shape` | Il testo di ragionamento viene restituito o trattenuto come fa l'API nativa del modello dichiarato. | Superato | 100 pt |
-|  | È stato restituito testo di ragionamento dove l'API nativa del modello dichiarato non ne restituisce: viene servito un altro modello. | Fallito · Alta | 0 pt |
+|  | È stato restituito testo di ragionamento grezzo in entrambi i campioni dove l'API nativa del modello dichiarato non ne restituisce: viene servito un altro modello. | Fallito · Alta | 0 pt |
+|  | È stato restituito testo di ragionamento dove l'API nativa del modello dichiarato non ne restituisce, ma solo della dimensione di un riassunto o in un solo campione: un relay potrebbe aggiungere riassunti; non conteggiato. | Info | Non conteggiato |
 |  | Era atteso testo di ragionamento, ma manca: un relay o una traduzione di protocollo potrebbe rimuoverlo. | Avviso · Bassa | 70 pt |
 |  | Nessun ragionamento confermato, quindi la sua forma non è stata valutata; non conteggiato. | Non conclusivo · Bassa | Non conteggiato |
 | `reasoning_channel.applicable` | Il profilo non dichiara un modello di ragionamento, quindi non è stata inviata alcuna sonda di ragionamento. | Info | Non conteggiato |
@@ -795,7 +815,7 @@ il testo inatteso in una corrispondenza.
 un fornitore che inizia a restituire testo di ragionamento fa sembrare
 sostituito il modello dichiarato finché il profilo non viene aggiornato (un
 riferimento lo rileva). I relay che traducono tra protocolli possono eliminare
-campi di ragionamento; per questo il testo mancante è solo un avviso basso.
+campi di ragionamento; per questo il testo mancante è solo un avviso basso. Il controllo dei tempi rileva token di ragionamento inventati, non un riempimento accompagnato da un ritardo corrispondente, e un breve testo di ragionamento inventato da solo conta ancora come segnale di ragionamento.
 
 ---
 

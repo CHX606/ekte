@@ -708,7 +708,8 @@ qu'accepte un modèle diffèrent entre modèles d'un même fournisseur : c'est d
 une preuve d'identité au niveau du modèle. Une valeur de contrôle invalide et
 chaque niveau connu (`none` à `max`, plus tout autre niveau du profil) sont
 envoyés une fois sur le chemin d'effort du protocole, sans adaptation des
-paramètres et avec de la place pour 1024 tokens de sortie. Le contrôle n'est
+paramètres et avec de la place pour 1024 tokens de sortie. Le prompt est une courte requête dans l'une de plusieurs formulations, choisie par le nonce de l'exécution, si bien qu'aucun texte fixe ne signale la sonde ; tous les appels d'une exécution envoient le même texte.
+Le contrôle n'est
 validé que s'il est rejeté avec un 4xx alors qu'au moins un niveau listé par la
 base de connaissances a été accepté avec le même corps : le rejet porte alors
 sur la valeur d'effort, pas sur la requête. Un 408, 425 ou 429 est une réponse
@@ -767,31 +768,50 @@ référence.
 **Fonctionnement.** Deep et full, et seulement quand le profil annonce un modèle de raisonnement
 avec un bloc `reasoning_control` dans la base de connaissances ; sinon rien
 n'est envoyé ni noté. Une petite énigme (le plus petit nombre ayant trois
-restes donnés ; ses nombres changent à chaque exécution) est envoyée deux fois
-avec l'effort `high`, ou le niveau pris en charge le plus élevé en dessous, sans
-streaming et avec de la place pour 8192 jetons de sortie. Un échantillon montre
-du raisonnement quand l'usage détaille des jetons de raisonnement, quand du
-texte ou des blocs de raisonnement reviennent, ou quand les jetons de sortie
-déclarés valent au moins 1,5 fois la réponse visible et au moins 20 de plus.
-Présence : deux échantillons répondus sans aucun raisonnement donnent HIGH, un
-substitut sans raisonnement (`downgrade.reasoning-collapse`) ; un échantillon
-en échec la laisse non évaluée. Forme, évaluée seulement si le raisonnement est
-présent : du texte de raisonnement d'un modèle dont l'entrée de la base de
-connaissances indique `visible: none` donne HIGH ; aucun texte là où elle
+restes donnés ; ses nombres, sa formulation et son mot-clé de réponse changent
+à chaque exécution, si bien qu'aucune phrase fixe ne signale la sonde) est
+envoyée deux fois avec l'effort `high`, ou le niveau pris en charge le plus
+élevé en dessous, sans streaming et avec de la place pour 8192 jetons de
+sortie. Un échantillon montre du raisonnement quand l'usage détaille des jetons
+de raisonnement, quand du texte ou des blocs de raisonnement reviennent, ou
+quand les jetons de sortie déclarés valent au moins 1,5 fois la réponse visible
+et au moins 20 de plus. Les jetons de raisonnement que déclare l'usage (256 ou
+plus) doivent tenir dans le temps qu'a pris la requête : au plus 3 fois le
+débit propre de la référence en mode comparaison, sinon 3 fois le débit de
+décodage du profil, sinon 1500 jetons par seconde. Un échantillon qui les
+déclare plus vite n'est pas pris en compte et fait de la présence un
+avertissement moyen, car un relais peut écrire n'importe quel nombre dans
+l'usage, mais pas gagner le temps. Présence : deux échantillons répondus sans
+aucun raisonnement donnent HIGH, un substitut sans raisonnement
+(`downgrade.reasoning-collapse`) ; un échantillon en échec la laisse non
+évaluée. Forme, évaluée seulement si le raisonnement est présent : du texte de
+raisonnement brut dans les deux échantillons d'un modèle dont l'entrée de la
+base de connaissances indique `visible: none` donne HIGH. Le texte est brut
+quand sa longueur (4 caractères par jeton) atteint au moins un quart des jetons
+de raisonnement déclarés, ou quand il arrive sur un canal réservé au texte brut
+du protocole natif du fournisseur (Responses `reasoning_text`). Un texte de la
+taille d'un résumé, ou du texte dans un seul échantillon, peut venir d'un
+relais qui ajoute des résumés et est informatif. Aucun texte là où l'entrée
 indique `raw` ou `summary` est un avertissement faible. Texte brut contre
-résumé n'est pas noté ; les preuves consignent les caractères de raisonnement
-face aux jetons de raisonnement et si l'énigme a été résolue (non noté). En mode
-comparaison, la référence reçoit les deux mêmes échantillons : une référence
-sans raisonnement laisse la présence non évaluée, et une référence qui renvoie
-du texte dans le même canal fait du texte inattendu une correspondance.
+résumé n'est pas noté par ailleurs ; les preuves consignent les caractères de
+raisonnement face aux jetons de raisonnement, les jetons par seconde déclarés
+et si l'énigme a été résolue. La réponse n'est pas notée : un modèle puissant
+sans raisonnement résout aussi une petite énigme de restes, et un vrai modèle
+de raisonnement peut se tromper, donc la justesse ne distingue les deux dans
+aucun sens. En mode comparaison, la référence reçoit les deux mêmes
+échantillons : une référence sans raisonnement laisse la présence non évaluée,
+et une référence qui renvoie du texte dans le même canal fait du texte
+inattendu une correspondance.
 
 | Contrôle | Résultat | Statut | Effet |
 |---|---|---|---|
 | `reasoning_channel.presence` | Le modèle de raisonnement annoncé montre un signal de raisonnement à effort élevé. | Réussi | 100 pts |
 |  | Aucun signal de raisonnement dans les deux échantillons à effort élevé : un modèle sans raisonnement est servi. | Échec · Élevée | 0 pts |
+|  | Des jetons de raisonnement ont été déclarés, mais la réponse est revenue trop vite pour les avoir produits : le raisonnement déclaré n'est pas pris en compte. | Avertissement · Moyenne | 30 pts |
 |  | Un échantillon a échoué, ou la référence ne montre pas de raisonnement non plus ; non comptabilisé. | Non concluant · Faible | Non compté |
 | `reasoning_channel.shape` | Le texte de raisonnement est renvoyé ou retenu comme le fait l'API native du modèle annoncé. | Réussi | 100 pts |
-|  | Du texte de raisonnement a été renvoyé alors que l'API native du modèle annoncé n'en renvoie pas : un autre modèle est servi. | Échec · Élevée | 0 pts |
+|  | Du texte de raisonnement brut a été renvoyé dans les deux échantillons là où l'API native du modèle annoncé n'en renvoie aucun : un autre modèle est servi. | Échec · Élevée | 0 pts |
+|  | Du texte de raisonnement a été renvoyé là où l'API native du modèle annoncé n'en renvoie aucun, mais seulement de la taille d'un résumé ou dans un seul échantillon : un relais peut ajouter des résumés ; non compté. | Info | Non compté |
 |  | Du texte de raisonnement était attendu mais manque : un relais ou une traduction de protocole peut le supprimer. | Avertissement · Faible | 70 pts |
 |  | Aucun raisonnement n'a été confirmé, sa forme n'a donc pas été évaluée ; non comptabilisé. | Non concluant · Faible | Non compté |
 | `reasoning_channel.applicable` | Le profil n'annonce pas de modèle de raisonnement, aucune sonde de raisonnement n'a donc été envoyée. | Info | Non compté |
@@ -802,7 +822,7 @@ fournisseur qui se met à renvoyer du texte de raisonnement fait paraître le
 modèle annoncé substitué jusqu'à la mise à jour du profil (une référence le
 détecte). Les relais qui traduisent entre protocoles peuvent supprimer des
 champs de raisonnement ; c'est pourquoi un texte manquant n'est qu'un
-avertissement faible.
+avertissement faible. Le contrôle des temps détecte des jetons de raisonnement inventés, pas un remplissage accompagné d'un délai correspondant, et un court texte de raisonnement inventé compte encore à lui seul comme signal de raisonnement.
 
 ---
 

@@ -100,7 +100,7 @@ models:
   tokenizer: null
   modalities:
   - text
-  reasoning: false
+  reasoning: true
   tool_format: openai_function
   supports_tools: true
   supports_json_mode: false
@@ -126,7 +126,7 @@ models:
   - deepseek
   - mistral
   fingerprints: []
-  notes: 'Trinity Mini, 26B total with about 3B active (3.5B in Arcee docs, a discrepancy between sources), 128 experts with 8 active plus 1 shared; release date not verified (an aggregator lists a dated id arcee-ai/trinity-mini-20251201, which suggests 2025-12-01). Hugging Face card arcee-ai/Trinity-Mini lists 128K context and OpenMDW-1.1 licence; an Arcee docs page says Apache 2.0 (licences conflict across cards). Context 131,072 per OpenRouter and aggregator listings. The first-party API id is not confirmed: trinity-mini is the most common chat-completions id on hosts, and arcee-ai/trinity-mini is OpenRouter style; verify against api.arcee.ai model list. Reasoning flag left false: not verified.'
+  notes: 'Trinity Mini, 26B total with about 3B active (3.5B in Arcee docs, a discrepancy between sources), 128 experts with 8 active plus 1 shared; release date not verified (an aggregator lists a dated id arcee-ai/trinity-mini-20251201, which suggests 2025-12-01). Hugging Face card arcee-ai/Trinity-Mini lists 128K context and OpenMDW-1.1 licence; an Arcee docs page says Apache 2.0 (licences conflict across cards). Context 131,072 per OpenRouter and aggregator listings. The first-party API id is not confirmed: trinity-mini is the most common chat-completions id on hosts, and arcee-ai/trinity-mini is OpenRouter style; verify against api.arcee.ai model list. Reasoning per Arcee''s Hugging Face card (arcee-ai/Trinity-Mini, read 2026-12-02): "tuned for reasoning", served with vLLM''s deepseek_r1 reasoning parser, and the chat template opens every assistant turn with <think>, so it always reasons. No reasoning_control block: the card documents no thinking switch or effort levels.'
 relay_red_flags:
 - Asked who made it, the model names a rival lab (OpenAI/GPT, Anthropic/Claude, Google/Gemini, Qwen, DeepSeek, Llama) instead of Arcee AI or Trinity.
 - A model billed as trinity-large-thinking shows a context-length error well below the 128K Arcee's docs say it is hosted at, or a max-output cap far below what the hosting listings advertise.

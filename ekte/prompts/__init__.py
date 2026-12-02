@@ -20,6 +20,7 @@ literal, so JSON inside a prompt needs no escaping).
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import re
 from functools import cache
@@ -52,6 +53,15 @@ def get(prompt_id: str) -> Any:
         raise KeyError(f"unknown prompt id {prompt_id!r} (see ekte/prompts/{PROBE_LANG}.json)") from None
 
 
+def _fill(prompt_id: str, template: str, values: dict[str, Any]) -> str:
+    names = set(_PLACEHOLDER.findall(template))
+    missing = names - set(values)
+    extra = set(values) - names
+    if missing or extra:
+        raise KeyError(f"prompt {prompt_id!r}: missing {sorted(missing)}, unexpected {sorted(extra)}")
+    return _PLACEHOLDER.sub(lambda m: str(values[m.group(1)]), template)
+
+
 def text(prompt_id: str, **values: Any) -> str:
     """A string entry with its ``{{name}}`` placeholders filled from ``values``.
 
@@ -61,9 +71,26 @@ def text(prompt_id: str, **values: Any) -> str:
     template = get(prompt_id)
     if not isinstance(template, str):
         raise TypeError(f"prompt {prompt_id!r} is not a string entry")
-    names = set(_PLACEHOLDER.findall(template))
-    missing = names - set(values)
-    extra = set(values) - names
-    if missing or extra:
-        raise KeyError(f"prompt {prompt_id!r}: missing {sorted(missing)}, unexpected {sorted(extra)}")
-    return _PLACEHOLDER.sub(lambda m: str(values[m.group(1)]), template)
+    return _fill(prompt_id, template, values)
+
+
+def variants(prompt_id: str) -> list[str]:
+    """The wordings of a variant entry (a list of string templates)."""
+    entry = get(prompt_id)
+    if not isinstance(entry, list) or not entry or not all(isinstance(t, str) for t in entry):
+        raise TypeError(f"prompt {prompt_id!r} is not a list of string templates")
+    return entry
+
+
+def variant(prompt_id: str, key: str, **values: Any) -> str:
+    """One wording of a variant entry, chosen by ``key`` (typically the run
+    nonce), with its placeholders filled as :func:`text` fills them.
+
+    The same key always gives the same wording, another run another one, so a
+    relay cannot recognise a probe by a fixed text (#370). An empty key (a
+    replay of evidence from before the run nonce) gives the first wording.
+    """
+    templates = variants(prompt_id)
+    index = int(hashlib.sha256(f"{key}|{prompt_id}".encode()).hexdigest(), 16) % len(templates) \
+        if key else 0
+    return _fill(prompt_id, templates[index], values)

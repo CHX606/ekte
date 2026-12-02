@@ -179,8 +179,11 @@ class ReasoningSupportDetector(Detector):
 
         protocol = detect_api(ctx.target)
         param_path = getattr(ctx.client, "effort_param", None)
-        prompt = prompts.text(
-            "reasoning_support.probe", nonce=stable_marker("reasoning_support", ctx.run_nonce)
+        # One wording per run, so no fixed text marks the probe (#370); every
+        # call of the run sends the same body.
+        prompt = prompts.variant(
+            "reasoning_support.probe", ctx.run_nonce,
+            nonce=stable_marker("reasoning_support", ctx.run_nonce),
         )
         # Chat Completions reasoning models refuse max_tokens.
         chat = protocol == "openai"

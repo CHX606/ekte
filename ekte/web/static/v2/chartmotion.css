@@ -145,4 +145,4 @@
   80% { fill: var(--heat-4); }
   100% { fill: var(--heat-5); }
 }
-@keyframes zm-tip { from { opacity: 0; transform: translateY(3px); } }
+@keyframes zm-tip { from { opacity: 0; transform: translateY(var(--s-1)); } }

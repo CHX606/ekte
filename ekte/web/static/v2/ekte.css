@@ -123,17 +123,17 @@ code, kbd { font-family: var(--mono); }
   position: absolute; width: 1px; height: 1px; padding: 0; margin: calc(-1 * var(--s-0));
   overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
 }
-:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: var(--s-0); }
 button { font: inherit; color: inherit; }
 
 /* ---------- shared header (rendered by /static/nav.js) ---------- */
 /* skip link (BITV 9.2.4.1): off-screen until it receives keyboard focus */
 .skip-link {
-  position: absolute; left: 16px; top: -100px; z-index: 1000;
+  position: absolute; left: var(--s-4); top: calc(-2 * var(--s-7)); z-index: 1000;
   padding: var(--s-2) var(--s-4); border-radius: var(--r-pill); background: var(--ink); color: var(--bg);
   font-size: var(--t-sm); font-weight: 600; text-decoration: none;
 }
-.skip-link:focus { top: 8px; }
+.skip-link:focus { top: var(--s-2); }
 main[tabindex="-1"]:focus { outline: none; }
 .znav { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-4) 0 var(--s-2); min-width: 0; }
 .znav .logo {
@@ -187,7 +187,7 @@ main[tabindex="-1"]:focus { outline: none; }
   .znav .tail { flex-wrap: nowrap; }
   .znav .zset { display: inline-flex; }
   .zset-panel {
-    position: absolute; z-index: 30; top: calc(100% + 6px); right: 0; flex-direction: column; align-items: stretch;
+    position: absolute; z-index: 30; top: calc(100% + var(--s-2)); right: 0; flex-direction: column; align-items: stretch;
     width: max-content; max-width: calc(100vw - 32px); padding: var(--s-3); gap: var(--s-2);
     background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-pop);
   }
@@ -390,22 +390,23 @@ select.in {
 /* switch: <label class="switch"><input type="checkbox" role="switch"><span></span> text</label>
    The input itself is the visible track (so the focused element is the one on
    screen, with its own focus ring); the span is only the knob drawn over it. */
-.switch { position: relative; display: inline-flex; align-items: center; gap: var(--s-3); cursor: pointer; font-size: var(--t-base); color: var(--ink-muted); }
+/* track and knob sizes; the knob's inset and travel follow from them */
+.switch { --sw-w: 38px; --sw-h: 22px; --sw-knob: 16px; position: relative; display: inline-flex; align-items: center; gap: var(--s-3); cursor: pointer; font-size: var(--t-base); color: var(--ink-muted); }
 .switch input {
   -webkit-appearance: none; appearance: none; margin: 0; cursor: pointer;
-  position: relative; width: 38px; height: 22px; flex: 0 0 38px; border-radius: var(--r-pill);
+  position: relative; width: var(--sw-w); height: var(--sw-h); flex: 0 0 var(--sw-w); border-radius: var(--r-pill);
   background: var(--sunken); border: 1px solid var(--border); transition: background var(--dur-fast);
 }
 .switch span {
-  position: absolute; left: 3px; top: 50%; margin-top: calc(-1 * var(--s-2)); width: 16px; height: 16px; border-radius: 50%;
+  position: absolute; left: calc((var(--sw-h) - var(--sw-knob)) / 2); top: 50%; margin-top: calc(var(--sw-knob) / -2); width: var(--sw-knob); height: var(--sw-knob); border-radius: 50%;
   background: var(--surface); box-shadow: 0 1px 3px var(--shadow); transition: transform var(--dur-fast); pointer-events: none;
 }
 /* off: an --ink-muted knob on the --sunken track (a --surface knob all but
    vanished there in dark mode); on: a --surface knob on the --primary track */
 .switch input:not(:checked) + span { background: var(--ink-muted); box-shadow: none; }
 .switch input:checked { background: var(--primary); border-color: var(--primary); }
-.switch input:checked + span { transform: translateX(16px); }
-.switch input:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.switch input:checked + span { transform: translateX(calc(var(--sw-w) - var(--sw-h))); }
+.switch input:focus-visible { outline: 2px solid var(--primary); outline-offset: var(--s-0); }
 .switch input:disabled { cursor: not-allowed; opacity: 0.5; }
 .switch input:disabled + span { opacity: 0.5; }
 /* forced colours drop backgrounds: draw the knob and the "on" track in system colours */
@@ -588,7 +589,7 @@ main#main > .znote { padding-left: var(--pad); padding-right: var(--pad); }
     radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--shadow) 55%, transparent), transparent) left / 12px 100% no-repeat scroll,
     radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--shadow) 55%, transparent), transparent) right / 12px 100% no-repeat scroll;
 }
-.tscroll:focus-visible { outline-offset: -2px; }
+.tscroll:focus-visible { outline-offset: calc(-1 * var(--s-0)); }
 /* spacing (issue 331): --s-4 between the content before (a heading, a note,
    a control row, a chart) and the table block (its filters, its Columns row
    or its frame), and after it unless it ends its container; --s-3 between
@@ -626,7 +627,7 @@ th[aria-sort="ascending"] .sortb .zicon, .sortb[data-dir="asc"] .zicon { transfo
 .ekf-ms-n { flex: none; font-size: var(--t-xs); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--on-primary); background: var(--primary); border-radius: var(--r-pill); padding: var(--s-0) var(--s-2); }
 .ekf-ms-n[hidden] { display: none; }
 .ekf-ms-pop {
-  position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; width: max(100%, 300px); max-width: calc(100vw - 32px);
+  position: absolute; top: calc(100% + var(--s-2)); left: 0; z-index: 30; width: max(100%, 300px); max-width: calc(100vw - 32px);
   display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
   box-shadow: var(--shadow-pop); overflow: hidden;
 }
@@ -738,12 +739,12 @@ th[aria-sort="ascending"] .sortb .zicon, .sortb[data-dir="asc"] .zicon { transfo
 }
 [role="tabpanel"][hidden] { display: none; }
 [role="tabpanel"] { animation: z-rise var(--dur-slow) var(--ease-out); }
-[role="tabpanel"]:focus-visible { outline-offset: 6px; border-radius: var(--r-xs); }
+[role="tabpanel"]:focus-visible { outline-offset: var(--s-2); border-radius: var(--r-xs); }
 
 /* ---------- motion ---------- */
 .view { display: none; }
 .view.show { display: block; animation: z-rise var(--dur-slow) var(--ease-out); }
-@keyframes z-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes z-rise { from { opacity: 0; transform: translateY(var(--s-3)); } }
 /* the header's motion switch (theme.js: data-motion="off") stops the same as
    prefers-reduced-motion: every animation and transition, spinners included */
 @media (prefers-reduced-motion: reduce) {

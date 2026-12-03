@@ -31,11 +31,11 @@
     ".secret-wrap{position:relative;display:block}" +
     ".secret-wrap>input{padding-right:var(--s-7)}" +
     "input[data-secret]::-ms-reveal,input[data-secret]::-ms-clear{display:none}" +
-    ".secret-eye{position:absolute;top:0;right:4px;bottom:0;margin:auto 0;width:36px;height:32px;" +
+    ".secret-eye{position:absolute;top:0;right:var(--s-1);bottom:0;margin:auto 0;width:36px;height:32px;" +
     "display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:var(--r-sm);" +
     "background:none;color:var(--zsf-color,var(--faint));font-size:var(--t-lg);cursor:pointer;transition:color var(--dur-fast)}" +
     ".secret-eye:hover,.secret-eye[aria-pressed=true]{color:var(--zsf-color-on,var(--ink))}" +
-    ".secret-eye:focus-visible{outline:2px solid var(--zsf-focus,var(--teal,var(--grn,currentColor)));outline-offset:-2px}";
+    ".secret-eye:focus-visible{outline:2px solid var(--zsf-focus,var(--teal,var(--grn,currentColor)));outline-offset:calc(-1 * var(--s-0))}";
 
   function isReference(value) {
     return /^\s*(env|file):/i.test(String(value == null ? "" : value));

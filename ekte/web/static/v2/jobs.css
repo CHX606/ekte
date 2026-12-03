@@ -7,11 +7,11 @@
 .job .jt { font-weight: 700; font-size: var(--t-base); overflow-wrap: anywhere; }
 .job .jt .key { margin-left: var(--s-2); }
 /* the kind of run (Audit / Monitor), first in the title line */
-.job .jt .jkind { margin-right: var(--s-1); vertical-align: 1px; }
+.job .jt .jkind { margin-right: var(--s-1); vertical-align: var(--s-0); }
 /* when a failed run ended */
 .job .jw { font-size: var(--t-xs); color: var(--ink-muted); margin-top: var(--s-0); }
 /* a row is focused when a queued run's link moves there: show it, whatever moved the focus */
-.job:focus { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--r-xs); }
+.job:focus { outline: 2px solid var(--primary); outline-offset: var(--s-0); border-radius: var(--r-xs); }
 .jlist[hidden] { display: none; }
 .job .ju { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-muted); overflow-wrap: anywhere; margin-top: var(--s-0); }
 .job .js { font-size: var(--t-sm); color: var(--ink-muted); margin-top: var(--s-2); }

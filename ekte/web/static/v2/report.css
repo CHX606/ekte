@@ -98,7 +98,7 @@
 /* scoring-scale toggletip next to a check's points */
 .zr-tip { display: inline; }
 .zr-tip .tipb {
-  display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: var(--s-0); padding: 0; vertical-align: -3px;
+  display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: var(--s-0); padding: 0; vertical-align: calc(-1 * var(--s-1));
   border: 0; border-radius: 50%; background: none; color: var(--ink-muted); cursor: help;
 }
 .zr-tip .tipb:hover, .zr-tip .tipb:focus-visible, .zr-tip .tipb[aria-expanded="true"] { color: var(--primary); }
@@ -156,7 +156,7 @@
 .zr-find .ev.raw { max-height: 420px; overflow-x: auto; }
 
 /* a parametrized check: its subjects (e.g. response attributes) under one row */
-.zr-find .dot.sm { display: inline-grid; width: 16px; height: 16px; flex: none; vertical-align: -3px; margin-right: var(--s-2); }
+.zr-find .dot.sm { display: inline-grid; width: 16px; height: 16px; flex: none; vertical-align: calc(-1 * var(--s-1)); margin-right: var(--s-2); }
 .zr-find .dot.sm .zicon { width: 9px; height: 9px; }
 .zr-grp code { font-family: var(--mono); font-size: var(--t-xs); overflow-wrap: anywhere; }
 .zr-sub { list-style: none; margin: var(--s-2) 0 0; padding: 0; font-size: var(--t-sm); color: var(--ink-muted); }

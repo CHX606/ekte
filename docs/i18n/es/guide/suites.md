@@ -5,15 +5,23 @@
 | Suite | Detectores | Coste |
 |---|---|---|
 | `smoke` | connectivity, security | muy bajo |
-| `standard` | + protocol, protocol_request, protocol_response, model_identity, capability, streaming, billing, reliability | bajo–medio |
-| `deep` | + context_window, determinism, vision, injected_prompt, integrity, prompt_cache, performance, quality_judge (con `--judge`) | más alto (las sondas de contexto largo y de tiempos cuestan tokens) |
-| `full` | los detectores de `deep`, con el rendimiento medido con y sin streaming | el más alto |
+| `standard` | + protocol, protocol_request, protocol_response, model_identity, capability, streaming, billing, reliability, reasoning_support | bajo–medio |
+| `deep` | + context_window, determinism, vision, injected_prompt, integrity, prompt_cache, performance, reasoning_channel, reasoning_effort, quality_judge (con `--judge`) | más alto (las sondas de contexto largo y de tiempos cuestan tokens) |
+| `full` | los detectores de `deep`, con el rendimiento medido con y sin streaming y `reasoning_effort` probando cada nivel de esfuerzo admitido | el más alto |
 | `custom` | solo las dimensiones que elijas, con la profundidad de `deep` | según la selección |
 
 La sonda de ventana de contexto está limitada por `--max-context-tokens` (200K
 por defecto) para que auditar un modelo de 1M de tokens siga siendo asequible.
 `--only` / `--skip` ejecutan o excluyen detectores sueltos por su id.
 Una ventana mayor que el límite de `--max-context-tokens` se informa como *verificada hasta el límite*, nunca como truncada.
+
+Las comprobaciones de razonamiento (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) solo se ejecutan cuando el perfil de la base de conocimiento
+del modelo declarado tiene un bloque `reasoning_control`; si no, cada una
+informa «sin referencia» y no envía nada. `reasoning_effort` envía sus
+peticiones una tras otra, cada una con hasta 8.192 tokens de salida: 4 en
+`deep` y `custom`, hasta 14 en `full` y el doble en el modo de comparación, por
+lo que es la más lenta de las tres.
 
 ## Suite personalizada
 

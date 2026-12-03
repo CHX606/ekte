@@ -52,6 +52,25 @@ the set and repeats the request once adapted (the rejected attempt is recorded
 with phase `param_retry`). A probe that judges the raw rejection sets
 `RequestSpec.exact_params`.
 
+A reasoning effort level is asked for with `RequestSpec.reasoning_effort`. Each
+client writes it to its protocol's dotted body path (`effort_param`: Chat
+`reasoning_effort`, Responses `reasoning.effort`, Messages
+`output_config.effort`, from `DEFAULT_EFFORT_PARAMS`), building nested objects
+and merging with what the body already holds there, and merges the profile's
+`reasoning_control.extra` into the same request only (`ekte/clients/reasoning.py`).
+The runner seeds `effort_param` and `effort_extra` from the profile's
+`reasoning_control` next to `unsupported_params`; `effort_extra` stays empty
+unless the client's protocol is one of the profile's `native_protocols()`, so a
+vendor's own fields (Anthropic's `thinking`) never reach a translation layer.
+The reasoning probes put their output limit in the field the vendor takes
+(`reasoning_probe.output_limit`): `max_completion_tokens` on Chat Completions
+only when `max_tokens` is in the client's `unsupported_params`, else
+`max_tokens` (#369). The adaptation above never
+drops or renames the effort parameter; `None` sends nothing. In the other
+direction every client sums the reasoning text a response carried, streamed or
+not, into `CompletionOutcome.reasoning_chars` and names its channels in
+`reasoning_kinds` (`REASONING_KINDS`); the text itself is not kept.
+
 Evidence capture (`ekte/evidence.py`) also lives in `base.py`, as two httpx
 event hooks: the request hook copies each request into a `Capture` on the
 call's `NetTrace` (the same per-call context variable the performance timings
@@ -84,7 +103,12 @@ A detector is one self-contained file in `ekte/detectors/`: a subclass of
 runs in (`min_suite`), an approximate `cost_hint` for `--dry-run`, and
 `async def run(self, ctx) -> DetectorResult`. `@register` adds it to the
 registry; `ekte/detectors/__init__.py` imports every module so the registry is
-complete.
+complete. Detectors that judge the same thing share a pure helper module with no
+client and no registered detector: `wire_attrs.py` serves `protocol_attrs.py`,
+and `reasoning_probe.py` serves `reasoning_support`, `reasoning_channel` and
+`reasoning_effort` (effort levels to probe, the puzzle prompt, reasoning signals
+and the effect and billing judgements), so their judgement is tested without a
+relay.
 
 Each detector publishes its **scoring scale** (`SCALE`, built with `scale.py`):
 every possible outcome of each check with its points, status and severity.

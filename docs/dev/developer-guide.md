@@ -154,6 +154,28 @@ project's [Apache-2.0](../../LICENSE) license.
    detector id in backticks; `tests/test_methodology_scales.py` checks the
    tables against the `SCALE`.
 
+A few things that are easy to miss:
+
+- The finding catalog (`findings`) lives only in the main locale files
+  (`<code>.json`, not `en.json`); a detector's UI strings (name, scale labels,
+  check and result titles, recommendations) can go in a fragment of their own.
+- A result title built from a template with one subject (`f"Effort level
+  {level}"`) needs its pattern (`"Effort level {1}"`) in
+  `ekte.i18n.RESULT_TITLE_PATTERNS`; fixed titles per outcome are best looked
+  up from a module-level dict, which `tests/test_web_locales.py` can read.
+- The translated methodology tables need not be typed by hand:
+  `expected_rows(det_id)` and the vocabulary in
+  `tests/test_methodology_scales.py` give each row; only the prose is written
+  per language.
+- A new `standard`-suite detector changes what an old evidence file replays:
+  `tests/test_replay.py` allows the new detector's entry explicitly. A
+  detector that sends requests on the default mock target changes
+  `tests/fixtures/standard_audit_requests.jsonl`; regenerate it with
+  `EKTE_UPDATE_REQUEST_SNAPSHOT=1` and review the diff.
+- Detectors that judge the same thing share a pure helper module
+  (`wire_attrs.py`, `reasoning_probe.py`) so the judgement is tested without a
+  relay.
+
 ### Changing probe prompts
 
 Probe texts are calibration data. Changing one in `ekte/prompts/en.json` can
@@ -205,10 +227,46 @@ pytest -k streaming          # by keyword
 pytest -n auto               # in parallel, one worker per CPU (pytest-xdist)
 ```
 
-- `tests/conftest.py` provides `MockServer`, an OpenAI-compatible endpoint on
+- `tests/conftest.py` provides `MockServer`, a relay endpoint on
   `httpx.MockTransport` with knobs for every divergence ekte hunts for (served
   model, self-identity, context truncation, fake streaming, missing or inflated
   usage, tool calls, JSON mode, …). Every knob defaults to an honest relay.
+  `protocol` picks the wire protocol: `openai` (Chat Completions, the
+  default), `anthropic` (Messages) or `responses`; `tool_call` is served on
+  Chat only.
+- Reasoning, on all three protocols: by default the mock serves a
+  non-reasoning model and ignores the effort parameter. The knobs
+  `reasoning_efforts` (accepted levels, others get a 400 naming the
+  parameter, in the protocol's error shape), `reasoning_default`,
+  `reasoning_effort_param` (default: `DEFAULT_EFFORT_PARAMS[protocol]`),
+  `reasoning_tokens_by_effort` (counted in the output tokens; itemized in
+  `completion_tokens_details` on Chat and `output_tokens_details` on
+  Responses, never on Anthropic), `reasoning_visible`, `reasoning_ms_per_token`
+  (simulated thinking time) and the relay tricks `strip_effort`, `pin_effort`,
+  `phantom_reasoning_tokens` and `reasoning_collapse` are listed with an
+  example each in the `MockServer` docstring. One knob engine (`_reason`)
+  serves every protocol; only the request parsing and the response shapes
+  (JSON and SSE) differ. `reasoning_visible` and the channel it lands on:
+
+  | `reasoning_visible` | Chat Completions | Anthropic Messages | Responses |
+  |---|---|---|---|
+  | `raw` | `reasoning_content` | `thinking` block | reasoning item `content` (`reasoning_text`) |
+  | `summary` | `reasoning_content` | `thinking` block | reasoning item `summary` |
+  | `redacted` | nothing | `redacted_thinking` block | reasoning item with only `encrypted_content` |
+  | `none` | nothing | nothing | nothing |
+
+  `MockServer.for_reasoning(reasoning_control(), protocol="anthropic")`
+  builds a model that behaves as a `reasoning_control` block says, reading the
+  level from that protocol's path; `reasoning_profile()` (in
+  `tests/_helpers.py`) is the matching knowledge-base profile. The fixtures
+  `reasoning_server` and `reasoning_audit_context` wire both up on the
+  protocol of the `reasoning_protocol` fixture (`openai`; override it with
+  `@pytest.mark.parametrize("reasoning_protocol", ["anthropic", "responses"])`,
+  as `test_mock_reasoning_protocols.py` and `test_reasoning_protocols.py` do).
+- Thinking time is never slept for real: the `virtual_clock` fixture (also
+  used by `reasoning_server`) adds it to the clock the clients measure
+  latency with, per asyncio task, so a "3 s" probe takes milliseconds. Without
+  it the mock sleeps a thousandth of the simulated time.
 - Anthropic and Responses clients have their own tests (`test_anthropic.py`,
   `test_responses.py`); the web server is tested through FastAPI's test client
   (`test_web*.py`), including the local-only protections

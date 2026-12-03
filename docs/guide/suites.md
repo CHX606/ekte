@@ -5,15 +5,22 @@
 | Suite | Detectors | Cost |
 |---|---|---|
 | `smoke` | connectivity, security | very low |
-| `standard` | + protocol, protocol_request, protocol_response, model_identity, capability, streaming, billing, reliability | low–medium |
-| `deep` | + context_window, determinism, vision, injected_prompt, integrity, prompt_cache, performance, quality_judge (with `--judge`) | higher (long-context and timing probes cost tokens) |
-| `full` | the detectors of `deep`, with performance measured both streaming and non-streaming | highest |
+| `standard` | + protocol, protocol_request, protocol_response, model_identity, capability, streaming, billing, reliability, reasoning_support | low–medium |
+| `deep` | + context_window, determinism, vision, injected_prompt, integrity, prompt_cache, performance, reasoning_channel, reasoning_effort, quality_judge (with `--judge`) | higher (long-context and timing probes cost tokens) |
+| `full` | the detectors of `deep`, with performance measured both streaming and non-streaming and `reasoning_effort` probing every supported effort level | highest |
 | `custom` | only the dimensions you pick, at `deep` depth | depends on the selection |
 
 The context-window probe is bounded by `--max-context-tokens` (default 200K) so
 auditing a 1M-token model stays affordable; a window larger than the cap is
 reported as *verified up to the cap*, never as truncated. `--only` / `--skip` run or leave out
 single detectors by id.
+
+The reasoning checks (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) run only when the claimed model's knowledge-base profile has
+a `reasoning_control` block; otherwise each reports "no reference" and sends
+nothing. `reasoning_effort` sends its requests one after another, each allowed
+up to 8,192 output tokens: 4 on `deep` and `custom`, up to 14 on `full`, twice
+that in compare mode, which makes it the slowest of the three.
 
 ## Custom suite
 

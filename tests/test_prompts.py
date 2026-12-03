@@ -44,7 +44,7 @@ def test_library_is_english_and_labelled():
 
 def test_every_library_prompt_is_used_and_every_used_id_exists():
     source = "\n".join(p.read_text("utf-8") for p in (ROOT / "ekte").rglob("*.py"))
-    used = set(re.findall(r'prompts\.(?:text|get)\(\s*"([^"]+)"', source))
+    used = set(re.findall(r'prompts\.(?:text|get|variant)\(\s*"([^"]+)"', source))
     assert used, "no prompt lookups found"
     assert used - set(prompts.ids()) == set(), "code uses unknown prompt ids"
     assert set(prompts.ids()) - used == set(), "library has prompts nothing sends"
@@ -144,3 +144,22 @@ def test_report_records_prompt_languages():
                            evidence={"fingerprint_prompt_langs": ["en", "zh"]})
     assert _prompt_languages([plain]) == ["en"]
     assert _prompt_languages([plain, ident]) == ["en", "zh"]
+
+
+def test_variant_picks_one_wording_per_key_and_fills_it_strictly():
+    """#370: a variant entry is a list of wordings; the key (run nonce) picks
+    one, the same key always the same one, an empty key the first."""
+    wordings = prompts.variants("reasoning_support.probe")
+    assert len(wordings) > 1
+    picks = {prompts.variant("reasoning_support.probe", f"k{i}", nonce="N") for i in range(50)}
+    assert len(picks) == len(wordings)
+    assert prompts.variant("reasoning_support.probe", "k1", nonce="N") == prompts.variant(
+        "reasoning_support.probe", "k1", nonce="N")
+    assert prompts.variant("reasoning_support.probe", "", nonce="N") == wordings[0].replace(
+        "{{nonce}}", "N")
+    with pytest.raises(KeyError):
+        prompts.variant("reasoning_support.probe", "k1")  # missing value
+    with pytest.raises(TypeError):
+        prompts.variants("connectivity.echo")  # a single string entry
+    with pytest.raises(TypeError):
+        prompts.text("reasoning.puzzle")  # a variant entry is not a single text

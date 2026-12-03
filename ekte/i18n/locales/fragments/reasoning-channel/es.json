@@ -1,0 +1,29 @@
+{
+ "strings": {
+  "Reasoning channel": "Canal de razonamiento",
+  "The claimed reasoning model shows a reasoning signal at high effort.": "El modelo de razonamiento declarado muestra una señal de razonamiento con esfuerzo alto.",
+  "No reasoning signal in either sample at high effort: a non-reasoning model is served.": "Ninguna señal de razonamiento en ninguna de las dos muestras con esfuerzo alto: se sirve un modelo sin razonamiento.",
+  "Reasoning tokens were reported, but the answer came back too fast to have produced them: the reported reasoning is not credited.": "Se informaron tokens de razonamiento, pero la respuesta llegó demasiado rápido para haberlos producido: el razonamiento informado no se acredita.",
+  "A sample failed, or the baseline shows no reasoning either; not counted.": "Una muestra falló, o la referencia tampoco muestra razonamiento; no se cuenta.",
+  "Reasoning text is returned or withheld as the claimed model's native API does.": "El texto de razonamiento se devuelve u omite como lo hace la API nativa del modelo declarado.",
+  "Raw reasoning text was returned in both samples where the claimed model's native API returns none: another model is served.": "Se devolvió texto de razonamiento en bruto en ambas muestras donde la API nativa del modelo declarado no devuelve ninguno: se sirve otro modelo.",
+  "Reasoning text was returned where the claimed model's native API returns none, but only summary-sized or in one sample: a relay may add summaries; not counted.": "Se devolvió texto de razonamiento donde la API nativa del modelo declarado no devuelve ninguno, pero solo del tamaño de un resumen o en una sola muestra: un relay puede añadir resúmenes; no se cuenta.",
+  "Reasoning text was expected but missing: a relay or protocol translation may drop it.": "Se esperaba texto de razonamiento pero falta: un relay o una traducción de protocolo puede eliminarlo.",
+  "No reasoning was confirmed, so its shape was not judged; not counted.": "No se confirmó razonamiento, así que no se evaluó su forma; no se cuenta.",
+  "The profile does not claim a reasoning model, so no reasoning probe was sent.": "El perfil no declara un modelo de razonamiento, así que no se envió ninguna sonda de razonamiento.",
+  "The knowledge base has no reasoning control reference for this model, so no reasoning probe was sent.": "La base de conocimiento no tiene una referencia de control del razonamiento para este modelo, así que no se envió ninguna sonda de razonamiento.",
+  "Reasoning present": "Razonamiento presente",
+  "No reasoning at high effort": "Sin razonamiento con esfuerzo alto",
+  "Reported reasoning too fast": "Razonamiento informado demasiado rápido",
+  "Reasoning presence not assessed": "Presencia de razonamiento no evaluada",
+  "Reasoning output as expected": "Salida de razonamiento como se esperaba",
+  "Unexpected reasoning text": "Texto de razonamiento inesperado",
+  "Unexpected summary text": "Texto de resumen inesperado",
+  "Reasoning text missing": "Falta el texto de razonamiento",
+  "Reasoning output not assessed": "Salida de razonamiento no evaluada",
+  "A claimed reasoning model that never reasons at high effort is a substitute: ask the relay which model it serves.": "Un modelo de razonamiento declarado que nunca razona con esfuerzo alto es un sustituto: pregunte al relay qué modelo sirve.",
+  "The usage reports reasoning the response time cannot account for: ask the relay which model it serves and how it counts reasoning tokens.": "El uso informa de un razonamiento que el tiempo de respuesta no puede explicar: pregunte al relay qué modelo sirve y cómo cuenta los tokens de razonamiento.",
+  "The claimed model's native API returns no reasoning text: ask the relay which model it serves.": "La API nativa del modelo declarado no devuelve texto de razonamiento: pregunte al relay qué modelo sirve.",
+  "A relay that passes the reasoning output through lets you see what the model thought.": "Un relay que deja pasar la salida de razonamiento le permite ver lo que pensó el modelo."
+ }
+}

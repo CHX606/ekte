@@ -189,8 +189,11 @@ rejected). `context_window` never asks the baseline. Outside the core,
 | Real context window & truncation | `context_window` | Context window | `deep` |
 | Model identity & downgrade fingerprinting | `model_identity` | Model identity | `standard` |
 | LLM-judged quality / downgrade assessment | `quality_judge` | Model identity | `deep` (only with `--judge`) |
+| Reasoning effort support | `reasoning_support` | Model identity | `standard` |
+| Reasoning channel | `reasoning_channel` | Model identity | `deep` |
 | Capability-claim verification | `capability` | Capability claims | `standard` |
 | Multimodal (vision) capability verification | `vision` | Capability claims | `deep` |
+| Reasoning effort | `reasoning_effort` | Capability claims | `deep` |
 | Streaming authenticity | `streaming` | Streaming authenticity | `standard` |
 | Token/usage billing audit | `billing` | Billing & usage | `standard` |
 | Concurrent reliability & latency | `reliability` | Concurrency reliability | `standard` |
@@ -208,6 +211,9 @@ rejected). `context_window` never asks the baseline. Outside the core,
   runs the same detectors as deep and measures performance both streaming and
   non-streaming; **custom** runs every detector of the selected dimensions at
   deep depth.
+  Of the reasoning checks, **standard** runs `reasoning_support`, **deep**
+  adds `reasoning_channel` and `reasoning_effort`, and **full** runs
+  `reasoning_effort` over every supported effort level instead of two.
 - **Pure code (default):** every detector except `quality_judge` decides by
   deterministic code — string and regex checks, arithmetic, timing statistics.
   No second model is needed.
@@ -225,6 +231,10 @@ rejected). `context_window` never asks the baseline. Outside the core,
   endpoints alternately. Confidence can only reach high with a baseline, and
   only when at least two core dimensions were actually compared with it (see
   [Verdict confidence](#verdict-confidence)).
+  The reasoning checks repeat their decisive probes on the baseline:
+  `reasoning_support` the levels that came out unexpectedly,
+  `reasoning_channel` its two samples, `reasoning_effort` the whole ladder,
+  whose baseline reasoning rate also sets the ceiling of its billing check.
 - **Knowledge base:** the claimed model's profile (`ekte/knowledge/data/*.yaml`
   plus your own entries in `kb.db`) supplies the declared context window, max
   output, tokenizer, capability flags, identity keywords and behavioral
@@ -256,6 +266,13 @@ rejected). `context_window` never asks the baseline. Outside the core,
   maximum output, request attributes, streaming) all recognise one the same
   way: the profile says so, the client has learned it from such a repeat, or a
   response reports reasoning tokens.
+  The reasoning checks verify the reasoning itself — which effort levels the
+  endpoint accepts (`reasoning_support`), whether the model reasons at all and
+  in which channel (`reasoning_channel`), and whether more effort means more
+  reasoning (`reasoning_effort`) — and run only when the profile has a
+  `reasoning_control` block (accepted effort levels, default level, visible
+  reasoning, wire parameter); without it they send nothing and report "no
+  reference".
 - **Request parameters:** reasoning models refuse some parameters: on Chat
   Completions `max_tokens` (they take `max_completion_tokens`), and on every
   protocol sampling parameters such as `temperature`. The client leaves out the
@@ -484,6 +501,8 @@ with a trusted baseline to separate model behavior from shim behavior.
 open backend), and signals of `downgrade.reasoning-collapse`,
 `downgrade.quantized-distilled` and `downgrade.partial-probabilistic-routing`
 when they change behavior.
+`reasoning_channel` checks `downgrade.reasoning-collapse` directly, and
+`reasoning_support` adds the effort levels a model accepts as identity evidence.
 
 ### `model_identity` — Model identity & downgrade fingerprinting
 
@@ -629,12 +648,130 @@ mode against the exact claimed snapshot.
 distributional two-sample tests, and high-volume sampling for probabilistic
 routing are research directions, not current checks.
 
+### `reasoning_support` — Reasoning effort support
+
+**How it works.** Standard and up, and only when the profile claims a reasoning
+model with a `reasoning_control` block in the knowledge base; otherwise nothing
+is sent and nothing is scored. Which effort levels a model accepts differs
+between models of the same vendor, so this is model-level identity evidence.
+An invalid control value and every known level (`none` to `max`, plus any
+other level of the profile) are sent once on the protocol's effort path, with
+no parameter adaptation and room for 1024 output tokens. The prompt is a short
+request in one of several wordings chosen by the run nonce, so no fixed text
+marks the probe; every call of a run sends the same text. The control is
+validated only when it is refused with a 4xx while at least one level the
+knowledge base lists was accepted with the same body: then the refusal is about
+the effort value, not the request. A 408, 425 or 429 is a temporary answer, not
+a refusal, and counts as no response for the control and for every level.
+Behind a validated control, a level the knowledge base lists must be accepted
+and one it does not list must be refused. Without a validated control,
+acceptance proves nothing, so no accepted level is counted and the score comes
+from the control alone. When the knowledge base says the vendor does not
+validate the value (`validates: false`), or the baseline accepts it too, an
+accepted control is informational. A refused level that is accepted is sent a
+second time and is HIGH only when both calls are accepted, the control was
+validated and the probe ran on the vendor's native protocol (Anthropic
+Messages for Claude models, Chat Completions for vendors whose own API speaks
+it, plus the Responses API for OpenAI; see the knowledge-base guide), or the
+baseline on the same protocol refuses the level. On another protocol a
+translation layer can validate against its own vocabulary and map a real but
+unsupported level to one the model takes, so the outcome is capped at medium.
+In compare mode, the levels that are rejected or accepted off the native
+protocol go to the baseline too, which tells a relay that drops a level from a
+limit of the model; an accepted control goes to the baseline as well.
+
+| Check | Outcome | Status | Effect |
+|---|---|---|---|
+| `reasoning_support.control` | The invalid effort value was rejected with a 4xx while a level the knowledge base lists was accepted: the parameter reaches a validating endpoint; not counted. | Info | Not counted |
+|  | The invalid effort value was accepted: the relay strips the parameter or does not validate it. | Warning · Low | 60 pts |
+|  | The invalid effort value was accepted, as the knowledge base says the vendor does not validate it; not counted. | Info | Not counted |
+|  | The invalid effort value was accepted, and the baseline accepts it too; not counted. | Info | Not counted |
+|  | The invalid effort value was rejected with a 4xx, but no level the knowledge base lists was accepted, so the rejection may concern the request, not the value; not counted. | Inconclusive · Low | Not counted |
+|  | Server error or no response; not counted. | Inconclusive · Low | Not counted |
+| `reasoning_support.level` (Reasoning effort levels) | A level the knowledge base lists was accepted, while the invalid value was rejected. | Pass | 100 pts |
+|  | A level the knowledge base lists was accepted, but the invalid value was not shown to be rejected, so acceptance proves nothing; not counted. | Info | Not counted |
+|  | A level the knowledge base does not list was refused with a 4xx. | Pass | 100 pts |
+|  | A level the knowledge base does not list was refused, but so was every level it lists, so the refusal may concern the request; not counted. | Inconclusive · Low | Not counted |
+|  | A level the knowledge base lists was rejected with a 4xx, with no baseline to compare. | Warning · Medium | 30 pts |
+|  | A level the knowledge base lists was rejected with a 4xx, while the baseline accepts it. | Fail · Medium | 15 pts |
+|  | A level the knowledge base lists was rejected by the baseline too: a limit of the model; not counted. | Info | Not counted |
+|  | A level the claimed model refuses was accepted on two calls, while the invalid value was rejected, on the vendor's native protocol or with the baseline refusing it: another model is served. | Fail · High | 0 pts |
+|  | A level the claimed model refuses was accepted on two calls, while the invalid value was rejected, but not on the vendor's native protocol: a translation layer may map the level to one the model takes. | Warning · Medium | 30 pts |
+|  | A level the knowledge base does not list was accepted, but the invalid value was not shown to be rejected, so this proves nothing; not counted. | Inconclusive · Low | Not counted |
+|  | A level the claimed model refuses was accepted once, but not on the repeat; not counted. | Inconclusive · Low | Not counted |
+|  | Server error or no response; not counted. | Inconclusive · Low | Not counted |
+| `reasoning_support.applicable` | The profile does not claim a reasoning model, so no effort level was sent. | Info | Not counted |
+|  | The knowledge base has no reasoning control reference for this model, so no effort level was sent. | Info | Not counted |
+
+**Caveats.** The verdict is only as good as the knowledge base's effort list;
+a vendor that adds a level to a model makes it look accepted-unsupported until
+the profile is updated. A relay that strips the parameter makes every level
+unverifiable rather than suspicious, and scores only the control. A vendor
+whose native API is not one of ekte's protocols (e.g. Gemini) never gets HIGH
+without a baseline.
+
+### `reasoning_channel` — Reasoning channel
+
+**How it works.** Deep and full, and only when the profile claims a reasoning
+model with a `reasoning_control` block in the knowledge base; otherwise nothing
+is sent and nothing is scored. A small puzzle (the smallest number with three
+given remainders; its numbers, its wording and its answer keyword change with
+every run, so no fixed phrase marks the probe) is sent twice at `high` effort,
+or the highest supported level below it, without streaming and with room for
+8192 output tokens. A sample shows reasoning when usage itemizes reasoning
+tokens, when reasoning text or blocks come back, or when the reported output
+tokens are at least 1.5 times the visible answer and at least 20 more. Reasoning
+tokens the usage claims (256 or more) must fit the time the request took: at
+most 3 times the baseline's own rate in compare mode, else 3 times the profile's
+decode rate, else 10,000 tokens per second, well above the fastest known hosts.
+A sample that claims them faster is not credited and makes presence a medium
+warning, since a relay can write any number into the usage but not save the
+time. Presence: both samples answered and neither shows reasoning is HIGH, a
+non-reasoning substitute (`downgrade.reasoning-collapse`); a failed sample
+leaves it not assessed. Shape, judged only when reasoning is present: raw
+reasoning text in both samples from a model whose knowledge-base entry says
+`visible: none` is HIGH. Text is raw when its length (4 characters per token) is
+at least a quarter of the reasoning tokens the usage claims, or when it arrives
+on a raw-only channel of the vendor's native protocol (Responses
+`reasoning_text`). Summary-sized text, or text in one sample only, may come from
+a relay that adds summaries and is informational. No text where the entry says
+`raw` or `summary` is a low warning. Raw against summary text is not scored
+otherwise; the evidence records reasoning characters against reasoning tokens,
+the claimed tokens per second and whether the puzzle was solved. The answer is
+not scored: a strong non-reasoning model solves a small remainder puzzle too,
+and a genuine reasoning model may slip, so correctness separates the two in
+neither direction. In compare mode the baseline gets the same two samples: a
+baseline without reasoning makes presence not assessed, and a baseline returning
+text in the same channel turns unexpected text into a match.
+
+| Check | Outcome | Status | Effect |
+|---|---|---|---|
+| `reasoning_channel.presence` | The claimed reasoning model shows a reasoning signal at high effort. | Pass | 100 pts |
+|  | No reasoning signal in either sample at high effort: a non-reasoning model is served. | Fail · High | 0 pts |
+|  | Reasoning tokens were reported, but the answer came back too fast to have produced them: the reported reasoning is not credited. | Warning · Medium | 30 pts |
+|  | A sample failed, or the baseline shows no reasoning either; not counted. | Inconclusive · Low | Not counted |
+| `reasoning_channel.shape` | Reasoning text is returned or withheld as the claimed model's native API does. | Pass | 100 pts |
+|  | Raw reasoning text was returned in both samples where the claimed model's native API returns none: another model is served. | Fail · High | 0 pts |
+|  | Reasoning text was returned where the claimed model's native API returns none, but only summary-sized or in one sample: a relay may add summaries; not counted. | Info | Not counted |
+|  | Reasoning text was expected but missing: a relay or protocol translation may drop it. | Warning · Low | 70 pts |
+|  | No reasoning was confirmed, so its shape was not judged; not counted. | Inconclusive · Low | Not counted |
+| `reasoning_channel.applicable` | The profile does not claim a reasoning model, so no reasoning probe was sent. | Info | Not counted |
+|  | The knowledge base has no reasoning control reference for this model, so no reasoning probe was sent. | Info | Not counted |
+
+**Caveats.** The shape verdict relies on the knowledge base's `visible` field; a vendor
+that starts returning reasoning text makes the claimed model look substituted
+until the profile is updated (a baseline catches this). Relays that translate
+between protocols may drop reasoning fields, which is why missing text is only
+a low warning. The timing check catches made-up reasoning tokens, not padding
+backed by a matching delay, and a short made-up reasoning text alone still
+counts as a reasoning signal.
+
 ---
 
 ## `capability` — Capability claims
 
 **Catches.** `capability.json-tool-fakery`: tool calling, JSON mode, strict
-schemas, output length or vision claimed but not delivered — or *over*-delivered,
+schemas, output length, vision or reasoning effort claimed but not delivered — or *over*-delivered,
 hinting at a substitute.
 
 ### `capability` — Capability-claim verification
@@ -730,6 +867,71 @@ question. A text-only substitute cannot name the color reliably.
 probe per capability is a signal, not a rate. Dialect translation legitimately
 reshapes tool-call JSON. The max-output probe does not exercise the full declared
 ceiling. One image is suggestive, not proof.
+
+### `reasoning_effort` — Reasoning effort
+
+**How it works.** Deep, full and custom (Capability claims), and only when the
+profile claims a reasoning model with a `reasoning_control` block in the
+knowledge base; otherwise nothing is sent and nothing is scored. The ladder is
+the lowest supported effort level and `high` (or the highest supported level
+below it) in deep and custom, and every supported level in full, in the
+profile's order (a vendor-specific level where the vendor ranks it); a model
+with a single level has no contrast and nothing is sent. Each level gets the
+run's puzzle twice, without streaming and with room for 8192 output tokens,
+interleaved (every level once with one puzzle, then every level again with a
+second) and one request at a time, so that drift in relay load does not look
+like an effect. Per sample the reasoning amount R is the reported reasoning
+tokens, else the reported output tokens minus the local estimate of the visible
+answer, else the reasoning characters divided by 4; the time T is the request's
+total latency; both are taken as medians per level. Effect: `scales` when the
+median R at the top level is at least 1.5 times the lowest level's and the
+median T is longer; in full the Spearman rank correlation between level order
+and median R must also be at least 0.6 (the levels in between are evidence, not
+scored on their own). With fewer than three levels answered on a ladder of three
+or more, the order is not ranked and the effect is not assessed; a two-level
+ladder is judged as in deep. A median R below 128 tokens at the top level means
+the puzzle needed no reasoning: not assessed, never flat. Reasoning that grows
+without a longer median T is not assessed: with two samples per level, queueing
+jitter decides the time, and whether the tokens are real is the billing check's
+question. Without a scaling baseline, `flat` and `weak` need a median R of at
+least 512 tokens at the top level, since an adaptive-thinking model may decide
+the puzzle needs little thought at any effort (below it: not assessed); a top
+level at least 1.2 times the lowest that misses the rule above (in full also 1.5
+times out of level order) is `weak`, a warning, and less is `flat`. Billing: ΔR
+and ΔT are the differences of the medians between the top and the lowest level;
+`phantom` when every sample itemized its reasoning tokens, ΔR is at least 256
+(the token floor of the per-request timing check of `reasoning_channel`), and
+the time ΔR needs at the ceiling exceeds ΔT by more than the latency noise: the
+widest latency range between one level's samples, at least 1 s. The ceiling is 3
+× the high end of the profile's `performance.decode_tps`, else 10,000 tokens/s,
+well above the fastest known hosts. These thresholds (128, 512, 1.2, 1.5, 0.6,
+256, 1 s) are uncalibrated first estimates. In compare mode the baseline gets
+the same ladder: a flat target against a scaling baseline is `ignored_by_relay`,
+both flat is not assessed, and the ceiling becomes 3 × the baseline's own
+implied rate. The evidence lists per level each sample's R, T and R source, the
+medians, the ratio, ρ (full), ΔR, ΔT, the implied rate and the ceiling with its
+source.
+
+| Check | Outcome | Status | Effect |
+|---|---|---|---|
+| `reasoning_effort.effect` (Reasoning effort effect) | Higher effort makes the model reason more and take longer. | Pass | 100 pts |
+|  | Higher effort does not add reasoning: the effort parameter is dropped or pinned. | Fail · Medium | 30 pts |
+|  | Higher effort adds only a little reasoning, or adds it out of level order, with no baseline to compare: the parameter may be pinned, or the model judged the puzzle easy. | Warning · Low | 60 pts |
+|  | Higher effort adds no reasoning on the relay while the baseline scales: the relay ignores the effort parameter. | Fail · Medium | 15 pts |
+|  | Only one effort level, a failed sample, a puzzle that needed little reasoning, reasoning that grew without taking longer, or a baseline that does not scale either; not counted. | Inconclusive · Low | Not counted |
+| `reasoning_effort.billing` | The reported reasoning tokens grow no faster than the time to produce them. | Pass | 100 pts |
+|  | Reasoning tokens grow without the time to produce them: the reported usage is padded. | Fail · Medium | 30 pts |
+|  | No reported reasoning tokens or no contrast between effort levels; not counted. | Inconclusive · Low | Not counted |
+| `reasoning_effort.applicable` | The profile does not claim a reasoning model, so no effort ladder was sent. | Info | Not counted |
+|  | The knowledge base has no reasoning control reference for this model, so no effort ladder was sent. | Info | Not counted |
+
+**Caveats.** Latency includes queueing and network time, so the billing check
+only flags rates far beyond any plausible decode speed; a relay that pads tokens
+and also delays its answers to match is not caught. Neighbouring effort levels
+may legitimately reason alike, and a model may decide that the puzzle needs
+little thought at any level, which is why no outcome is high. Estimated
+reasoning (no itemized usage) feeds the effect check but is never billing
+evidence.
 
 ---
 
@@ -864,7 +1066,7 @@ is not flagged, nor, in the single-request fallback, prompt tokens below 2.5×
 the estimate. Compare mode with a baseline of the same model catches more
 than 3%. If the served model differs from the claimed one,
 the "right" tokenizer is unknown. Hidden reasoning tokens cannot be counted
-from outside. Three sizes up to about 2,400 tokens separate a proportional
+from outside. On `deep` and up, `reasoning_effort.billing` checks reported reasoning tokens against the time they took, which catches padded reasoning tokens. Three sizes up to about 2,400 tokens separate a proportional
 factor from a fixed overhead; a multiplier that only sets in on much larger
 prompts stays unseen.
 
@@ -1389,14 +1591,14 @@ The 16 relay tricks from the research map onto ekte as follows.
 
 | # | Trick (id) | Severity | Detector(s) | Current coverage |
 |---|---|---|---|---|
-| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge` | self-identification, fingerprints, `model` field; judge; compare mode |
-| 2 | `downgrade.reasoning-collapse` | critical | `model_identity`, `quality_judge` | fingerprints and judge only; no dedicated difficulty ladder yet |
+| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge`, `reasoning_support` | self-identification, fingerprints, `model` field; judge; compare mode; accepted effort levels (`reasoning_support`) |
+| 2 | `downgrade.reasoning-collapse` | critical | `reasoning_channel`, `reasoning_effort`, `model_identity`, `quality_judge` | no reasoning signal at high effort on a puzzle probe (`reasoning_channel.presence`); an effort level that is dropped or pinned (`reasoning_effort.effect`); fingerprints and judge |
 | 3 | `downgrade.quantized-distilled` | high | `quality_judge`, `model_identity` | judge with a baseline; no distribution test yet |
 | 4 | `downgrade.partial-probabilistic-routing` | high | `model_identity` | only if the sampled requests hit the substitute; high-volume sampling is roadmap |
 | 5 | `context.window-truncation` | high | `context_window` | edge-needle ladder + binary search; measured vs declared |
 | 6 | `context.lost-in-middle-rag` | high | `context_window` | depths 0.1/0.5/0.9 at a mid size |
 | 7 | `stream.fake-streaming` | medium | `streaming` | chunk count, first-token timing, gap uniformity |
-| 8 | `billing.usage-inflation` | high | `billing` | slope of reported prompt tokens over three prompt sizes against a heuristic estimate; the baseline's exact counts in compare mode |
+| 8 | `billing.usage-inflation` | high | `billing`, `reasoning_effort` | slope of reported prompt tokens over three prompt sizes against a heuristic estimate; the baseline's exact counts in compare mode; reasoning tokens reported without the time they take (`reasoning_effort.billing`, deep and up) |
 | 9 | `billing.missing-usage` | medium | `billing`, `protocol_response`, `streaming` | usage presence, split and arithmetic; stream usage chunk |
 | 10 | `privacy.prompt-logging-leakage` | high | `prompt_cache` | prefix caching by TTFT (informational); cross-user sharing and logging stay unprovable from one key |
 | 11 | `infra.shared-upstream-key` | high | — | roadmap (quota decreasing while idle, leaked upstream request ids) |

@@ -458,7 +458,18 @@ def _surface_probe_calls(detector: Any, options: AuditOptions, *, has_baseline: 
     return per_endpoint * (2 if has_baseline else 1)
 
 
-def _build_dry_run_plan(target, options, baseline, judge_target, mode: str) -> dict:
+def _dry_run_profile(target, kb_dirs) -> Any:
+    """The knowledge-base profile the run would audit against (as the runner
+    resolves it), or None: detectors whose requests depend on it plan from it."""
+    from ekte.knowledge.loader import load_knowledge_base
+
+    try:
+        return load_knowledge_base(kb_dirs).resolve(target.claimed, target.declared_provider)
+    except Exception:  # a broken KB is reported by the run itself
+        return None
+
+
+def _build_dry_run_plan(target, options, baseline, judge_target, mode: str, kb_dirs=None) -> dict:
     """What `ekte check/compare` WOULD do — selected detectors and an API-call
     estimate — without issuing a single request, so an agent can budget cost."""
     import ekte.detectors  # noqa: F401  -- populate the registry
@@ -474,14 +485,22 @@ def _build_dry_run_plan(target, options, baseline, judge_target, mode: str) -> d
     rows: list[dict] = []
     total = 0
     probe_calls = 0
+    profile = _dry_run_profile(target, kb_dirs)
     for d in detectors:
         if d.id == "performance":
             # Already counts both endpoints; kept out of the compare-mode factor.
-            calls = probe_calls = estimated_probe_calls(options, has_baseline=has_baseline)
+            calls = estimated_probe_calls(options, has_baseline=has_baseline)
+            probe_calls += calls
         elif d.id in _SURFACE_PROBES:
-            calls = probe_calls = _surface_probe_calls(d, options, has_baseline=has_baseline)
+            calls = _surface_probe_calls(d, options, has_baseline=has_baseline)
+            probe_calls += calls
         elif d.id == "reliability":
             calls = options.reliability_requests
+        elif callable(planned := getattr(d, "planned_calls", None)):
+            # The reasoning detectors: counted from the profile, baseline
+            # included, so kept out of the compare-mode factor too (#371).
+            calls = int(planned(options, profile, has_baseline=has_baseline))
+            probe_calls += calls
         else:
             calls = d.cost_hint
         rows.append(
@@ -670,7 +689,8 @@ def check_command(
         judge_t = _judge_target(cfg, judge_base_url, judge_api_key, judge_model, baseline) if options.judge else None
         if dry_run:
             _emit_dry_run(
-                _build_dry_run_plan(target, options, baseline, judge_t, "check"),
+                _build_dry_run_plan(target, options, baseline, judge_t, "check",
+                                    kb_dirs=list(kb_dir) if kb_dir else None),
                 machine=_machine_mode(as_json, compact),
             )
         _run_and_report(
@@ -750,7 +770,8 @@ def compare_command(
         judge_t = _judge_target(cfg, None, None, judge_model, baseline) if options.judge else None
         if dry_run:
             _emit_dry_run(
-                _build_dry_run_plan(target, options, baseline, judge_t, "compare"),
+                _build_dry_run_plan(target, options, baseline, judge_t, "compare",
+                                    kb_dirs=list(kb_dir) if kb_dir else None),
                 machine=_machine_mode(as_json, compact),
             )
         _run_and_report(

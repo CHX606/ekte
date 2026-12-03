@@ -49,6 +49,32 @@ un avertissement pour les vérifier, car sans eux le contrôle d'identité pourr
 prendre son propre fabricant pour une marque concurrente. Le prompt de recherche
 les demande explicitement à l'assistant IA.
 
+Un modèle de raisonnement peut porter un bloc facultatif `reasoning_control` :
+les niveaux d'effort acceptés par son API native (`efforts`, du plus bas au plus
+haut), le niveau utilisé quand une requête n'en indique aucun (`default`), le
+texte de raisonnement renvoyé par l'API native (`visible` : `raw`, `summary` ou
+`none`), la documentation qui a servi à le vérifier (`source`, et `verified` au
+format `YYYY-MM`) et, seulement si le paramètre d'effort habituel du protocole
+ne convient pas, `params` et `extra`. `params` donne un chemin par protocole ; `extra` (comme `thinking` d'Anthropic) n'est envoyé que sur le protocole natif du fournisseur, jamais à travers une couche de traduction sur un autre. Le bloc n'est permis qu'avec
+`reasoning: true` ; un nom d'effort inconnu d'ekte est accepté avec un
+avertissement. Les contrôles du raisonnement s'en servent comme référence :
+reprenez-le de la documentation officielle du fournisseur.
+Les contrôles du raisonnement (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) ne s'exécutent que pour un profil doté de ce bloc : un
+modèle de raisonnement sans lui reçoit un constat informatif « aucune référence
+», aucune sonde et aucun score.
+Le champ optionnel `validates` (par défaut `true`) indique si l'API native
+rejette avec un 4xx une valeur d'effort hors de `efforts` ; ne le mettez à
+`false` que si le fournisseur documente (ou a été vu) accepter n'importe quelle
+valeur, et `reasoning_support` signale alors une valeur invalide acceptée comme
+informative. Un profil qui l'omet garde son hash de profil.
+`reasoning_support` ne lève son constat HIGH que sur le protocole natif du
+fournisseur, que ekte déduit du profil au lieu de le stocker : un modèle au
+format d'outils `anthropic_tool_use` parle Anthropic Messages ; un fournisseur
+avec `openai_function` et `openai_compatible: true` parle Chat Completions, et
+OpenAI aussi la Responses API ; tout autre format (comme `gemini_function`)
+n'est aucun des protocoles d'ekte.
+
 Chaque rapport consigne le profil utilisé pour l'audit (`knowledge` : fournisseur,
 modèle, manière dont l'id a été résolu, sa source et un instantané complet avec
 son empreinte de contenu), si bien qu'un rapport reste vérifiable après une

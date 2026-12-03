@@ -474,6 +474,7 @@
   "Performance": "Performance",
   "Headline numbers come from the audit's own requests, which mix prompt and output sizes; the deep and full suites add a controlled, uncacheable probe.": "Les chiffres clés proviennent des requêtes de l'audit lui-même, aux tailles de prompt et de sortie variées ; les suites deep et full ajoutent une sonde contrôlée et non cachable.",
   "Reasoning tokens detected: TTFT is the time to the first visible token and includes hidden thinking, and usage-based throughput counts thinking tokens. ekte does not set a reasoning effort (the modes a relay accepts are unknown), so the model thinks at its default effort.": "Tokens de raisonnement détectés : le TTFT est le délai du premier token visible et inclut la réflexion cachée, et le débit basé sur usage compte les tokens de réflexion. ekte ne fixe pas d'effort de raisonnement (les modes acceptés par le relais sont inconnus), le modèle réfléchit donc avec son effort par défaut.",
+  "Reasoning tokens detected: TTFT is the time to the first visible token and includes hidden thinking, and usage-based throughput counts thinking tokens. The performance requests set no reasoning effort, so the model thinks at its default effort.": "Tokens de raisonnement détectés : le TTFT est le délai du premier token visible et inclut la réflexion cachée, et le débit basé sur usage compte les tokens de réflexion. Les requêtes de performance ne fixent pas d'effort de raisonnement, le modèle réfléchit donc avec son effort par défaut.",
   "Local token counts are estimates (about ±15-20%): no exact tokenizer is available for this model family.": "Les comptes de tokens locaux sont des estimations (environ ±15-20 %) : aucun tokenizer exact n'est disponible pour cette famille de modèles.",
   "Local token counts are estimates (about ±15-20%) from a built-in heuristic; ekte never downloads a tokenizer.": "Les comptes de tokens locaux sont des estimations (environ ±15-20 %) d'une heuristique intégrée ; ekte ne télécharge jamais de tokenizer.",
   "Percentiles need enough samples: p75 from 4, p90 from 10, p95 from 20, p99 from 100 requests.": "Les percentiles exigent assez d'échantillons : p75 dès 4, p90 dès 10, p95 dès 20, p99 dès 100 requêtes.",
@@ -924,6 +925,42 @@
   "model_identity.model_specific": [
    "Modèle précis non vérifié",
    "Les réponses sont cohérentes avec le fournisseur ({vendor}), mais aucune vérification ne distingue {model} de ses autres modèles ; le modèle précis n'a pas été vérifié."
+  ],
+  "reasoning_support.control": [
+   "Validation du paramètre d'effort",
+   "Valeur d'effort invalide {value} : HTTP {status_code}."
+  ],
+  "reasoning_support.level.*": [
+   "Niveau d'effort {level}",
+   "{level} : {outcome}"
+  ],
+  "reasoning_support.applicable": [
+   "Prise en charge de l'effort de raisonnement non applicable",
+   "Aucun niveau d'effort envoyé ; le contrôle n'est pas noté."
+  ],
+  "reasoning_channel.presence": [
+   "Présence du raisonnement",
+   "Effort {level} : {outcome}."
+  ],
+  "reasoning_channel.shape": [
+   "Forme de la sortie de raisonnement",
+   "Texte de raisonnement attendu : {visible} ; résultat {outcome}."
+  ],
+  "reasoning_channel.applicable": [
+   "Canal de raisonnement non applicable",
+   "Aucune sonde de raisonnement envoyée ; le contrôle n'est pas noté."
+  ],
+  "reasoning_effort.effect.*": [
+   "Effet de l'effort de raisonnement",
+   "{top} contre {lowest} : {outcome}."
+  ],
+  "reasoning_effort.billing": [
+   "Facturation des jetons de raisonnement",
+   "{top} contre {lowest} : {outcome} ; plafond {ceiling_tps} jetons/s ({ceiling_source})."
+  ],
+  "reasoning_effort.applicable": [
+   "Effort de raisonnement non applicable",
+   "Aucune échelle d'effort envoyée ; la vérification n'est pas comptée."
   ]
  }
 }

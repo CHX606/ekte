@@ -22,6 +22,153 @@ ekte has three eras:
 
 ### Added
 
+- **Reasoning audit: ekte now verifies reasoning models instead of only
+  excusing them** ([#339](https://github.com/mn567250/ekte/issues/339):
+  [#340](https://github.com/mn567250/ekte/issues/340)–[#346](https://github.com/mn567250/ekte/issues/346)).
+  Three detectors in existing dimensions; no new dimension, weight or UI
+  change. They run only for a reasoning model whose knowledge-base profile has
+  a `reasoning_control` block; any other model gets an informational "no
+  reference" finding, no request and no score, so existing scores are
+  unchanged (an end-to-end test pins a full audit of a reasoning profile
+  without the block to the scores recorded before the detectors existed).
+  Documented in the suites, knowledge-base and methodology guides in every
+  language, including the trick mapping: `downgrade.reasoning-collapse` now
+  has a dedicated check.
+  - **`reasoning_support`** (Model identity, `standard` and up): an invalid
+    control value shows whether the effort parameter reaches a validating
+    endpoint, then every effort level is sent and compared with the levels the
+    claimed model accepts. A level the claimed model refuses that is accepted
+    on two calls, behind an endpoint that rejected the invalid value, is HIGH;
+    a relay that strips the parameter is a low warning. Review follow-ups
+    ([#363](https://github.com/mn567250/ekte/issues/363),
+    [#364](https://github.com/mn567250/ekte/issues/364),
+    [#368](https://github.com/mn567250/ekte/issues/368)): a 408, 425 or 429
+    counts as no response, never as a refusal; the control counts as validated
+    only when a supported level was accepted with the same body; without a
+    validated control no accepted level is counted, so a stripping relay is
+    scored on the control alone; HIGH needs the vendor's native protocol (derived
+    from the profile's tool format: Anthropic Messages for Claude models, Chat
+    Completions for OpenAI-compatible vendors, plus Responses for OpenAI) or a
+    same-protocol baseline that refuses the level, and is otherwise capped at a
+    medium warning (`accepted_unsupported_translated`).
+  - **`reasoning_channel`** (Model identity, `deep` and up): a small puzzle
+    whose numbers change with every run is sent twice at high effort. No
+    reasoning signal in either sample (no reasoning tokens, no reasoning text,
+    no output tokens far above the visible answer) is HIGH, a non-reasoning
+    substitute; reasoning text from a model whose native API returns none is
+    HIGH; expected text that is missing is a low warning. A failed sample is
+    never scored as a collapse. Review follow-ups
+    ([#365](https://github.com/mn567250/ekte/issues/365),
+    [#370](https://github.com/mn567250/ekte/issues/370)): unexpected text is
+    HIGH only when both samples return raw text (its length at least a quarter
+    of the claimed reasoning tokens, or a raw-only channel of the native
+    protocol); summary-sized text or text in one sample is informational
+    (`summary_text`). Reasoning tokens claimed faster than 3× the baseline's or
+    the profile's decode rate (else 10,000 tokens/s, well above the fastest
+    known hosts, so a fast genuine host is not judged without a measured rate,
+    [#371](https://github.com/mn567250/ekte/issues/371)) are not credited:
+    presence becomes a medium warning (`implausible`), never PASS or HIGH. The puzzle
+    and the `reasoning_support` probe vary their wording (and the puzzle its
+    answer keyword) with the run nonce, so no fixed text marks them. The
+    puzzle answer stays unscored, with the reason documented.
+  - **`reasoning_effort`** (Capability claims, `deep` and up and
+    `custom -D capability`): the run's puzzle is sent twice at the lowest
+    supported effort and at `high` (every supported level on `full`), one
+    request at a time. Higher effort that adds no reasoning (at least 1.5× the
+    tokens and more time; on `full` also a rank correlation of at least 0.6)
+    is a medium failure, the parameter dropped or pinned. Reported reasoning
+    tokens that grow without the time to produce them (faster than 3× the
+    profile's decode rate, the baseline's rate, or 10,000 tokens/s) are a
+    medium billing failure, but only when the missing time exceeds the latency
+    noise (the spread between a level's samples, at least 1 s), so a fast host
+    with queueing jitter is not called padded; reasoning that grows without
+    taking longer is not assessed rather than flat. A puzzle answered with
+    little reasoning at every level is not assessed, never flat, and `flat`
+    needs at least 512 reasoning tokens at the top level, since
+    adaptive-thinking models may think little at any effort; a small increase
+    (at least 1.2×, or out of order on `full`) without a baseline is only a
+    `weak` warning. These thresholds are uncalibrated first estimates
+    (#290, #366, #367). On `full` the levels follow the profile's own order
+    (a vendor-specific level where the vendor ranks it), and the rank
+    correlation needs at least three levels with a median, else the effect is
+    not assessed (#371). It is the slowest of the three: 4
+    requests on `deep`, two per supported level on `full`, each allowed 8,192
+    output tokens.
+  - In compare mode each detector repeats its decisive probes on the baseline
+    and sets `baseline_compared`, so a stale reference cannot raise a HIGH.
+  - **Knowledge base:** the optional `reasoning_control` block records the
+    effort levels a model's native API accepts, its default level, whether the
+    native API returns raw, summarised or no reasoning text, and, where needed,
+    the request path of the effort parameter, and with `validates: false` that
+    the vendor accepts an invalid effort value (then an accepted control is
+    informational; a baseline that accepts it too has the same effect). Profiles
+    that leave `validates` out keep their profile hash. The research prompt explains it,
+    the import checks it (errors name the field path; an unknown effort name is
+    a warning), and profiles without it keep their profile hash, so Monitors
+    and Analytics history is not split. 46 packaged profiles have the block
+    (see the next entry).
+  - **Knowledge base: `reasoning_control` for the packaged profiles**
+    ([#347](https://github.com/mn567250/ekte/issues/347)), checked against
+    the vendors' documentation in 2026-12: 46 of the 128 reasoning profiles
+    have the block (OpenAI 17, Anthropic 13, GLM 3, Mistral 3, Gemini 3, xAI 3,
+    DeepSeek 2, Moonshot 2). The other 82 say in their notes why they have none (only an
+    on/off thinking switch or a token budget, no first-party effort control,
+    a retired id, or docs that leave the accepted values open, as for Gemini
+    3.x/4 and grok-4.3), so their
+    reasoning checks still report "no reference". A test fails CI for a
+    reasoning profile with neither. Corrections found on the way: Sonnet 4.6
+    takes `max` and Opus 4.5 does not; GPT-5.6 Terra and Luna take `max`;
+    GPT-5.4/5.2/5.1 default to `none`; `mistral-medium-3-5` is a reasoning
+    model; qwen3.7-plus and qwen3.6-plus think by default; the GPT-5.x/6
+    reasoning models and Kimi K3 / K3.1 Pro list the sampling parameters they
+    refuse in `unsupported_params`. The Anthropic effort path
+    `output_config.effort` is confirmed. Knowledge base follow-ups from
+    [#104](https://github.com/mn567250/ekte/issues/104): Command R context,
+    output and cutoff, the Arcee and Nous base URLs, and the knowledge-cutoff
+    probe for GPT-6 Sol and Luna. Every packaged reasoning profile's notes
+    changed, so did its profile hash: Monitors and Analytics start a new
+    group for them.
+  - **Clients:** a request can name an effort level, which each protocol's
+    client sends where that API expects it (or where `reasoning_control` says),
+    never dropped when a relay refuses it; every call records how many
+    characters of reasoning text came back and on which channels. Requests that
+    name no level are sent exactly as before. The `performance` detector still
+    sends no effort level.
+    Protocol-specific fields stay on their protocol
+    ([#369](https://github.com/mn567250/ekte/issues/369)): the profile's
+    `extra` fields (Anthropic's `thinking`, DeepSeek's) go out only on the
+    vendor's native protocol, never through a translation layer, and the
+    reasoning probes send their output limit as `max_completion_tokens` on Chat
+    Completions only for a model that refuses `max_tokens` (OpenAI's reasoning
+    models), otherwise as `max_tokens`, so a strict non-OpenAI vendor no longer
+    rejects every probe.
+  - `ekte check --dry-run` counts the three reasoning detectors' requests from
+    the claimed model's profile (#371): `reasoning_support` the control, every
+    level including vendor-specific ones and a possible repeat of each level the
+    model refuses; `reasoning_effort` two per ladder level; the baseline's
+    requests in compare mode; none without a `reasoning_control` reference. A
+    test counts them against the mock relay. Re-scoring a run recorded before these detectors leaves them
+    inconclusive (`replay.missing`) and every other result unchanged.
+  - For developers: the mock relay can serve a reasoning model (accepted
+    effort levels, reasoning tokens and text per level, thinking time on a
+    virtual clock) and misbehave like a relay that strips, pins or fakes the
+    effort or serves a non-reasoning substitute, on Chat Completions,
+    Anthropic Messages and Responses alike
+    ([#358](https://github.com/mn567250/ekte/issues/358)); the three
+    reasoning detectors are tested end to end on each protocol. With
+    `known_fields` it is a strict relay that answers an unknown request field
+    with a 422 (#369).
+  - **Known limitations, to verify against live models:** the puzzle's
+    reasoning cost at low and high effort is not calibrated on a real model
+    (the 128-token floor for a usable top level and the 1.5× effect ratio are
+    first estimates), nor is the 10,000 tokens/s fallback ceiling of the
+    billing check; the Anthropic effort path `output_config.effort` comes from
+    the API reference, not a live call. `gemini-2.5-pro` no longer lists
+    `none`: it cannot turn thinking off (thinking budget at least 128), and the
+    compatibility layer maps `none` to a budget of 0 (#371). `reasoning_control`
+    `default` is informational (no check reads it), and `efforts` must keep the
+    vocabulary levels lowest to highest. See
+    [Reasoning checks: open calibration](docs/dev/knowledge-base.md#reasoning-checks-open-calibration).
 - **A Jobs page for everything that is running** ([#327](https://github.com/mn567250/ekte/issues/327)).
   `/jobs` lists every running and queued audit and monitor run in one list,
   running ones first, each with an Audit or Monitor badge, its progress,
@@ -62,6 +209,20 @@ ekte has three eras:
 
 ### Changed
 
+- **Knowledge base follow-ups from the reasoning audit** ([#339](https://github.com/mn567250/ekte/issues/339),
+  [#104](https://github.com/mn567250/ekte/issues/104)). Liquid AI gets its
+  first-party base URL `https://api.liquid.ai/openai/v1` (OpenAI-compatible,
+  per Liquid's API reference) and the API id `lfm2.5-24b-a2b` as an alias.
+  IBM watsonx.ai keeps one regional hint and `openai_compatible: false`: its
+  native chat API needs a project or space id and an IAM token, and the
+  OpenAI-shaped Model Gateway only forwards to tenant-configured providers.
+  From the vendors' own model cards, Gemma 4 (31B, 26B-A4B, E4B) and Arcee
+  Trinity Mini are now `reasoning: true`; every other open-weight flag was
+  confirmed. grok-4.3's reason for having no `reasoning_control` block now
+  names the conflict between xAI's model page and reasoning guide. Mistral and
+  xAI still publish no max output, and Mistral no cutoff, so those stay
+  unknown. These profiles get a new `profile_hash`.
+
 - **No more "Running" tabs on the Audit and Monitors pages** ([#327](https://github.com/mn567250/ekte/issues/327)).
   Both lists moved to the Jobs page, so the Audit page is one card (form,
   scan and report) and the Monitors page one list of monitors; a
@@ -75,6 +236,13 @@ ekte has three eras:
   named region and a focused heading per view.
 
 ### Fixed
+
+- **`reasoning_channel` no longer calls an encrypted reasoning block unexpected text** ([#358](https://github.com/mn567250/ekte/issues/358)).
+  An Anthropic answer whose reasoning came back only as a `redacted_thinking`
+  block was judged "reasoning text where the native API returns none", a HIGH
+  finding, although the block carries no text. Only readable reasoning text
+  counts now; the block still counts as reasoning present (no false
+  collapse) and as reasoning returned in its native form (not "stripped").
 
 - **On a phone, the buttons of an action row span the full width** ([#337](https://github.com/mn567250/ekte/issues/337)).
   Below 600 px, every button in an action row is a full-width row of its own,

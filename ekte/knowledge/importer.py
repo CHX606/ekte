@@ -48,7 +48,7 @@ from pydantic import ValidationError
 from ekte.knowledge import store
 from ekte.knowledge.identity import own_brand_words
 from ekte.knowledge.loader import load_knowledge_base
-from ekte.knowledge.schema import FingerprintProbe, KnowledgeBase, ProviderProfile
+from ekte.knowledge.schema import KNOWN_EFFORTS, FingerprintProbe, KnowledgeBase, ProviderProfile
 from ekte.utils import yamlio
 
 MAX_YAML_BYTES = 512 * 1024
@@ -343,6 +343,12 @@ def scan(text: str, *, base: KnowledgeBase | None = None) -> ScanResult:
                 if not alias.strip():
                     result.error(f"{mpath}.aliases[{a_index}]", "empty alias")
             _check_fingerprints(result, f"{mpath}.fingerprints", model.fingerprints, f"model {name}/{model.id}")
+            if model.reasoning_control is not None:
+                for e_index, effort in enumerate(model.reasoning_control.efforts):
+                    if effort not in KNOWN_EFFORTS:
+                        result.warn(f"{mpath}.reasoning_control.efforts[{e_index}]",
+                                    f"{effort!r} is not a known effort name ({', '.join(KNOWN_EFFORTS)}); "
+                                    "check the spelling against the source")
             key = f"{name}/{model.id}"
             info: dict[str, Any] = {"provider": name, "id": model.id, "action": "add", "shadows": None}
             if ("model", name, model.id) in user_keys:

@@ -16,6 +16,7 @@ import time
 from typing import Any
 
 from ekte.clients.base import BaseHTTPClient
+from ekte.clients.reasoning import ReasoningTally
 from ekte.models import CompletionOutcome, RequestSpec
 from ekte.utils.redact import redact_headers, redact_text
 from ekte.utils.sse import parse_sse_line, try_load_event
@@ -33,6 +34,8 @@ _FINISH = {
 
 
 class AnthropicClient(BaseHTTPClient):
+    effort_protocol = "anthropic"
+
     @property
     def messages_url(self) -> str:
         return f"{self.base_url}/messages"
@@ -95,7 +98,7 @@ class AnthropicClient(BaseHTTPClient):
         # response_format / seed have no Messages-API equivalent — intentionally dropped.
         extra = {k: v for k, v in spec.extra_body.items() if k != "max_completion_tokens"}
         body.update(extra)
-        return self._drop_unsupported(body, spec)
+        return self._drop_unsupported(self._with_effort(body, spec), spec)
 
     @staticmethod
     def _translate_tool(tool: dict[str, Any]) -> dict[str, Any]:
@@ -209,6 +212,9 @@ class AnthropicClient(BaseHTTPClient):
                     if isinstance(b, dict) and b.get("type") == "tool_use"
                 ]
                 stop_reason = data.get("stop_reason") if isinstance(data, dict) else None
+                reasoning = ReasoningTally()
+                for b in blocks:
+                    reasoning.anthropic_block(b)
                 return CompletionOutcome(
                     ok=True,
                     status_code=response.status_code,
@@ -218,6 +224,8 @@ class AnthropicClient(BaseHTTPClient):
                     usage=self._usage(data.get("usage") if isinstance(data, dict) else None),
                     duration_ms=duration_ms,
                     ttft_ms=duration_ms,
+                    reasoning_chars=reasoning.chars,
+                    reasoning_kinds=reasoning.kinds,
                     raw_body=self._raw_body(data, capture_raw),
                     headers=headers,
                     model_returned=data.get("model") if isinstance(data, dict) else None,
@@ -236,6 +244,7 @@ class AnthropicClient(BaseHTTPClient):
         output_tokens: int | None = None
         model_returned: str | None = None
         finish_reason: str | None = None
+        reasoning = ReasoningTally()
 
         try:
             async with self._session() as client, client.stream(
@@ -272,6 +281,8 @@ class AnthropicClient(BaseHTTPClient):
                             start_usage = usage
                     elif etype == "content_block_start":
                         block = event.get("content_block") or {}
+                        # the block's kind (a redacted one has no deltas)
+                        reasoning.anthropic_block(block)
                         if block.get("type") == "tool_use":
                             tool_blocks[event.get("index", 0)] = {
                                 "id": block.get("id"),
@@ -290,6 +301,7 @@ class AnthropicClient(BaseHTTPClient):
                         elif delta.get("type") == "thinking_delta":
                             if first_reasoning_at is None and delta.get("thinking"):
                                 first_reasoning_at = time.perf_counter()
+                            reasoning.add("thinking", delta.get("thinking"))
                         elif delta.get("type") == "input_json_delta":
                             idx = event.get("index", 0)
                             if idx in tool_blocks:
@@ -336,6 +348,8 @@ class AnthropicClient(BaseHTTPClient):
                 duration_ms=duration_ms,
                 ttft_ms=ttft_ms,
                 first_reasoning_ms=first_reasoning_ms,
+                reasoning_chars=reasoning.chars,
+                reasoning_kinds=reasoning.kinds,
                 chunk_timings_ms=chunk_timings,
                 chunk_count=len(chunk_timings),
                 headers=headers,

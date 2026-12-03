@@ -119,6 +119,7 @@ RESULT_TITLE_PATTERNS = (
     "Fingerprint diverged on the baseline too: {1}",
     "Response attribute {1}",
     "Request attribute {1}",
+    "Effort level {1}",
 )
 _RESULT_TITLE_RES = tuple(
     (re.compile("^" + re.escape(t).replace(re.escape("{1}"), "(.+)") + "$"), t) for t in RESULT_TITLE_PATTERNS

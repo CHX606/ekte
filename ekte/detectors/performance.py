@@ -19,8 +19,9 @@ network drift during the run hits both equally):
 Requests stream by default; ``performance_streaming=False`` measures relays that
 cannot stream. The full suite measures both modes, interleaved.
 
-No reasoning-effort parameter is sent: the modes a relay accepts are unknown, so
-a reasoning model thinks at its default effort (the report says so).
+No reasoning-effort parameter is sent, so a reasoning model thinks at its
+default effort (the report says so); the reasoning detectors are the ones that
+send effort levels, and only from a profile's ``reasoning_control``.
 
 The probe scores the performance dimension, mostly on *consistency* — steady
 latency, TTFT and throughput, few failures, little slowdown under load — so an

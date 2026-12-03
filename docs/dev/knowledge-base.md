@@ -87,6 +87,126 @@ In compare mode every fingerprint also goes to the trusted baseline. A probe
 that the baseline misses too is reported as `baseline_also_diverged` (Info, no
 deduction): that is a knowledge-base bug, so fix or remove the probe.
 
+## Reasoning control
+
+A reasoning model (`reasoning: true`) can carry one optional block that says how
+its effort is controlled on the native API and what reasoning it returns. The
+reasoning detectors use it as their reference; a model without it gets no
+reasoning probes (an INFO "no reference" finding), so fill it only from the
+provider's official documentation.
+
+```yaml
+- id: example-reasoner
+  reasoning: true
+  reasoning_control:
+    efforts: [low, medium, high, xhigh, max]   # accepted values, lowest to highest
+    default: medium                            # level used when none is sent; null = unknown
+    visible: summary                           # raw | summary | none (reasoning text returned by default)
+    params:                                    # optional, only where the protocol default does not fit
+      openai: reasoning_effort
+    extra: {}                                  # optional body fields sent with every effort probe (native protocol only)
+    validates: true                            # optional; false = the native API accepts any effort value
+    source: https://docs.example.test/reasoning
+    verified: 2026-11                          # YYYY-MM the block was checked against source
+```
+
+`ReasoningControl` in `ekte/knowledge/schema.py` enforces the rules: `efforts`
+non-empty, unique and lower-case; `default` one of `efforts`; `params` keys
+`openai`, `responses` or `anthropic` with dotted paths of plain identifiers;
+`extra` must not contain the effort path itself and is sent only on the
+vendor's native protocol (`ResolvedProfile.native_protocols()`), never through
+a translation layer on another one (#369); `source` an http(s) URL or
+empty; `verified` `YYYY-MM`; the whole block only with `reasoning: true`.
+Unknown fields are errors. The order of `efforts` matters: the reasoning
+checks take it as lowest to highest, vendor-specific names included, so list
+a level such as `ultra` where the vendor ranks it. `default` is informational:
+no check reads it, since every probe names its level (#371).
+
+The wire parameter per protocol is defined once, in `DEFAULT_EFFORT_PARAMS`
+next to the schema: Chat Completions `reasoning_effort`, Responses
+`reasoning.effort`, Anthropic Messages `output_config.effort`. A profile
+overrides it in `params` only where the model differs. `KNOWN_EFFORTS`
+(`none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`, lowest to highest)
+is the vocabulary `reasoning_support` probes refused levels from; an `efforts`
+entry outside it is accepted, but the import warns about it. Import errors name
+the path, e.g. `models[3].reasoning_control.default`.
+
+Every packaged profile with `reasoning: true` has either the block or a
+sentence in its `notes` that starts with `No reasoning_control block:` and says
+why (no named effort levels, only an on/off switch, levels recorded without
+`visible`, conflicting sources, a retired id). Fill a block only from what the
+research recorded; when that is missing or ambiguous, write the sentence
+instead: a wrong block raises false HIGH findings. A packaged block's `source`
+is one of the provider's `sources` (official vendor documentation, never a
+relay listing or aggregator), its `verified` the month of that research, and
+its `efforts` use only `KNOWN_EFFORTS`. `tests/test_reasoning_control.py`
+enforces all of this, so a new reasoning profile with neither fails CI.
+
+`snapshot()` (`ekte/knowledge/snapshot.py`) leaves `reasoning_control` out while
+it is `None`, so the `profile_hash` of every profile without the block stays
+what it was: Monitors and Analytics group runs by that hash. Add any later
+optional model field to `_OMIT_WHEN_NONE` there for the same reason; a later
+`reasoning_control` field with a default goes into `_RC_OMIT_WHEN_DEFAULT`
+(as `validates: true` does), so blocks that do not set it keep their hash.
+
+`validates: false` records a vendor whose native API accepts an effort value
+outside `efforts` instead of rejecting it; `reasoning_support` then reports an
+accepted control value as INFO (#368). Set it only from documentation or an
+observation against the vendor's own API.
+
+The knowledge base stores no native protocol per vendor;
+`ResolvedProfile.native_protocols()` derives it from fields it already has: the
+model's `tool_format` (or the provider's `default_tool_format`)
+`anthropic_tool_use` means Anthropic Messages; `openai_function` with
+`openai_compatible: true` means Chat Completions, plus the Responses API for
+the `openai` provider; anything else (e.g. `gemini_function`) is no protocol
+ekte speaks. `reasoning_support` raises `accepted_unsupported` (HIGH) only on
+one of these protocols or with a same-protocol baseline that refuses the level
+(#364).
+
+### Reasoning checks: open calibration
+
+The reasoning detectors were built and tested against the mock relay only.
+These values are first estimates and should be checked against live models
+before the thresholds are trusted (and adjusted, with a CHANGELOG note, if
+they do not hold):
+
+- **Puzzle difficulty.** `reasoning_channel` and `reasoning_effort` send a
+  small remainder puzzle (`make_puzzle` in `ekte/detectors/reasoning_probe.py`)
+  assumed to cost a few hundred reasoning tokens at `high`. Whether it does,
+  and how much less it costs at the lowest level, is not measured.
+- **Effect thresholds.** `EFFECT_MIN_TOP_TOKENS` (128: below it the top level
+  did not need to reason, so the effect is not assessed) and `EFFECT_RATIO`
+  (1.5: the top level must reason at least that much more than the lowest)
+  depend on that cost; `EFFECT_MIN_RHO` (0.6, `full` only) on how monotonic
+  real models are. `EFFECT_FLAT_MIN_TOP_TOKENS` (512: without a scaling
+  baseline, `flat` or `weak` needs the top level to reason at least this much,
+  as adaptive-thinking models may think little at any effort) and
+  `EFFECT_WEAK_RATIO` (1.2: a smaller increase is `flat`, a larger one that
+  misses the rule `weak`) follow from how much adaptive models vary (#367).
+- **Billing ceiling.** Without a baseline or a profile `performance.decode_tps`,
+  `reasoning_effort.billing` and the `reasoning_channel` timing check use
+  `BILLING_CEILING_TPS` (10,000 tokens/s) as the fastest plausible reasoning
+  rate: well above the fastest public hosts (about 2,000-3,000 tokens/s), so
+  a fast genuine host is not judged without a measured rate (#371).
+  `BILLING_NOISE_FLOOR_MS` (1 s) is the least latency noise granted before the
+  time the extra tokens need at the ceiling contradicts the extra time spent
+  (the samples' own spread raises it); `BILLING_MIN_DELTA` is the timing
+  check's `TIMING_MIN_TOKENS` (256) (#366).
+- **Anthropic effort path.** `DEFAULT_EFFORT_PARAMS["anthropic"]` is
+  `output_config.effort`, confirmed against the effort guide and the Messages
+  API reference (2026-12), not yet against a live call. The 5.x models think
+  by default and reject `thinking: {type: enabled}` (and some `disabled`), so
+  their `extra` stays empty; Opus 4.8, 4.7, 4.6 and Sonnet 4.6 think only with
+  `thinking: {type: adaptive}`, which their blocks send in `extra`.
+
+[#347](https://github.com/mn567250/ekte/issues/347) filled the blocks from the
+vendors' documentation (2026-12); every other reasoning profile says in its
+notes what is missing (for Gemini 3.x/4, whether the OpenAI-compatible layer
+rejects `reasoning_effort: none` is not documented). Running `ekte check --suite full`
+against the official APIs of the models with a block is the natural next step
+to record what these checks see.
+
 ## Tokenizer factors
 
 The context-window probe sizes its haystacks in real tokens, but ekte only

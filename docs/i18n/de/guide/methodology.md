@@ -202,8 +202,11 @@ für die Konfidenz.
 | Echtes Kontextfenster & Kürzung | `context_window` | Kontextfenster | `deep` |
 | Modellidentität & Herabstufungs-Fingerprinting | `model_identity` | Modellidentität | `standard` |
 | Qualitäts-/Herabstufungsbewertung durch ein LLM | `quality_judge` | Modellidentität | `deep` (nur mit `--judge`) |
+| Unterstützung des Reasoning-Aufwands | `reasoning_support` | Modellidentität | `standard` |
+| Reasoning-Kanal | `reasoning_channel` | Modellidentität | `deep` |
 | Prüfung der angegebenen Fähigkeiten | `capability` | Angegebene Fähigkeiten | `standard` |
 | Prüfung der multimodalen Fähigkeit (Vision) | `vision` | Angegebene Fähigkeiten | `deep` |
+| Reasoning-Aufwand | `reasoning_effort` | Angegebene Fähigkeiten | `deep` |
 | Echtheit des Streamings | `streaming` | Echtheit des Streamings | `standard` |
 | Prüfung der Token-Abrechnung | `billing` | Abrechnung & Verbrauch | `standard` |
 | Zuverlässigkeit & Latenz unter Parallellast | `reliability` | Zuverlässigkeit unter Parallellast | `standard` |
@@ -221,6 +224,10 @@ für die Konfidenz.
   Judge mit `--judge`); **full** führt dieselben Detektoren wie deep aus und
   misst die Leistung mit und ohne Streaming; **custom** führt jeden Detektor der
   ausgewählten Dimensionen in der Tiefe von deep aus.
+  Von den Reasoning-Prüfungen läuft `reasoning_support` ab **standard**,
+  **deep** ergänzt `reasoning_channel` und `reasoning_effort`, und **full**
+  führt `reasoning_effort` über jede unterstützte Aufwandsstufe statt über
+  zwei aus.
 - **Reiner Code (Standard):** jeder Detektor außer `quality_judge` entscheidet
   per deterministischem Code — Text- und Regex-Prüfungen, Arithmetik,
   Timing-Statistik. Kein zweites Modell nötig.
@@ -239,6 +246,11 @@ für die Konfidenz.
   mit Referenz erreichbar, und nur wenn mindestens zwei Kerndimensionen
   tatsächlich mit ihr verglichen wurden (siehe
   [Konfidenz des Urteils](#konfidenz-des-urteils)).
+  Die Reasoning-Prüfungen wiederholen ihre entscheidenden Proben bei der
+  Referenz: `reasoning_support` die Stufen mit unerwartetem Ergebnis,
+  `reasoning_channel` seine zwei Stichproben, `reasoning_effort` die ganze
+  Leiter, deren Reasoning-Rate bei der Referenz auch die Obergrenze seiner
+  Abrechnungsprüfung festlegt.
 - **Wissensbasis:** das Profil des angegebenen Modells
   (`ekte/knowledge/data/*.yaml` plus Ihre eigenen Einträge in `kb.db`) liefert
   das angegebene Kontextfenster, die maximale Ausgabe, den Tokenizer, die
@@ -274,6 +286,13 @@ für die Konfidenz.
   Determinismus, maximale Ausgabe, Anfrageattribute, Streaming), erkennen es alle auf
   dieselbe Weise: das Profil sagt es, der Client hat es aus einer solchen
   Wiederholung gelernt, oder eine Antwort meldet Reasoning-Token.
+  Die Reasoning-Prüfungen verifizieren das Nachdenken selbst – welche
+  Aufwandsstufen der Endpunkt annimmt (`reasoning_support`), ob das Modell
+  überhaupt nachdenkt und über welchen Kanal (`reasoning_channel`) und ob mehr
+  Aufwand mehr Nachdenken bedeutet (`reasoning_effort`) – und laufen nur, wenn
+  das Profil einen `reasoning_control`-Block hat (angenommene Aufwandsstufen,
+  Standardstufe, sichtbares Reasoning, Wire-Parameter); ohne ihn senden sie
+  nichts und melden „keine Referenz“.
 - **Anfrageparameter:** Reasoning-Modelle lehnen manche Parameter ab: bei Chat
   Completions `max_tokens` (sie nehmen `max_completion_tokens`) und in jedem
   Protokoll Sampling-Parameter wie `temperature`. Der Client lässt die Parameter
@@ -521,6 +540,9 @@ zu trennen.
 billigeren oder offenen Backend) sowie Signale von
 `downgrade.reasoning-collapse`, `downgrade.quantized-distilled` und
 `downgrade.partial-probabilistic-routing`, sofern sie das Verhalten ändern.
+`reasoning_channel` prüft `downgrade.reasoning-collapse` direkt, und
+`reasoning_support` ergänzt die angenommenen Aufwandsstufen eines Modells als
+Identitätsbeleg.
 
 ### `model_identity` — Modellidentität & Herabstufungs-Fingerprinting
 
@@ -678,12 +700,139 @@ Vergleichsmodus gegen genau den angegebenen Snapshot.
 verteilungsbasierte Zwei-Stichproben-Tests und Stichproben in großer Zahl gegen
 probabilistisches Routing sind Forschungsrichtungen, keine aktuellen Prüfungen.
 
+### `reasoning_support` — Unterstützung des Reasoning-Aufwands
+
+**Vorgehen.** Ab standard und nur, wenn das Profil ein Reasoning-Modell mit
+einem `reasoning_control`-Block in der Wissensbasis angibt; sonst wird nichts
+gesendet und nichts gewertet. Welche Aufwandsstufen ein Modell akzeptiert,
+unterscheidet sich zwischen Modellen desselben Anbieters, daher ist dies ein
+Identitätsbeleg auf Modellebene. Ein ungültiger Kontrollwert und jede bekannte
+Stufe (`none` bis `max`, dazu jede weitere Stufe des Profils) werden einmal auf
+dem Aufwandspfad des Protokolls gesendet, ohne Parameteranpassung und mit Platz
+für 1024 Ausgabe-Token. Der Prompt ist eine kurze Anfrage in einer von mehreren Formulierungen, gewählt über die Run-Nonce, sodass kein fester Text die Probe kennzeichnet; jeder Aufruf eines Laufs sendet denselben Text.
+Der Kontrollwert gilt nur als validiert, wenn er mit
+4xx abgelehnt wird, während mindestens eine Stufe, die die Wissensbasis nennt,
+mit demselben Body akzeptiert wurde: Dann betrifft die Ablehnung den
+Aufwandswert, nicht die Anfrage. Ein 408, 425 oder 429 ist eine vorübergehende
+Antwort, keine Ablehnung, und zählt für den Kontrollwert und jede Stufe als
+keine Antwort. Hinter einem validierten Kontrollwert muss eine Stufe, die die
+Wissensbasis nennt, akzeptiert und eine nicht genannte abgewiesen werden. Ohne
+validierten Kontrollwert beweist eine Annahme nichts, daher wird keine
+akzeptierte Stufe gewertet und die Bewertung kommt allein vom Kontrollwert.
+Sagt die Wissensbasis, dass der Anbieter den Wert nicht validiert
+(`validates: false`), oder akzeptiert ihn auch die Baseline, ist ein
+akzeptierter Kontrollwert nur informativ. Wird eine abzuweisende Stufe
+akzeptiert, wird sie ein zweites Mal gesendet und ist nur HIGH, wenn beide
+Anfragen akzeptiert wurden, der Kontrollwert validiert war und die Probe auf dem
+nativen Protokoll des Anbieters lief (Anthropic Messages für Claude-Modelle,
+Chat Completions für Anbieter, deren eigene API es spricht, bei OpenAI auch die
+Responses API; siehe den Leitfaden zur Wissensbasis), oder wenn die Baseline auf
+demselben Protokoll die Stufe abweist. Auf einem anderen Protokoll kann eine
+Übersetzungsschicht gegen ihr eigenes Vokabular validieren und eine echte, aber
+nicht unterstützte Stufe auf eine abbilden, die das Modell annimmt; daher ist
+das Ergebnis auf mittel begrenzt. Im Vergleichsmodus gehen die Stufen, die
+abgelehnt oder abseits des nativen Protokolls akzeptiert wurden, auch an die
+Baseline; so lässt sich ein Relay, das eine Stufe verwirft, von einer Grenze
+des Modells unterscheiden; ein akzeptierter Kontrollwert geht ebenfalls an die
+Baseline.
+
+| Prüfung | Ergebnis | Status | Wirkung |
+|---|---|---|---|
+| `reasoning_support.control` | Der ungültige Aufwandswert wurde mit 4xx abgelehnt, während eine Stufe, die die Wissensbasis nennt, akzeptiert wurde: Der Parameter erreicht einen validierenden Endpunkt; nicht gewertet. | Info | Nicht gewertet |
+|  | Der ungültige Aufwandswert wurde akzeptiert: Das Relay entfernt den Parameter oder validiert ihn nicht. | Warnung · Niedrig | 60 Pkt. |
+|  | Der ungültige Aufwandswert wurde akzeptiert, da der Anbieter ihn laut Wissensbasis nicht validiert; nicht gewertet. | Info | Nicht gewertet |
+|  | Der ungültige Aufwandswert wurde akzeptiert, und die Baseline akzeptiert ihn auch; nicht gewertet. | Info | Nicht gewertet |
+|  | Der ungültige Aufwandswert wurde mit 4xx abgelehnt, aber keine Stufe, die die Wissensbasis nennt, wurde akzeptiert; die Ablehnung kann also die Anfrage betreffen, nicht den Wert; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+|  | Serverfehler oder keine Antwort; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+| `reasoning_support.level` (Reasoning-Aufwandsstufen) | Eine Stufe, die die Wissensbasis nennt, wurde akzeptiert, während der ungültige Wert abgelehnt wurde. | Bestanden | 100 Pkt. |
+|  | Eine Stufe, die die Wissensbasis nennt, wurde akzeptiert, aber die Ablehnung des ungültigen Werts ist nicht belegt, daher beweist die Annahme nichts; nicht gewertet. | Info | Nicht gewertet |
+|  | Eine Stufe, die die Wissensbasis nicht nennt, wurde mit 4xx abgewiesen. | Bestanden | 100 Pkt. |
+|  | Eine Stufe, die die Wissensbasis nicht nennt, wurde abgewiesen, aber ebenso jede Stufe, die sie nennt; die Abweisung kann also die Anfrage betreffen; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+|  | Eine Stufe, die die Wissensbasis nennt, wurde mit 4xx abgelehnt, ohne Baseline zum Vergleich. | Warnung · Mittel | 30 Pkt. |
+|  | Eine Stufe, die die Wissensbasis nennt, wurde mit 4xx abgelehnt, während die Baseline sie akzeptiert. | Fehlgeschlagen · Mittel | 15 Pkt. |
+|  | Eine Stufe, die die Wissensbasis nennt, wurde auch von der Baseline abgelehnt: eine Grenze des Modells; nicht gewertet. | Info | Nicht gewertet |
+|  | Eine Stufe, die das angegebene Modell abweist, wurde bei zwei Anfragen akzeptiert, während der ungültige Wert abgelehnt wurde, auf dem nativen Protokoll des Anbieters oder bei Abweisung durch die Baseline: Ein anderes Modell wird ausgeliefert. | Fehlgeschlagen · Hoch | 0 Pkt. |
+|  | Eine Stufe, die das angegebene Modell abweist, wurde bei zwei Anfragen akzeptiert, während der ungültige Wert abgelehnt wurde, aber nicht auf dem nativen Protokoll des Anbieters: Eine Übersetzungsschicht kann die Stufe auf eine abbilden, die das Modell annimmt. | Warnung · Mittel | 30 Pkt. |
+|  | Eine Stufe, die die Wissensbasis nicht nennt, wurde akzeptiert, aber die Ablehnung des ungültigen Werts ist nicht belegt, daher beweist das nichts; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+|  | Eine Stufe, die das angegebene Modell abweist, wurde einmal akzeptiert, bei der Wiederholung aber nicht; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+|  | Serverfehler oder keine Antwort; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+| `reasoning_support.applicable` | Das Profil gibt kein Reasoning-Modell an, daher wurde keine Aufwandsstufe gesendet. | Info | Nicht gewertet |
+|  | Die Wissensbasis hat für dieses Modell keine Referenz zur Reasoning-Steuerung, daher wurde keine Aufwandsstufe gesendet. | Info | Nicht gewertet |
+
+**Einschränkungen.** Das Ergebnis ist nur so gut wie die Stufenliste der
+Wissensbasis; fügt ein Anbieter einem Modell eine Stufe hinzu, sieht sie bis
+zur Aktualisierung des Profils wie eine akzeptierte, nicht unterstützte Stufe
+aus. Ein Relay, das den Parameter entfernt, macht jede Stufe unüberprüfbar
+statt verdächtig und wertet nur den Kontrollwert. Ein Anbieter, dessen native
+API keines der Protokolle von ekte ist (z. B. Gemini), erhält ohne Baseline nie
+HIGH.
+
+### `reasoning_channel` — Reasoning-Kanal
+
+**Vorgehen.** Deep und full, und nur wenn das Profil ein Reasoning-Modell mit
+einem `reasoning_control`-Block in der Wissensbasis angibt; sonst wird nichts
+gesendet und nichts gewertet. Ein kleines Rätsel (die kleinste Zahl mit drei
+gegebenen Divisionsresten; Zahlen, Wortlaut und Antwort-Schlüsselwort ändern
+sich mit jedem Lauf, sodass keine feste Formulierung die Probe kennzeichnet)
+wird zweimal mit dem Aufwand `high` gesendet, oder der höchsten unterstützten
+Stufe darunter, ohne Streaming und mit Platz für 8192 Ausgabe-Tokens. Eine
+Stichprobe zeigt Reasoning, wenn die Usage Reasoning-Tokens ausweist, wenn
+Reasoning-Text oder -Blöcke zurückkommen oder wenn die gemeldeten Ausgabe-Tokens
+mindestens das 1,5-Fache der sichtbaren Antwort und mindestens 20 mehr betragen.
+Reasoning-Tokens, die die Usage angibt (256 oder mehr), müssen zur Dauer der
+Anfrage passen: höchstens das Dreifache der eigenen Rate der Baseline im
+Vergleichsmodus, sonst das Dreifache der Decode-Rate des Profils, sonst 10.000
+Tokens pro Sekunde, weit über den schnellsten bekannten Anbietern. Eine
+Stichprobe, die sie schneller angibt, wird nicht angerechnet und macht die
+Präsenz zu einer mittleren Warnung, denn ein Relay kann jede Zahl in die Usage
+schreiben, aber nicht die Zeit einsparen. Präsenz: Beide Stichproben beantwortet
+und keine zeigt Reasoning ist HIGH, ein Ersatz ohne Reasoning
+(`downgrade.reasoning-collapse`); eine fehlgeschlagene Stichprobe lässt sie
+unbeurteilt. Form, nur beurteilt, wenn Reasoning vorhanden ist: Roher
+Reasoning-Text in beiden Stichproben von einem Modell, dessen
+Wissensbasis-Eintrag `visible: none` sagt, ist HIGH. Text gilt als roh, wenn
+seine Länge (4 Zeichen pro Token) mindestens ein Viertel der angegebenen
+Reasoning-Tokens beträgt oder wenn er auf einem reinen Rohtext-Kanal des nativen
+Protokolls des Anbieters ankommt (Responses `reasoning_text`). Text in
+Zusammenfassungsgröße oder Text in nur einer Stichprobe kann von einem Relay
+stammen, das Zusammenfassungen hinzufügt, und ist informativ. Kein Text, wo der
+Eintrag `raw` oder `summary` sagt, ist eine niedrige Warnung. Roh- gegen
+Zusammenfassungstext wird sonst nicht gewertet; die Evidenz hält
+Reasoning-Zeichen gegen Reasoning-Tokens fest, die angegebenen Tokens pro
+Sekunde und ob das Rätsel gelöst wurde. Die Antwort wird nicht gewertet: Ein
+starkes Modell ohne Reasoning löst ein kleines Restklassen-Rätsel ebenfalls, und
+ein echtes Reasoning-Modell kann sich irren, daher trennt die Richtigkeit die
+beiden in keiner Richtung. Im Vergleichsmodus erhält die Baseline dieselben zwei
+Stichproben: Eine Baseline ohne Reasoning lässt die Präsenz unbeurteilt, und
+eine Baseline, die Text im selben Kanal liefert, macht aus unerwartetem Text
+eine Übereinstimmung.
+
+| Prüfung | Ergebnis | Status | Wirkung |
+|---|---|---|---|
+| `reasoning_channel.presence` | Das angegebene Reasoning-Modell zeigt bei hohem Aufwand ein Reasoning-Signal. | Bestanden | 100 Pkt. |
+|  | Kein Reasoning-Signal in beiden Stichproben bei hohem Aufwand: Ein Modell ohne Reasoning wird ausgeliefert. | Fehlgeschlagen · Hoch | 0 Pkt. |
+|  | Reasoning-Tokens wurden gemeldet, aber die Antwort kam zu schnell, um sie erzeugt zu haben: Das gemeldete Reasoning wird nicht angerechnet. | Warnung · Mittel | 30 Pkt. |
+|  | Eine Stichprobe ist fehlgeschlagen, oder auch die Baseline zeigt kein Reasoning; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+| `reasoning_channel.shape` | Reasoning-Text wird so zurückgegeben oder zurückgehalten, wie es die native API des angegebenen Modells tut. | Bestanden | 100 Pkt. |
+|  | Roher Reasoning-Text wurde in beiden Stichproben zurückgegeben, wo die native API des angegebenen Modells keinen liefert: Ein anderes Modell wird ausgeliefert. | Fehlgeschlagen · Hoch | 0 Pkt. |
+|  | Reasoning-Text wurde zurückgegeben, wo die native API des angegebenen Modells keinen liefert, aber nur in Zusammenfassungsgröße oder in einer Stichprobe: Ein Relay fügt möglicherweise Zusammenfassungen hinzu; nicht gewertet. | Info | Nicht gewertet |
+|  | Reasoning-Text wurde erwartet, fehlt aber: Ein Relay oder eine Protokollübersetzung entfernt ihn möglicherweise. | Warnung · Niedrig | 70 Pkt. |
+|  | Es wurde kein Reasoning bestätigt, daher wurde seine Form nicht beurteilt; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+| `reasoning_channel.applicable` | Das Profil gibt kein Reasoning-Modell an, daher wurde keine Reasoning-Probe gesendet. | Info | Nicht gewertet |
+|  | Die Wissensbasis hat für dieses Modell keine Referenz zur Reasoning-Steuerung, daher wurde keine Reasoning-Probe gesendet. | Info | Nicht gewertet |
+
+**Einschränkungen.** Das Formurteil hängt vom Feld `visible` der Wissensbasis ab; beginnt ein
+Anbieter, Reasoning-Text zu liefern, sieht das angegebene Modell bis zur
+Aktualisierung des Profils ersetzt aus (eine Baseline fängt das ab). Relays,
+die zwischen Protokollen übersetzen, können Reasoning-Felder verwerfen; deshalb
+ist fehlender Text nur eine niedrige Warnung. Die Zeitprüfung erkennt erfundene Reasoning-Tokens, nicht aber Auffüllung mit passender Verzögerung, und ein kurzer erfundener Reasoning-Text allein zählt weiterhin als Reasoning-Signal.
+
 ---
 
 ## `capability` — Angegebene Fähigkeiten
 
 **Deckt auf.** `capability.json-tool-fakery`: Tool-Calling, JSON-Modus, strikte
-Schemas, Ausgabelänge oder Vision werden beworben, aber nicht geliefert — oder
+Schemas, Ausgabelänge, Vision oder Reasoning-Aufwand werden beworben, aber nicht geliefert — oder
 *über*erfüllt, ein Hinweis auf ein Ersatzmodell.
 
 ### `capability` — Prüfung der angegebenen Fähigkeiten
@@ -786,6 +935,78 @@ liefern ungültiges JSON; ein Test je Fähigkeit ist ein Signal, keine Quote. Di
 Dialektübersetzung formt Tool-Call-JSON legitim um. Der Test der maximalen
 Ausgabe reizt die angegebene Obergrenze nicht aus. Ein einzelnes Bild ist ein
 Hinweis, kein Beweis.
+
+### `reasoning_effort` — Reasoning-Aufwand
+
+**Vorgehen.** Deep, full und custom (Angegebene Fähigkeiten), und nur wenn das
+Profil ein Reasoning-Modell mit einem `reasoning_control`-Block in der
+Wissensbasis angibt; sonst wird nichts gesendet und nichts gewertet. Die Leiter
+besteht in deep und custom aus der niedrigsten unterstützten Aufwandsstufe und
+`high` (oder der höchsten unterstützten Stufe darunter), in full aus jeder
+unterstützten Stufe in der Reihenfolge des Profils (eine herstellerspezifische
+Stufe dort, wo der Hersteller sie einordnet); ein Modell mit nur einer Stufe
+bietet keinen Kontrast, und es wird nichts gesendet. Jede Stufe bekommt das
+Rätsel des Laufs zweimal, ohne Streaming und mit Platz für 8192 Ausgabe-Tokens,
+verschränkt (jede Stufe einmal mit einem Rätsel, dann jede Stufe erneut mit
+einem zweiten) und eine Anfrage nach der anderen, damit Lastschwankungen des
+Relays nicht wie eine Wirkung aussehen. Pro Stichprobe ist die Reasoning-Menge R
+die gemeldeten Reasoning-Tokens, sonst die gemeldeten Ausgabe-Tokens abzüglich
+der lokalen Schätzung der sichtbaren Antwort, sonst die Reasoning-Zeichen
+geteilt durch 4; die Zeit T ist die Gesamtlatenz der Anfrage; beide gehen als
+Median pro Stufe ein. Wirkung: `scales`, wenn der Median von R auf der obersten
+Stufe mindestens das 1,5-Fache der niedrigsten Stufe beträgt und der Median von
+T länger ist; in full muss zusätzlich die Spearman-Rangkorrelation zwischen
+Stufenreihenfolge und Median von R mindestens 0,6 betragen (die Stufen
+dazwischen sind Belege, keine eigene Wertung). Antworten bei einer Leiter mit
+drei oder mehr Stufen weniger als drei, wird die Reihenfolge nicht bewertet und
+der Effekt nicht beurteilt; eine Leiter mit zwei Stufen wird wie in deep
+beurteilt. Ein Median von R unter 128 Tokens auf der obersten Stufe heißt, dass
+das Rätsel kein Reasoning brauchte: nicht beurteilt, nie flat. Reasoning, das
+ohne längeren Median von T wächst, wird nicht beurteilt: Bei zwei Stichproben
+pro Stufe entscheidet Warteschlangen-Jitter über die Zeit, und ob die Tokens
+echt sind, ist die Frage der Abrechnungsprüfung. Ohne skalierende Baseline
+brauchen `flat` und `weak` einen Median von R von mindestens 512 Tokens auf der
+obersten Stufe, da ein Modell mit adaptivem Denken bei jedem Aufwand entscheiden
+kann, dass das Rätsel wenig Nachdenken braucht (darunter: nicht beurteilt); eine
+oberste Stufe von mindestens dem 1,2-Fachen der niedrigsten, die die Regel oben
+verfehlt (in full auch das 1,5-Fache außerhalb der Stufenreihenfolge), ist
+`weak`, eine Warnung, und weniger ist `flat`. Abrechnung: ΔR und ΔT sind die
+Differenzen der Mediane zwischen oberster und niedrigster Stufe; `phantom`, wenn
+jede Stichprobe ihre Reasoning-Tokens ausweist, ΔR mindestens 256 beträgt (die
+Token-Untergrenze der Zeitprüfung pro Anfrage von `reasoning_channel`) und die
+Zeit, die ΔR bei der Obergrenze braucht, ΔT um mehr als das Latenzrauschen
+übersteigt: die größte Latenzspanne zwischen den Stichproben einer Stufe,
+mindestens 1 s. Die Obergrenze ist 3 × das obere Ende von
+`performance.decode_tps` des Profils, sonst 10.000 Tokens/s, weit über den
+schnellsten bekannten Anbietern. Diese Schwellen (128, 512, 1,2, 1,5, 0,6, 256,
+1 s) sind unkalibrierte erste Schätzungen. Im Vergleichsmodus bekommt die
+Baseline dieselbe Leiter: Ein flaches Ziel gegenüber einer skalierenden Baseline
+ist `ignored_by_relay`, beide flach ist nicht beurteilt, und die Obergrenze wird
+3 × die eigene implizite Rate der Baseline. Die Belege nennen pro Stufe R, T und
+die Quelle von R jeder Stichprobe, die Mediane, das Verhältnis, ρ (full), ΔR,
+ΔT, die implizite Rate und die Obergrenze mit ihrer Herkunft.
+
+| Prüfung | Ergebnis | Status | Wirkung |
+|---|---|---|---|
+| `reasoning_effort.effect` (Wirkung des Reasoning-Aufwands) | Höherer Aufwand lässt das Modell mehr reasonen und länger brauchen. | Bestanden | 100 Pkt. |
+|  | Höherer Aufwand bringt kein zusätzliches Reasoning: Der Aufwandsparameter wird entfernt oder festgesetzt. | Fehlgeschlagen · Mittel | 30 Pkt. |
+|  | Höherer Aufwand bringt nur wenig zusätzliches Reasoning oder bringt es außerhalb der Stufenreihenfolge, ohne Baseline zum Vergleich: Der Parameter ist vielleicht festgesetzt, oder das Modell hielt das Rätsel für einfach. | Warnung · Niedrig | 60 Pkt. |
+|  | Höherer Aufwand bringt auf dem Relay kein zusätzliches Reasoning, während die Baseline skaliert: Das Relay ignoriert den Aufwandsparameter. | Fehlgeschlagen · Mittel | 15 Pkt. |
+|  | Nur eine Aufwandsstufe, eine fehlgeschlagene Stichprobe, ein Rätsel, das wenig Reasoning brauchte, Reasoning, das wuchs, ohne länger zu dauern, oder eine Baseline, die ebenfalls nicht skaliert; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+| `reasoning_effort.billing` | Die gemeldeten Reasoning-Tokens wachsen nicht schneller als die Zeit, sie zu erzeugen. | Bestanden | 100 Pkt. |
+|  | Reasoning-Tokens wachsen ohne die Zeit, sie zu erzeugen: Die gemeldete Nutzung ist aufgebläht. | Fehlgeschlagen · Mittel | 30 Pkt. |
+|  | Keine gemeldeten Reasoning-Tokens oder kein Unterschied zwischen den Aufwandsstufen; nicht gewertet. | Nicht eindeutig · Niedrig | Nicht gewertet |
+| `reasoning_effort.applicable` | Das Profil gibt kein Reasoning-Modell an, daher wurde keine Aufwandsleiter gesendet. | Info | Nicht gewertet |
+|  | Die Wissensbasis hat für dieses Modell keine Referenz zur Reasoning-Steuerung, daher wurde keine Aufwandsleiter gesendet. | Info | Nicht gewertet |
+
+**Einschränkungen.** Die Latenz enthält Warte- und Netzwerkzeit, daher meldet
+die Abrechnungsprüfung nur Raten weit jenseits jeder plausiblen
+Dekodiergeschwindigkeit; ein Relay, das Tokens aufbläht und seine Antworten
+passend verzögert, wird nicht erkannt. Benachbarte Aufwandsstufen dürfen ähnlich
+viel reasonen, und ein Modell kann entscheiden, dass das Rätsel auf jeder Stufe
+wenig Nachdenken braucht; deshalb ist kein Ergebnis hoch. Geschätztes Reasoning
+(ohne ausgewiesene Nutzung) zählt für die Wirkung, ist aber nie ein Beleg für
+die Abrechnung.
 
 ---
 
@@ -923,7 +1144,7 @@ Heuristik zu wenig zählt), wird nicht gemeldet, ebenso wenig im Ersatzweg mit
 nur einer Anfrage Prompt-Token unter dem 2,5-Fachen der Schätzung. Der
 Vergleichsmodus mit einer Referenz desselben Modells erkennt schon mehr als 3 %. Weicht das
 gelieferte Modell vom angegebenen ab, ist der „richtige“ Tokenizer unbekannt.
-Versteckte Reasoning-Token lassen sich von außen nicht zählen. Drei Größen bis
+Versteckte Reasoning-Token lassen sich von außen nicht zählen. Ab `deep` prüft `reasoning_effort.billing` gemeldete Reasoning-Token gegen die Zeit, die sie gebraucht haben, und erkennt so aufgeblähte Reasoning-Token. Drei Größen bis
 etwa 2.400 Token trennen einen proportionalen Faktor von einem festen Overhead;
 ein Multiplikator, der erst bei viel größeren Prompts einsetzt, bleibt
 unentdeckt.
@@ -1464,14 +1685,14 @@ Die 16 Relay-Tricks aus der Recherche verteilen sich wie folgt auf ekte.
 
 | # | Trick (Kennung) | Schweregrad | Detektor(en) | Aktuelle Abdeckung |
 |---|---|---|---|---|
-| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge` | Selbstidentifikation, Fingerprints, `model`-Feld; Richter; Vergleichsmodus |
-| 2 | `downgrade.reasoning-collapse` | critical | `model_identity`, `quality_judge` | nur Fingerprints und Richter; noch keine eigene Schwierigkeitsleiter |
+| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge`, `reasoning_support` | Selbstidentifikation, Fingerprints, `model`-Feld; Richter; Vergleichsmodus; angenommene Aufwandsstufen (`reasoning_support`) |
+| 2 | `downgrade.reasoning-collapse` | critical | `reasoning_channel`, `reasoning_effort`, `model_identity`, `quality_judge` | kein Reasoning-Signal bei hohem Aufwand auf einer Rätselprobe (`reasoning_channel.presence`); eine verworfene oder festgesetzte Aufwandsstufe (`reasoning_effort.effect`); Fingerprints und Richter |
 | 3 | `downgrade.quantized-distilled` | high | `quality_judge`, `model_identity` | Richter mit Referenz; noch kein Verteilungstest |
 | 4 | `downgrade.partial-probabilistic-routing` | high | `model_identity` | nur wenn die Stichproben das Ersatzmodell treffen; Stichproben in großer Zahl sind Roadmap |
 | 5 | `context.window-truncation` | high | `context_window` | Leiter mit Nadel am Rand + binäre Suche; gemessen vs. angegeben |
 | 6 | `context.lost-in-middle-rag` | high | `context_window` | Tiefen 0,1/0,5/0,9 bei mittlerer Größe |
 | 7 | `stream.fake-streaming` | medium | `streaming` | Chunk-Anzahl, Zeitpunkt des ersten Tokens, Gleichförmigkeit der Abstände |
-| 8 | `billing.usage-inflation` | high | `billing` | Steigung der gemeldeten Prompt-Token über drei Prompt-Größen gegenüber einer heuristischen Schätzung; im Vergleichsmodus die exakten Zahlen der Baseline |
+| 8 | `billing.usage-inflation` | high | `billing`, `reasoning_effort` | Steigung der gemeldeten Prompt-Token über drei Prompt-Größen gegenüber einer heuristischen Schätzung; im Vergleichsmodus die exakten Zahlen der Baseline; gemeldete Reasoning-Token ohne die Zeit, die sie kosten (`reasoning_effort.billing`, ab deep) |
 | 9 | `billing.missing-usage` | medium | `billing`, `protocol_response`, `streaming` | Vorhandensein, Aufteilung und Arithmetik der Usage; Usage-Chunk im Stream |
 | 10 | `privacy.prompt-logging-leakage` | high | `prompt_cache` | Präfix-Caching per TTFT (informativ); nutzerübergreifendes Teilen und Logging bleiben mit einem Schlüssel unbeweisbar |
 | 11 | `infra.shared-upstream-key` | high | — | Roadmap (sinkendes Kontingent im Leerlauf, durchgesickerte Upstream-Request-IDs) |

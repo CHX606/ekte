@@ -143,6 +143,7 @@
   "Performance probe": "性能探测",
   "Headline numbers come from the audit's own requests, which mix prompt and output sizes; the deep and full suites add a controlled, uncacheable probe.": "核心数字来自本次检测自身的请求，其提示词与输出长度各不相同；deep 与 full 套件会额外发送受控、不可缓存的专用探测。",
   "Reasoning tokens detected: TTFT is the time to the first visible token and includes hidden thinking, and usage-based throughput counts thinking tokens. ekte does not set a reasoning effort (the modes a relay accepts are unknown), so the model thinks at its default effort.": "检测到推理 token：TTFT 是首个可见 token 的时间，包含隐藏的思考过程；基于 usage 的吞吐量也计入了思考 token。ekte 不设置推理强度（中转站接受哪些档位未知），因此模型以默认强度思考。",
+  "Reasoning tokens detected: TTFT is the time to the first visible token and includes hidden thinking, and usage-based throughput counts thinking tokens. The performance requests set no reasoning effort, so the model thinks at its default effort.": "检测到推理 token：TTFT 是首个可见 token 的时间，包含隐藏的思考过程；基于 usage 的吞吐量也计入了思考 token。性能请求不设置推理强度，因此模型以默认强度思考。",
   "Local token counts are estimates (about ±15-20%): no exact tokenizer is available for this model family.": "本地 token 计数为估算值（约 ±15-20%）：该模型系列没有可用的精确分词器。",
   "Local token counts are estimates (about ±15-20%) from a built-in heuristic; ekte never downloads a tokenizer.": "本地 token 计数为内置启发式算法的估算值（约 ±15-20%）；ekte 从不下载分词器。",
   "Percentiles need enough samples: p75 from 4, p90 from 10, p95 from 20, p99 from 100 requests.": "百分位需要足够的样本：p75 需 4 个、p90 需 10 个、p95 需 20 个、p99 需 100 个请求。",
@@ -625,6 +626,42 @@
   "model_identity.model_specific": [
    "具体模型未经验证",
    "回答与厂商（{vendor}）一致，但没有检查能把 {model} 与该厂商的其他模型区分开；具体模型未经验证。"
+  ],
+  "reasoning_support.control": [
+   "推理强度参数校验",
+   "无效推理强度值 {value}：HTTP {status_code}。"
+  ],
+  "reasoning_support.level.*": [
+   "推理强度档位 {level}",
+   "{level}：{outcome}"
+  ],
+  "reasoning_support.applicable": [
+   "推理强度支持不适用",
+   "未发送任何推理强度档位；该检测不计分。"
+  ],
+  "reasoning_channel.presence": [
+   "推理是否存在",
+   "推理强度 {level}：{outcome}。"
+  ],
+  "reasoning_channel.shape": [
+   "推理输出形式",
+   "预期推理文本：{visible}；结果 {outcome}。"
+  ],
+  "reasoning_channel.applicable": [
+   "推理通道不适用",
+   "未发送推理探测；该检查不计分。"
+  ],
+  "reasoning_effort.effect.*": [
+   "推理强度效果",
+   "{top} 对比 {lowest}：{outcome}。"
+  ],
+  "reasoning_effort.billing": [
+   "推理 token 计费",
+   "{top} 对比 {lowest}：{outcome}；上限 {ceiling_tps} token/秒（{ceiling_source}）。"
+  ],
+  "reasoning_effort.applicable": [
+   "推理强度不适用",
+   "未发送推理强度阶梯；该检查不计分。"
   ]
  }
 }

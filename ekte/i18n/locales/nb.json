@@ -474,6 +474,7 @@
   "Performance": "Ytelse",
   "Headline numbers come from the audit's own requests, which mix prompt and output sizes; the deep and full suites add a controlled, uncacheable probe.": "Hovedtallene kommer fra revisjonens egne forespørsler, som blander størrelser på prompt og utdata; testsettene deep og full legger til en kontrollert probe som ikke kan bufres.",
   "Reasoning tokens detected: TTFT is the time to the first visible token and includes hidden thinking, and usage-based throughput counts thinking tokens. ekte does not set a reasoning effort (the modes a relay accepts are unknown), so the model thinks at its default effort.": "Resonneringstokens oppdaget: TTFT er tiden til første synlige token og inkluderer skjult tenking, og forbruksbasert gjennomstrømning teller tenketokens. ekte angir ikke resonneringsinnsats (hvilke moduser et relé godtar, er ukjent), så modellen tenker med sin standardinnsats.",
+  "Reasoning tokens detected: TTFT is the time to the first visible token and includes hidden thinking, and usage-based throughput counts thinking tokens. The performance requests set no reasoning effort, so the model thinks at its default effort.": "Resonneringstokens oppdaget: TTFT er tiden til første synlige token og inkluderer skjult tenking, og forbruksbasert gjennomstrømning teller tenketokens. Ytelsesforespørslene angir ingen resonneringsinnsats, så modellen tenker med sin standardinnsats.",
   "Local token counts are estimates (about ±15-20%): no exact tokenizer is available for this model family.": "Lokale tokentellinger er anslag (omtrent ±15–20 %): ingen eksakt tokenizer er tilgjengelig for denne modellfamilien.",
   "Local token counts are estimates (about ±15-20%) from a built-in heuristic; ekte never downloads a tokenizer.": "Lokale tokentellinger er anslag (omtrent ±15–20 %) fra en innebygd heuristikk; ekte laster aldri ned en tokenizer.",
   "Percentiles need enough samples: p75 from 4, p90 from 10, p95 from 20, p99 from 100 requests.": "Persentiler krever nok prøver: p75 fra 4, p90 fra 10, p95 fra 20, p99 fra 100 forespørsler.",
@@ -924,6 +925,42 @@
   "model_identity.model_specific": [
    "Konkret modell ikke verifisert",
    "Svarene stemmer med leverandøren ({vendor}), men ingen kontroll skiller {model} fra leverandørens andre modeller; den konkrete modellen ble ikke verifisert."
+  ],
+  "reasoning_support.control": [
+   "Validering av innsatsparameteren",
+   "Ugyldig innsatsverdi {value}: HTTP {status_code}."
+  ],
+  "reasoning_support.level.*": [
+   "Innsatsnivå {level}",
+   "{level}: {outcome}"
+  ],
+  "reasoning_support.applicable": [
+   "Støtte for resonneringsinnsats gjelder ikke",
+   "Ingen innsatsnivå ble sendt; kontrollen telles ikke."
+  ],
+  "reasoning_channel.presence": [
+   "Resonnering til stede",
+   "Innsats {level}: {outcome}."
+  ],
+  "reasoning_channel.shape": [
+   "Form på resonneringsutdata",
+   "Forventet resonneringstekst: {visible}; utfall {outcome}."
+  ],
+  "reasoning_channel.applicable": [
+   "Resonneringskanal ikke relevant",
+   "Ingen resonneringsprøve sendt; kontrollen telles ikke."
+  ],
+  "reasoning_effort.effect.*": [
+   "Effekt av resonneringsinnsatsen",
+   "{top} mot {lowest}: {outcome}."
+  ],
+  "reasoning_effort.billing": [
+   "Fakturering av resonneringstokener",
+   "{top} mot {lowest}: {outcome}; tak {ceiling_tps} tokener/s ({ceiling_source})."
+  ],
+  "reasoning_effort.applicable": [
+   "Resonneringsinnsats ikke relevant",
+   "Ingen innsatsstige sendt; kontrollen telles ikke."
   ]
  }
 }

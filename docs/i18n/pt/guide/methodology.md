@@ -196,8 +196,11 @@ do núcleo, `integrity`, `protocol_request` e `performance` também registam
 | Janela de contexto real e truncagem | `context_window` | Janela de contexto | `deep` |
 | Identidade do modelo e impressão digital de degradação | `model_identity` | Identidade do modelo | `standard` |
 | Avaliação de qualidade / degradação por um LLM juiz | `quality_judge` | Identidade do modelo | `deep` (só com `--judge`) |
+| Suporte ao esforço de raciocínio | `reasoning_support` | Identidade do modelo | `standard` |
+| Canal de raciocínio | `reasoning_channel` | Identidade do modelo | `deep` |
 | Verificação das capacidades declaradas | `capability` | Capacidades declaradas | `standard` |
 | Verificação da capacidade multimodal (visão) | `vision` | Capacidades declaradas | `deep` |
+| Esforço de raciocínio | `reasoning_effort` | Capacidades declaradas | `deep` |
 | Autenticidade do streaming | `streaming` | Autenticidade do streaming | `standard` |
 | Auditoria de faturação de tokens | `billing` | Faturação e utilização | `standard` |
 | Fiabilidade e latência em concorrência | `reliability` | Fiabilidade em concorrência | `standard` |
@@ -215,6 +218,10 @@ do núcleo, `integrity`, `protocol_request` e `performance` também registam
   com `--judge`); **full** executa os mesmos detetores que deep e mede o
   desempenho com e sem streaming; **custom** executa todos os detetores das
   dimensões selecionadas, com a profundidade de deep.
+  Das verificações de raciocínio, **standard** executa `reasoning_support`,
+  **deep** acrescenta `reasoning_channel` e `reasoning_effort`, e **full**
+  executa `reasoning_effort` em cada nível de esforço suportado em vez de
+  dois.
 - **Código puro (por omissão):** todos os detetores exceto `quality_judge`
   decidem com código determinístico — verificações de texto e de expressões
   regulares, aritmética, estatística de tempos. Não é necessário um segundo
@@ -233,6 +240,11 @@ do núcleo, `integrity`, `protocol_request` e `performance` também registam
   dois endpoints alternadamente. A confiança só pode ser alta com uma
   referência, e só quando pelo menos duas dimensões núcleo foram de facto
   comparadas com ela (ver [Confiança do veredito](#confiança-do-veredito)).
+  As verificações de raciocínio repetem as suas sondas decisivas na
+  referência: `reasoning_support` os níveis com resultado inesperado,
+  `reasoning_channel` as suas duas amostras e `reasoning_effort` toda a
+  escada, cuja taxa de raciocínio na referência fixa também o teto da sua
+  verificação de faturação.
 - **Base de conhecimento:** o perfil do modelo declarado
   (`ekte/knowledge/data/*.yaml` mais as suas próprias entradas em `kb.db`)
   fornece a janela de contexto declarada, a saída máxima, o tokenizer, as
@@ -266,6 +278,13 @@ do núcleo, `integrity`, `protocol_request` e `performance` também registam
   (faturação, determinismo, saída máxima, atributos do pedido, streaming) reconhecem-no
   todas da mesma maneira: o perfil di-lo, o cliente aprendeu-o com uma
   repetição destas, ou uma resposta reporta tokens de raciocínio.
+  As verificações de raciocínio verificam o próprio raciocínio — que níveis de
+  esforço o endpoint aceita (`reasoning_support`), se o modelo raciocina e por
+  que canal (`reasoning_channel`) e se mais esforço significa mais raciocínio
+  (`reasoning_effort`) — e só correm quando o perfil tem um bloco
+  `reasoning_control` (níveis de esforço aceites, nível por omissão,
+  raciocínio visível, parâmetro do pedido); sem ele não enviam nada e reportam
+  «sem referência».
 - **Parâmetros do pedido:** os modelos de raciocínio recusam alguns
   parâmetros: no Chat Completions `max_tokens` (usam `max_completion_tokens`) e,
   em qualquer protocolo, parâmetros de amostragem como `temperature`. O cliente
@@ -504,6 +523,9 @@ confiança para separar o comportamento do modelo do de uma camada intermédia.
 mais barato ou aberto), bem como sinais de `downgrade.reasoning-collapse`,
 `downgrade.quantized-distilled` e `downgrade.partial-probabilistic-routing`
 quando alteram o comportamento.
+`reasoning_channel` verifica diretamente `downgrade.reasoning-collapse`, e
+`reasoning_support` acrescenta como prova de identidade os níveis de esforço que
+um modelo aceita.
 
 ### `model_identity` — Identidade do modelo e impressão digital de degradação
 
@@ -661,12 +683,132 @@ LLMmap), os testes estatísticos de duas amostras e a amostragem em grande volum
 contra o encaminhamento probabilístico são linhas de investigação, não
 verificações atuais.
 
+### `reasoning_support` — Suporte ao esforço de raciocínio
+
+**Como funciona.** A partir de standard, e só quando o perfil declara um
+modelo de raciocínio com um bloco `reasoning_control` na base de conhecimento;
+caso contrário, nada é enviado nem pontuado. Os níveis de esforço que um modelo
+aceita diferem entre modelos do mesmo fornecedor, por isso isto é evidência de
+identidade ao nível do modelo. Um valor de controlo inválido e cada nível
+conhecido (`none` a `max`, mais qualquer outro nível do perfil) são enviados uma
+vez no caminho de esforço do protocolo, sem adaptação de parâmetros e com espaço
+para 1024 tokens de saída. O prompt é um pedido curto numa de várias formulações, escolhida pelo nonce da execução, para que nenhum texto fixo denuncie a sonda; todas as chamadas de uma execução enviam o mesmo texto.
+O controlo só conta como validado quando é rejeitado
+com um 4xx enquanto pelo menos um nível que a base de conhecimento lista foi
+aceite com o mesmo corpo: então a rejeição diz respeito ao valor de esforço, não
+ao pedido. Um 408, 425 ou 429 é uma resposta temporária, não uma rejeição, e
+conta como sem resposta para o controlo e para cada nível. Com um controlo
+validado, um nível que a base de conhecimento lista tem de ser aceite e um que
+não lista tem de ser recusado. Sem controlo validado, a aceitação não prova
+nada, por isso nenhum nível aceite é contado e a pontuação vem só do controlo.
+Quando a base de conhecimento diz que o fornecedor não valida o valor
+(`validates: false`), ou a linha de base também o aceita, um controlo aceite é
+informativo. Um nível que devia ser recusado e é aceite é enviado uma segunda
+vez e só é HIGH quando ambas as chamadas são aceites, o controlo foi validado e a
+sonda correu no protocolo nativo do fornecedor (Anthropic Messages para os
+modelos Claude, Chat Completions para fornecedores cuja própria API o fala, e
+ainda a Responses API para a OpenAI; ver o guia da base de conhecimento), ou
+quando a linha de base no mesmo protocolo recusa o nível. Noutro protocolo, uma
+camada de tradução pode validar segundo o seu próprio vocabulário e converter um
+nível real mas não suportado num que o modelo aceita, por isso o resultado fica
+limitado a médio. Em modo de comparação, os níveis rejeitados ou aceites fora do
+protocolo nativo também vão para a linha de base, o que distingue um relay que
+descarta um nível de um limite do modelo; um controlo aceite também vai para a
+linha de base.
+
+| Verificação | Resultado | Estado | Efeito |
+|---|---|---|---|
+| `reasoning_support.control` | O valor de esforço inválido foi rejeitado com um 4xx enquanto um nível que a base de conhecimento lista era aceite: o parâmetro chega a um endpoint que o valida; não contado. | Info | Não contabilizado |
+|  | O valor de esforço inválido foi aceite: o relay remove o parâmetro ou não o valida. | Aviso · Baixa | 60 pts |
+|  | O valor de esforço inválido foi aceite, pois segundo a base de conhecimento o fornecedor não o valida; não contado. | Info | Não contabilizado |
+|  | O valor de esforço inválido foi aceite, e a linha de base também o aceita; não contado. | Info | Não contabilizado |
+|  | O valor de esforço inválido foi rejeitado com um 4xx, mas nenhum nível que a base de conhecimento lista foi aceite, por isso a rejeição pode dizer respeito ao pedido e não ao valor; não contado. | Inconclusivo · Baixa | Não contabilizado |
+|  | Erro do servidor ou sem resposta; não contado. | Inconclusivo · Baixa | Não contabilizado |
+| `reasoning_support.level` (Níveis de esforço de raciocínio) | Um nível que a base de conhecimento lista foi aceite, enquanto o valor inválido era rejeitado. | Aprovado | 100 pts |
+|  | Um nível que a base de conhecimento lista foi aceite, mas não está demonstrado que o valor inválido é rejeitado, por isso a aceitação não prova nada; não contado. | Info | Não contabilizado |
+|  | Um nível que a base de conhecimento não lista foi recusado com um 4xx. | Aprovado | 100 pts |
+|  | Um nível que a base de conhecimento não lista foi recusado, mas também todos os que lista, por isso a recusa pode dizer respeito ao pedido; não contado. | Inconclusivo · Baixa | Não contabilizado |
+|  | Um nível que a base de conhecimento lista foi rejeitado com um 4xx, sem referência para comparar. | Aviso · Média | 30 pts |
+|  | Um nível que a base de conhecimento lista foi rejeitado com um 4xx, enquanto a referência o aceita. | Falha · Média | 15 pts |
+|  | Um nível que a base de conhecimento lista também foi rejeitado pela referência: um limite do modelo; não contado. | Info | Não contabilizado |
+|  | Um nível que o modelo declarado recusa foi aceite em duas chamadas, enquanto o valor inválido era rejeitado, no protocolo nativo do fornecedor ou com a linha de base a recusá-lo: é servido outro modelo. | Falha · Alta | 0 pts |
+|  | Um nível que o modelo declarado recusa foi aceite em duas chamadas, enquanto o valor inválido era rejeitado, mas não no protocolo nativo do fornecedor: uma camada de tradução pode converter o nível num que o modelo aceita. | Aviso · Média | 30 pts |
+|  | Um nível que a base de conhecimento não lista foi aceite, mas não está demonstrado que o valor inválido é rejeitado, por isso isto não prova nada; não contado. | Inconclusivo · Baixa | Não contabilizado |
+|  | Um nível que o modelo declarado recusa foi aceite uma vez, mas não na repetição; não contado. | Inconclusivo · Baixa | Não contabilizado |
+|  | Erro do servidor ou sem resposta; não contado. | Inconclusivo · Baixa | Não contabilizado |
+| `reasoning_support.applicable` | O perfil não declara um modelo de raciocínio, por isso nenhum nível de esforço foi enviado. | Info | Não contabilizado |
+|  | A base de conhecimento não tem referência de controlo do raciocínio para este modelo, por isso nenhum nível de esforço foi enviado. | Info | Não contabilizado |
+
+**Ressalvas.** O veredicto vale o que vale a lista de níveis da base de
+conhecimento; um fornecedor que acrescenta um nível a um modelo fá-lo parecer
+aceite sem suporte até o perfil ser atualizado. Um relay que remove o
+parâmetro torna cada nível inverificável em vez de suspeito, e só o controlo é
+pontuado. Um fornecedor cuja API nativa não é nenhum dos protocolos do ekte
+(p. ex. Gemini) nunca obtém HIGH sem linha de base.
+
+### `reasoning_channel` — Canal de raciocínio
+
+**Como funciona.** Deep e full, e só quando o perfil declara um modelo de
+raciocínio com um bloco `reasoning_control` na base de conhecimento; caso
+contrário nada é enviado nem pontuado. Um pequeno enigma (o menor número com
+três restos dados; os números, a formulação e a palavra-chave da resposta mudam
+a cada execução, para que nenhuma frase fixa denuncie a sonda) é enviado duas
+vezes com esforço `high`, ou o nível suportado mais alto abaixo dele, sem
+streaming e com espaço para 8192 tokens de saída. Uma amostra mostra raciocínio
+quando o uso discrimina tokens de raciocínio, quando voltam texto ou blocos de
+raciocínio, ou quando os tokens de saída reportados são pelo menos 1,5 vezes a
+resposta visível e pelo menos 20 a mais. Os tokens de raciocínio que o uso
+declara (256 ou mais) têm de caber no tempo que o pedido demorou: no máximo 3
+vezes a taxa própria da referência em modo de comparação, senão 3 vezes a taxa
+de descodificação do perfil, senão 10.000 tokens por segundo, bem acima dos
+fornecedores conhecidos mais rápidos. Uma amostra que os declara mais depressa
+não é creditada e torna a presença um aviso médio, pois um relay pode escrever
+qualquer número no uso, mas não poupar o tempo. Presença: ambas as amostras
+respondidas e nenhuma com raciocínio é HIGH, um substituto sem raciocínio
+(`downgrade.reasoning-collapse`); uma amostra falhada deixa-a por avaliar.
+Forma, avaliada só quando há raciocínio: texto de raciocínio em bruto em ambas
+as amostras de um modelo cuja entrada na base de conhecimento diz `visible:
+none` é HIGH. O texto é em bruto quando o seu comprimento (4 caracteres por
+token) é pelo menos um quarto dos tokens de raciocínio declarados, ou quando
+chega por um canal só de texto em bruto do protocolo nativo do fornecedor
+(Responses `reasoning_text`). Texto do tamanho de um resumo, ou texto numa só
+amostra, pode vir de um relay que acrescenta resumos e é informativo. Nenhum
+texto onde a entrada diz `raw` ou `summary` é um aviso baixo. Texto bruto contra
+resumo não é pontuado de outro modo; a evidência regista os caracteres de
+raciocínio face aos tokens de raciocínio, os tokens por segundo declarados e se
+o enigma foi resolvido. A resposta não é pontuada: um modelo forte sem
+raciocínio também resolve um pequeno enigma de restos, e um modelo de raciocínio
+genuíno pode enganar-se, por isso a correção não separa os dois em nenhum
+sentido. Em modo de comparação a referência recebe as mesmas duas amostras: uma
+referência sem raciocínio deixa a presença por avaliar, e uma referência que
+devolve texto no mesmo canal transforma o texto inesperado em correspondência.
+
+| Verificação | Resultado | Estado | Efeito |
+|---|---|---|---|
+| `reasoning_channel.presence` | O modelo de raciocínio declarado mostra um sinal de raciocínio com esforço alto. | Aprovado | 100 pts |
+|  | Nenhum sinal de raciocínio em nenhuma das duas amostras com esforço alto: um modelo sem raciocínio é servido. | Falha · Alta | 0 pts |
+|  | Foram reportados tokens de raciocínio, mas a resposta chegou demasiado depressa para os ter produzido: o raciocínio reportado não é creditado. | Aviso · Média | 30 pts |
+|  | Uma amostra falhou, ou a referência também não mostra raciocínio; não contabilizado. | Inconclusivo · Baixa | Não contabilizado |
+| `reasoning_channel.shape` | O texto de raciocínio é devolvido ou omitido como faz a API nativa do modelo declarado. | Aprovado | 100 pts |
+|  | Foi devolvido texto de raciocínio em bruto em ambas as amostras onde a API nativa do modelo declarado não devolve nenhum: é servido outro modelo. | Falha · Alta | 0 pts |
+|  | Foi devolvido texto de raciocínio onde a API nativa do modelo declarado não devolve nenhum, mas só do tamanho de um resumo ou numa só amostra: um relay pode acrescentar resumos; não contado. | Info | Não contabilizado |
+|  | Era esperado texto de raciocínio, mas falta: um relay ou uma tradução de protocolo pode removê-lo. | Aviso · Baixa | 70 pts |
+|  | Nenhum raciocínio foi confirmado, por isso a sua forma não foi avaliada; não contabilizado. | Inconclusivo · Baixa | Não contabilizado |
+| `reasoning_channel.applicable` | O perfil não declara um modelo de raciocínio, por isso nenhuma sonda de raciocínio foi enviada. | Info | Não contabilizado |
+|  | A base de conhecimento não tem referência de controlo do raciocínio para este modelo, por isso nenhuma sonda de raciocínio foi enviada. | Info | Não contabilizado |
+
+**Ressalvas.** O veredicto de forma depende do campo `visible` da base de conhecimento; um
+fornecedor que comece a devolver texto de raciocínio faz o modelo declarado
+parecer substituído até o perfil ser atualizado (uma referência deteta isso).
+Relays que traduzem entre protocolos podem remover campos de raciocínio; por
+isso a falta de texto é só um aviso baixo. A verificação de tempos apanha tokens de raciocínio inventados, não o enchimento acompanhado de um atraso correspondente, e um texto de raciocínio curto e inventado continua a contar sozinho como sinal de raciocínio.
+
 ---
 
 ## `capability` — Capacidades declaradas
 
 **Deteta.** `capability.json-tool-fakery`: chamadas de ferramentas, modo JSON,
-esquemas estritos, comprimento de saída ou visão anunciados mas não cumpridos —
+esquemas estritos, comprimento de saída, visão ou esforço de raciocínio anunciados mas não cumpridos —
 ou *sobre*cumpridos, sinal de um substituto.
 
 ### `capability` — Verificação das capacidades declaradas
@@ -767,6 +909,73 @@ inválido; uma sonda por capacidade é um sinal, não uma taxa. A tradução ent
 dialetos remodela legitimamente o JSON das chamadas de ferramentas. A sonda de
 saída máxima não exercita todo o teto declarado. Uma só imagem é um indício,
 não uma prova.
+
+### `reasoning_effort` — Esforço de raciocínio
+
+**Como funciona.** Deep, full e custom (Capacidades declaradas), e só quando o
+perfil declara um modelo de raciocínio com um bloco `reasoning_control` na base
+de conhecimento; caso contrário nada é enviado nem pontuado. A escala é, em deep
+e custom, o nível de esforço suportado mais baixo e `high` (ou o nível suportado
+mais alto abaixo dele) e, em full, todos os níveis suportados pela ordem do
+perfil (um nível próprio do fornecedor onde este o coloca); um modelo com um só
+nível não oferece contraste e nada é enviado. Cada nível recebe duas vezes o
+enigma da execução, sem streaming e com espaço para 8192 tokens de saída,
+intercalados (cada nível uma vez com um enigma e depois cada nível de novo com
+um segundo) e um pedido de cada vez, para que variações de carga do relay não
+pareçam um efeito. Por amostra, a quantidade de raciocínio R são os tokens de
+raciocínio informados; senão, os tokens de saída informados menos a estimativa
+local da resposta visível; senão, os caracteres de raciocínio divididos por 4; o
+tempo T é a latência total do pedido; ambos entram como mediana por nível.
+Efeito: `scales` quando a mediana de R no nível mais alto é pelo menos 1,5 vezes
+a do nível mais baixo e a mediana de T é maior; em full, a correlação de postos
+de Spearman entre a ordem dos níveis e a mediana de R também tem de ser pelo
+menos 0,6 (os níveis intermédios são evidência, não pontuam sozinhos). Se numa
+escala de três ou mais níveis responderem menos de três, a ordem não é
+classificada e o efeito não é avaliado; uma escala de dois níveis é julgada como
+em deep. Uma mediana de R abaixo de 128 tokens no nível mais alto significa que
+o enigma não precisou de raciocínio: não avaliado, nunca flat. Raciocínio que
+cresce sem uma mediana de T mais longa não é avaliado: com duas amostras por
+nível, a variação das filas decide o tempo, e se os tokens são reais é a
+pergunta da verificação de cobrança. Sem uma referência que escale, `flat` e
+`weak` exigem uma mediana de R de pelo menos 512 tokens no nível mais alto, pois
+um modelo de pensamento adaptativo pode decidir que o enigma precisa de pouca
+reflexão em qualquer esforço (abaixo disso: não avaliado); um nível mais alto de
+pelo menos 1,2 vezes o mais baixo que falha a regra acima (no full também 1,5
+vezes fora da ordem dos níveis) é `weak`, um aviso, e menos é `flat`. Cobrança:
+ΔR e ΔT são as diferenças das medianas entre o nível mais alto e o mais baixo;
+`phantom` quando cada amostra discrimina os seus tokens de raciocínio, ΔR é pelo
+menos 256 (o mínimo de tokens da verificação de tempo por pedido de
+`reasoning_channel`) e o tempo de que ΔR precisa no teto excede ΔT em mais do
+que o ruído de latência: o maior intervalo de latência entre as amostras de um
+nível, pelo menos 1 s. O teto é 3 × o extremo alto de `performance.decode_tps`
+do perfil, senão 10.000 tokens/s, bem acima dos fornecedores conhecidos mais
+rápidos. Estes limiares (128, 512, 1,2, 1,5, 0,6, 256, 1 s) são primeiras
+estimativas não calibradas. No modo de comparação a referência recebe a mesma
+escala: um alvo plano diante de uma referência que escala é `ignored_by_relay`,
+ambos planos é não avaliado, e o teto passa a 3 × a taxa implícita da própria
+referência. A evidência lista por nível R, T e a fonte de R de cada amostra, as
+medianas, a razão, ρ (full), ΔR, ΔT, a taxa implícita e o teto com a sua origem.
+
+| Verificação | Resultado | Estado | Efeito |
+|---|---|---|---|
+| `reasoning_effort.effect` (Efeito do esforço de raciocínio) | Um esforço maior faz o modelo raciocinar mais e demorar mais. | Aprovado | 100 pts |
+|  | Um esforço maior não acrescenta raciocínio: o parâmetro de esforço é removido ou fixado. | Falha · Média | 30 pts |
+|  | Um esforço maior acrescenta apenas um pouco de raciocínio, ou acrescenta-o fora da ordem dos níveis, sem referência para comparar: o parâmetro pode estar fixado, ou o modelo julgou o enigma fácil. | Aviso · Baixa | 60 pts |
+|  | Um esforço maior não acrescenta raciocínio no relay enquanto a referência escala: o relay ignora o parâmetro de esforço. | Falha · Média | 15 pts |
+|  | Apenas um nível de esforço, uma amostra falhada, um enigma que precisou de pouco raciocínio, raciocínio que cresceu sem demorar mais, ou uma referência que também não escala; não contado. | Inconclusivo · Baixa | Não contabilizado |
+| `reasoning_effort.billing` | Os tokens de raciocínio informados não crescem mais depressa do que o tempo para produzi-los. | Aprovado | 100 pts |
+|  | Os tokens de raciocínio crescem sem o tempo para produzi-los: o uso informado está inflado. | Falha · Média | 30 pts |
+|  | Nenhum token de raciocínio informado ou nenhum contraste entre os níveis de esforço; não contabilizado. | Inconclusivo · Baixa | Não contabilizado |
+| `reasoning_effort.applicable` | O perfil não declara um modelo de raciocínio, por isso nenhuma escala de esforço foi enviada. | Info | Não contabilizado |
+|  | A base de conhecimento não tem referência de controle de raciocínio para este modelo, por isso nenhuma escala de esforço foi enviada. | Info | Não contabilizado |
+
+**Ressalvas.** A latência inclui fila e rede, por isso a verificação de cobrança
+só assinala taxas muito acima de qualquer velocidade de decodificação plausível;
+um relay que infla tokens e atrasa as respostas na mesma medida não é apanhado.
+Níveis de esforço vizinhos podem legitimamente raciocinar de forma parecida, e
+um modelo pode decidir que o enigma pede pouca reflexão em qualquer nível; por
+isso nenhum resultado é alto. O raciocínio estimado (sem uso discriminado) conta
+para o efeito, mas nunca é evidência de cobrança.
 
 ---
 
@@ -902,7 +1111,7 @@ conta por defeito) não é assinalada, nem, na alternativa de um só pedido, tok
 de prompt abaixo de 2,5× a estimativa. O modo de comparação com uma referência
 do mesmo modelo deteta mais de 3 %. Se o modelo servido
 diferir do declarado, o tokenizer «certo» é desconhecido. Os tokens de
-raciocínio ocultos não se contam de fora. Três tamanhos até cerca de 2400
+raciocínio ocultos não se contam de fora. A partir de `deep`, `reasoning_effort.billing` confronta os tokens de raciocínio reportados com o tempo que levaram, o que deteta tokens de raciocínio inflacionados. Três tamanhos até cerca de 2400
 tokens separam um fator proporcional de uma sobrecarga fixa; um multiplicador
 que só surge em prompts muito maiores passa despercebido.
 
@@ -1439,14 +1648,14 @@ Os 16 truques de relay da investigação distribuem-se assim no ekte.
 
 | # | Truque (id) | Gravidade | Detetor(es) | Cobertura atual |
 |---|---|---|---|---|
-| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge` | autoidentificação, impressões, campo `model`; juiz; modo de comparação |
-| 2 | `downgrade.reasoning-collapse` | critical | `model_identity`, `quality_judge` | só impressões e juiz; ainda sem escada de dificuldade própria |
+| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge`, `reasoning_support` | autoidentificação, impressões, campo `model`; juiz; modo de comparação; níveis de esforço aceites (`reasoning_support`) |
+| 2 | `downgrade.reasoning-collapse` | critical | `reasoning_channel`, `reasoning_effort`, `model_identity`, `quality_judge` | nenhum sinal de raciocínio com esforço alto numa sonda de enigma (`reasoning_channel.presence`); um nível de esforço descartado ou fixado (`reasoning_effort.effect`); impressões e juiz |
 | 3 | `downgrade.quantized-distilled` | high | `quality_judge`, `model_identity` | juiz com referência; ainda sem teste de distribuição |
 | 4 | `downgrade.partial-probabilistic-routing` | high | `model_identity` | só se os pedidos amostrados atingirem o substituto; a amostragem em grande volume está no roteiro |
 | 5 | `context.window-truncation` | high | `context_window` | escada com agulha na extremidade + pesquisa binária; medida vs declarada |
 | 6 | `context.lost-in-middle-rag` | high | `context_window` | profundidades 0,1/0,5/0,9 num tamanho médio |
 | 7 | `stream.fake-streaming` | medium | `streaming` | número de fragmentos, momento do primeiro token, uniformidade dos intervalos |
-| 8 | `billing.usage-inflation` | high | `billing` | declive dos tokens de prompt reportados em três tamanhos de prompt face a uma estimativa heurística; no modo de comparação, as contagens exatas da referência |
+| 8 | `billing.usage-inflation` | high | `billing`, `reasoning_effort` | declive dos tokens de prompt reportados em três tamanhos de prompt face a uma estimativa heurística; no modo de comparação, as contagens exatas da referência; tokens de raciocínio reportados sem o tempo que custam (`reasoning_effort.billing`, a partir de deep) |
 | 9 | `billing.missing-usage` | medium | `billing`, `protocol_response`, `streaming` | presença, divisão e aritmética da utilização; fragmento de utilização do fluxo |
 | 10 | `privacy.prompt-logging-leakage` | high | `prompt_cache` | cache por prefixo via TTFT (informativo); a partilha entre utilizadores e o registo continuam impossíveis de provar com uma chave |
 | 11 | `infra.shared-upstream-key` | high | — | roteiro (quota que desce em repouso, identificadores de pedido upstream divulgados) |

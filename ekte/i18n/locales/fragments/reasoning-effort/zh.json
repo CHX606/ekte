@@ -1,0 +1,29 @@
+{
+ "strings": {
+  "Reasoning effort": "推理强度",
+  "Reasoning effort effect": "推理强度效果",
+  "Higher effort makes the model reason more and take longer.": "更高的推理强度让模型推理更多、耗时更长。",
+  "Higher effort does not add reasoning: the effort parameter is dropped or pinned.": "更高的推理强度没有增加推理：推理强度参数被丢弃或固定。",
+  "Higher effort adds only a little reasoning, or adds it out of level order, with no baseline to compare: the parameter may be pinned, or the model judged the puzzle easy.": "更高的推理强度只增加了少量推理，或增加的推理不符合档位顺序，且没有基线可供对比：参数可能被固定，也可能是模型认为谜题很简单。",
+  "Higher effort adds no reasoning on the relay while the baseline scales: the relay ignores the effort parameter.": "在中转站上更高的推理强度没有增加推理，而基线随之增加：中转站忽略了推理强度参数。",
+  "Only one effort level, a failed sample, a puzzle that needed little reasoning, reasoning that grew without taking longer, or a baseline that does not scale either; not counted.": "只有一个推理强度档位、有样本失败、谜题几乎不需要推理、推理量增长但耗时没有变长，或基线同样没有变化；不计分。",
+  "The reported reasoning tokens grow no faster than the time to produce them.": "报告的推理 token 增长不快于生成它们所需的时间。",
+  "Reasoning tokens grow without the time to produce them: the reported usage is padded.": "推理 token 增长却没有生成它们所需的时间：报告的用量被虚增。",
+  "No reported reasoning tokens or no contrast between effort levels; not counted.": "没有报告推理 token，或各推理强度档位之间没有差异；不计分。",
+  "The profile does not claim a reasoning model, so no effort ladder was sent.": "该配置未声明推理模型，因此未发送推理强度阶梯。",
+  "The knowledge base has no reasoning control reference for this model, so no effort ladder was sent.": "知识库中没有该模型的推理控制参考，因此未发送推理强度阶梯。",
+  "Effort control works": "推理强度控制有效",
+  "Effort makes no difference": "推理强度没有差别",
+  "Effort makes little difference": "推理强度影响很小",
+  "Relay ignores the effort": "中转站忽略推理强度",
+  "Effort effect not assessed": "推理强度效果未评估",
+  "Reasoning tokens consistent": "推理 token 一致",
+  "Phantom reasoning tokens": "虚假推理 token",
+  "Reasoning token billing not assessed": "推理 token 计费未评估",
+  "Ask the relay to pass the reasoning effort through unchanged: higher effort is sold but not delivered.": "请要求中转站原样传递推理强度：更高的推理强度被出售却未交付。",
+  "Repeat the check with a baseline (compare mode): a weak increase alone does not tell a pinned effort from a model that thinks little.": "请使用基线（对比模式）重新检查：仅凭微弱的增长无法区分被固定的推理强度和思考较少的模型。",
+  "The same model scales on the baseline: the relay drops or pins the reasoning effort.": "同一模型在基线上随推理强度增加：中转站丢弃或固定了推理强度。",
+  "Compare the billed reasoning tokens with the provider's own usage: the relay may pad them.": "请将计费的推理 token 与服务商自身的用量对比：中转站可能虚增了它们。",
+  "The knowledge base lists one effort level for this model, so there is nothing to compare: add its other levels if it has them.": "知识库只列出了该模型的一个推理强度档位，因此无从比较：如果它还有其他档位，请补充。"
+ }
+}

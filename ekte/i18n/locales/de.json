@@ -474,6 +474,7 @@
   "Performance": "Leistung",
   "Headline numbers come from the audit's own requests, which mix prompt and output sizes; the deep and full suites add a controlled, uncacheable probe.": "Die Kernzahlen stammen aus den Anfragen der Prüfung selbst, deren Prompt- und Ausgabelängen gemischt sind; die Suiten deep und full ergänzen eine kontrollierte, nicht cachebare Messung.",
   "Reasoning tokens detected: TTFT is the time to the first visible token and includes hidden thinking, and usage-based throughput counts thinking tokens. ekte does not set a reasoning effort (the modes a relay accepts are unknown), so the model thinks at its default effort.": "Reasoning-Token erkannt: TTFT ist die Zeit bis zum ersten sichtbaren Token und enthält verdecktes Nachdenken, und der usage-basierte Durchsatz zählt Denk-Token mit. ekte setzt keinen Reasoning-Aufwand (welche Stufen ein Relay akzeptiert, ist unbekannt), daher denkt das Modell mit seinem Standardaufwand.",
+  "Reasoning tokens detected: TTFT is the time to the first visible token and includes hidden thinking, and usage-based throughput counts thinking tokens. The performance requests set no reasoning effort, so the model thinks at its default effort.": "Reasoning-Token erkannt: TTFT ist die Zeit bis zum ersten sichtbaren Token und enthält verdecktes Nachdenken, und der usage-basierte Durchsatz zählt Denk-Token mit. Die Leistungsanfragen setzen keinen Reasoning-Aufwand, daher denkt das Modell mit seinem Standardaufwand.",
   "Local token counts are estimates (about ±15-20%): no exact tokenizer is available for this model family.": "Die lokalen Token-Zahlen sind Schätzungen (etwa ±15-20 %): Für diese Modellfamilie ist kein exakter Tokenizer verfügbar.",
   "Local token counts are estimates (about ±15-20%) from a built-in heuristic; ekte never downloads a tokenizer.": "Die lokalen Token-Zahlen sind Schätzungen (etwa ±15-20 %) einer eingebauten Heuristik; ekte lädt nie einen Tokenizer herunter.",
   "Percentiles need enough samples: p75 from 4, p90 from 10, p95 from 20, p99 from 100 requests.": "Perzentile brauchen genug Stichproben: p75 ab 4, p90 ab 10, p95 ab 20, p99 ab 100 Anfragen.",
@@ -924,6 +925,42 @@
   "model_identity.model_specific": [
    "Konkretes Modell nicht geprüft",
    "Die Antworten passen zum Anbieter ({vendor}), aber keine Prüfung unterscheidet {model} von dessen anderen Modellen; das konkrete Modell wurde nicht geprüft."
+  ],
+  "reasoning_support.control": [
+   "Validierung des Aufwandsparameters",
+   "Ungültiger Aufwandswert {value}: HTTP {status_code}."
+  ],
+  "reasoning_support.level.*": [
+   "Aufwandsstufe {level}",
+   "{level}: {outcome}"
+  ],
+  "reasoning_support.applicable": [
+   "Unterstützung des Reasoning-Aufwands nicht anwendbar",
+   "Keine Aufwandsstufe gesendet; die Prüfung wird nicht gewertet."
+  ],
+  "reasoning_channel.presence": [
+   "Reasoning-Präsenz",
+   "Aufwand {level}: {outcome}."
+  ],
+  "reasoning_channel.shape": [
+   "Form der Reasoning-Ausgabe",
+   "Erwarteter Reasoning-Text: {visible}; Ergebnis {outcome}."
+  ],
+  "reasoning_channel.applicable": [
+   "Reasoning-Kanal nicht anwendbar",
+   "Keine Reasoning-Probe gesendet; die Prüfung wird nicht gewertet."
+  ],
+  "reasoning_effort.effect.*": [
+   "Wirkung des Reasoning-Aufwands",
+   "{top} gegenüber {lowest}: {outcome}."
+  ],
+  "reasoning_effort.billing": [
+   "Abrechnung der Reasoning-Tokens",
+   "{top} gegenüber {lowest}: {outcome}; Obergrenze {ceiling_tps} Tokens/s ({ceiling_source})."
+  ],
+  "reasoning_effort.applicable": [
+   "Reasoning-Aufwand nicht anwendbar",
+   "Keine Aufwandsleiter gesendet; die Prüfung wird nicht gewertet."
   ]
  }
 }

@@ -17,6 +17,7 @@ import time
 from typing import Any
 
 from ekte.clients.base import BaseHTTPClient
+from ekte.clients.reasoning import ReasoningTally
 from ekte.models import CompletionOutcome, RequestSpec
 from ekte.utils.redact import redact_headers, redact_text
 from ekte.utils.sse import parse_sse_line, try_load_event
@@ -32,6 +33,8 @@ _FINISH = {
 
 
 class ResponsesClient(BaseHTTPClient):
+    effort_protocol = "responses"
+
     @property
     def responses_url(self) -> str:
         return f"{self.base_url}/responses"
@@ -97,7 +100,7 @@ class ResponsesClient(BaseHTTPClient):
         # seed / stop have no stable Responses equivalent — dropped.
         extra = {k: v for k, v in spec.extra_body.items() if k != "max_completion_tokens"}
         body.update(extra)
-        return self._drop_unsupported(body, spec)
+        return self._drop_unsupported(self._with_effort(body, spec), spec)
 
     @staticmethod
     def _translate_response_format(fmt: dict[str, Any] | None) -> dict[str, Any] | None:
@@ -249,6 +252,7 @@ class ResponsesClient(BaseHTTPClient):
                 if not isinstance(data, dict):
                     data = {}
                 text, tool_calls = self._parse_output(data)
+                reasoning = ReasoningTally().responses_output(data.get("output"))
                 return CompletionOutcome(
                     ok=True,
                     status_code=response.status_code,
@@ -258,6 +262,8 @@ class ResponsesClient(BaseHTTPClient):
                     usage=self._usage(data.get("usage")),
                     duration_ms=duration_ms,
                     ttft_ms=duration_ms,
+                    reasoning_chars=reasoning.chars,
+                    reasoning_kinds=reasoning.kinds,
                     raw_body=self._raw_body(data, capture_raw),
                     headers=headers,
                     model_returned=data.get("model"),
@@ -277,6 +283,9 @@ class ResponsesClient(BaseHTTPClient):
         usage: dict[str, Any] | None = None
         model_returned: str | None = None
         finish_reason: str | None = None
+        reasoning = ReasoningTally()
+        # reasoning items of the final payload, counted when no event streamed any
+        final_reasoning = ReasoningTally()
 
         try:
             async with self._session() as client, client.stream(
@@ -320,6 +329,8 @@ class ResponsesClient(BaseHTTPClient):
                         # reasoning_text / reasoning_summary_text deltas
                         if first_reasoning_at is None and event.get("delta"):
                             first_reasoning_at = time.perf_counter()
+                        kind = "reasoning_summary" if "summary" in etype else "reasoning_text"
+                        reasoning.add(kind, event.get("delta"))
                     elif etype == "response.output_item.added":
                         item = event.get("item") or {}
                         if isinstance(item, dict) and item.get("type") == "function_call":
@@ -342,6 +353,7 @@ class ResponsesClient(BaseHTTPClient):
                             model_returned = resp.get("model") or model_returned
                             usage = self._usage(resp.get("usage")) or usage
                             finish_reason = self._finish_for(resp) or finish_reason
+                            final_reasoning = ReasoningTally().responses_output(resp.get("output"))
                             # function_call items may only appear in the final payload.
                             _, final_tools = self._parse_output(resp)
                             for tc in final_tools:
@@ -362,6 +374,8 @@ class ResponsesClient(BaseHTTPClient):
             first_reasoning_ms = (
                 (first_reasoning_at - started) * 1000 if first_reasoning_at is not None else None
             )
+            if not reasoning.kinds:
+                reasoning = final_reasoning
             tool_calls = [
                 {
                     "id": meta.get("id"),
@@ -383,6 +397,8 @@ class ResponsesClient(BaseHTTPClient):
                 duration_ms=duration_ms,
                 ttft_ms=ttft_ms,
                 first_reasoning_ms=first_reasoning_ms,
+                reasoning_chars=reasoning.chars,
+                reasoning_kinds=reasoning.kinds,
                 chunk_timings_ms=chunk_timings,
                 chunk_count=len(chunk_timings),
                 headers=headers,

@@ -1,0 +1,29 @@
+{
+ "strings": {
+  "Reasoning effort": "Sforzo di ragionamento",
+  "Reasoning effort effect": "Effetto dello sforzo di ragionamento",
+  "Higher effort makes the model reason more and take longer.": "Uno sforzo maggiore fa ragionare il modello di più e più a lungo.",
+  "Higher effort does not add reasoning: the effort parameter is dropped or pinned.": "Uno sforzo maggiore non aggiunge ragionamento: il parametro di sforzo viene rimosso o fissato.",
+  "Higher effort adds only a little reasoning, or adds it out of level order, with no baseline to compare: the parameter may be pinned, or the model judged the puzzle easy.": "Uno sforzo maggiore aggiunge solo poco ragionamento, o lo aggiunge fuori dall'ordine dei livelli, senza un riferimento con cui confrontare: il parametro potrebbe essere fissato, o il modello ha giudicato facile l'enigma.",
+  "Higher effort adds no reasoning on the relay while the baseline scales: the relay ignores the effort parameter.": "Uno sforzo maggiore non aggiunge ragionamento sul relay mentre il riferimento scala: il relay ignora il parametro di sforzo.",
+  "Only one effort level, a failed sample, a puzzle that needed little reasoning, reasoning that grew without taking longer, or a baseline that does not scale either; not counted.": "Un solo livello di sforzo, un campione fallito, un enigma che ha richiesto poco ragionamento, un ragionamento cresciuto senza richiedere più tempo, o un riferimento che non scala nemmeno lui; non conteggiato.",
+  "The reported reasoning tokens grow no faster than the time to produce them.": "I token di ragionamento dichiarati non crescono più in fretta del tempo necessario a produrli.",
+  "Reasoning tokens grow without the time to produce them: the reported usage is padded.": "I token di ragionamento crescono senza il tempo necessario a produrli: l'uso dichiarato è gonfiato.",
+  "No reported reasoning tokens or no contrast between effort levels; not counted.": "Nessun token di ragionamento dichiarato o nessun contrasto tra i livelli di sforzo; non conteggiato.",
+  "The profile does not claim a reasoning model, so no effort ladder was sent.": "Il profilo non dichiara un modello di ragionamento, quindi non è stata inviata alcuna scala di sforzo.",
+  "The knowledge base has no reasoning control reference for this model, so no effort ladder was sent.": "La base di conoscenza non ha un riferimento di controllo del ragionamento per questo modello, quindi non è stata inviata alcuna scala di sforzo.",
+  "Effort control works": "Il controllo dello sforzo funziona",
+  "Effort makes no difference": "Lo sforzo non fa differenza",
+  "Effort makes little difference": "Lo sforzo cambia poco",
+  "Relay ignores the effort": "Il relay ignora lo sforzo",
+  "Effort effect not assessed": "Effetto dello sforzo non valutato",
+  "Reasoning tokens consistent": "Token di ragionamento coerenti",
+  "Phantom reasoning tokens": "Token di ragionamento fantasma",
+  "Reasoning token billing not assessed": "Fatturazione dei token di ragionamento non valutata",
+  "Ask the relay to pass the reasoning effort through unchanged: higher effort is sold but not delivered.": "Chiedi al relay di inoltrare lo sforzo di ragionamento senza modificarlo: uno sforzo maggiore viene venduto ma non fornito.",
+  "Repeat the check with a baseline (compare mode): a weak increase alone does not tell a pinned effort from a model that thinks little.": "Ripeti il controllo con un riferimento (modalità confronto): un aumento debole da solo non distingue uno sforzo fissato da un modello che ragiona poco.",
+  "The same model scales on the baseline: the relay drops or pins the reasoning effort.": "Lo stesso modello scala sul riferimento: il relay rimuove o fissa lo sforzo di ragionamento.",
+  "Compare the billed reasoning tokens with the provider's own usage: the relay may pad them.": "Confronta i token di ragionamento fatturati con l'uso presso il fornitore stesso: il relay potrebbe gonfiarli.",
+  "The knowledge base lists one effort level for this model, so there is nothing to compare: add its other levels if it has them.": "La base di conoscenza elenca un solo livello di sforzo per questo modello, quindi non c'è nulla da confrontare: aggiungi gli altri livelli, se ne ha."
+ }
+}

@@ -20,11 +20,13 @@ import traceback
 from collections.abc import Callable, Iterator
 from contextlib import asynccontextmanager, contextmanager
 from contextvars import ContextVar
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 import httpx
 
 from ekte import errorclass, proxyreply
+from ekte.clients.reasoning import apply_effort
+from ekte.knowledge.schema import DEFAULT_EFFORT_PARAMS, EffortProtocol
 from ekte.models import CompletionOutcome, RequestRecord, RequestSpec, TargetConfig
 from ekte.perf.recorder import (
     NetTrace,
@@ -252,6 +254,9 @@ async def get_ssl_context() -> ssl.SSLContext:
 class BaseHTTPClient:
     """Connection lifecycle + redaction + error shaping shared by all clients."""
 
+    # The protocol's key in ``DEFAULT_EFFORT_PARAMS`` / ``reasoning_control.params``.
+    effort_protocol: ClassVar[EffortProtocol] = "openai"
+
     def __init__(
         self,
         config: TargetConfig,
@@ -289,6 +294,13 @@ class BaseHTTPClient:
         # ``max_tokens`` sends the output limit as ``max_completion_tokens``.
         # Requests with ``exact_params`` are sent as they are.
         self.unsupported_params: set[str] = set()
+        # Where ``RequestSpec.reasoning_effort`` goes: set by the runner from the
+        # profile's ``reasoning_control`` (its path for this protocol, and the
+        # ``extra`` fields sent with every effort request when this protocol is
+        # the vendor's own, ``ResolvedProfile.native_protocols``); without a profile
+        # the protocol's default path (``DEFAULT_EFFORT_PARAMS``) and no extra.
+        self.effort_param: str = DEFAULT_EFFORT_PARAMS[self.effort_protocol]
+        self.effort_extra: dict[str, Any] = {}
 
     # -- lifecycle ---------------------------------------------------------- #
     async def __aenter__(self):
@@ -438,6 +450,17 @@ class BaseHTTPClient:
             body.pop(name, None)
         return body
 
+    def _with_effort(self, body: dict[str, Any], spec: RequestSpec) -> dict[str, Any]:
+        """``body`` with the requested reasoning effort (and the profile's
+        ``extra``) written in; unchanged when the spec asks for none."""
+        return apply_effort(body, spec.reasoning_effort, self.effort_param, self.effort_extra)
+
+    def _effort_key(self, spec: RequestSpec) -> str | None:
+        """The top-level body key the effort level travels in, if any."""
+        if spec.reasoning_effort is None:
+            return None
+        return self.effort_param.split(".", 1)[0]
+
     def _adaptable(self, spec: RequestSpec, body: dict[str, Any]) -> set[str]:
         """The parameters of ``body`` the client can adapt when they are
         rejected (subclasses add their output-limit field)."""
@@ -451,7 +474,10 @@ class BaseHTTPClient:
         when a concurrent request already learned the same thing)."""
         if spec.exact_params:
             return False
-        named = rejected_params(outcome, self._adaptable(spec, sent))
+        adaptable = self._adaptable(spec, sent)
+        # The effort level is the measurement: never dropped or renamed.
+        adaptable.discard(self._effort_key(spec) or "")
+        named = rejected_params(outcome, adaptable)
         if not named:
             return False
         self.unsupported_params |= named

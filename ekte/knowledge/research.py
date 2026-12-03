@@ -9,13 +9,22 @@ prompt cannot drift from what the importer accepts.
 
 from __future__ import annotations
 
-from typing import Any
+from types import UnionType
+from typing import Any, Union, get_origin
 
 import yaml
 from pydantic import BaseModel
 
 from ekte.knowledge.importer import MAX_TOKENS
-from ekte.knowledge.schema import FingerprintProbe, KnowledgeBase, ModelProfile, ProviderProfile
+from ekte.knowledge.schema import (
+    DEFAULT_EFFORT_PARAMS,
+    KNOWN_EFFORTS,
+    FingerprintProbe,
+    KnowledgeBase,
+    ModelProfile,
+    ProviderProfile,
+    ReasoningControl,
+)
 
 # What each field means — the schema itself carries only names, types, defaults.
 _HELP: dict[str, str] = {
@@ -52,6 +61,8 @@ _HELP: dict[str, str] = {
     "identity_forbidden": "lower-case words that would betray a different model (rival brands)",
     "performance": "optional published native-API speed: {decode_tps: [low, high] tok/s, "
     "ttft_ms: [low, high], source: URL, measured: YYYY-MM}; wide ranges, null when unknown",
+    "reasoning_control": "reasoning models only, optional: how the effort level is controlled on the "
+    "native API (see the reasoning_control fields); null when not verified against official docs",
     "notes": "one paragraph: what matters for spotting a substitute, with dates",
     # fingerprint
     "signal": "what the probe measures",
@@ -71,19 +82,43 @@ _HELP: dict[str, str] = {
     "language_bound": "required when prompt_lang is not en: why the probe must not be English",
 }
 
+# Fields of a model's ``reasoning_control`` block (names overlap the fingerprint
+# fields, so they have their own table).
+_RC_HELP: dict[str, str] = {
+    "efforts": "accepted effort values, lower-case, lowest to highest, e.g. [low, medium, high]; "
+    f"known names: {', '.join(KNOWN_EFFORTS)}",
+    "default": "the effort level used when a request sends none (one of efforts); null when undocumented",
+    "visible": "raw | summary | none: the reasoning text the native API returns by default",
+    "params": "optional {openai | responses | anthropic: dotted body path the level is written to}, "
+    "only where the protocol default does not fit (defaults: "
+    + ", ".join(f"{k} {v}" for k, v in DEFAULT_EFFORT_PARAMS.items()) + ")",
+    "extra": "optional body fields the native API needs with every effort request, "
+    "e.g. {thinking: {type: enabled}}; never the effort path itself",
+    "validates": "optional, default true; false only when the native API is documented (or seen) to "
+    "accept an effort value outside efforts instead of rejecting it with a 4xx",
+    "verified": "YYYY-MM the entry was checked against its source URL",
+    "source": "official documentation URL the block was checked against",
+}
+
 
 def _type_name(annotation: Any) -> str:
-    text = getattr(annotation, "__name__", None) or str(annotation)
+    # A union is written out in full: Python 3.14 gives ``X | None`` the
+    # ``__name__`` "Union".
+    if get_origin(annotation) in (Union, UnionType):
+        text = str(annotation)
+    else:
+        text = getattr(annotation, "__name__", None) or str(annotation)
     return text.replace("typing.", "").replace("ekte.knowledge.schema.", "")
 
 
-def _fields(model: type[BaseModel], skip: tuple[str, ...] = ()) -> list[str]:
+def _fields(model: type[BaseModel], skip: tuple[str, ...] = (),
+            help_texts: dict[str, str] | None = None) -> list[str]:
     lines = []
     for name, info in model.model_fields.items():
         if name in skip:
             continue
         default = "required" if info.is_required() else f"default {info.get_default(call_default_factory=True)!r}"
-        help_text = _HELP.get(name, "")
+        help_text = (help_texts if help_texts is not None else _HELP).get(name, "")
         lines.append(f"  - {name} ({_type_name(info.annotation)}, {default}){': ' + help_text if help_text else ''}")
     return lines
 
@@ -164,6 +199,10 @@ def research_prompt(model_id: str, provider: str | None = None, kb: KnowledgeBas
         "",
         "Model fields (each item of `models`):",
         *_fields(ModelProfile),
+        "",
+        "Reasoning control fields (`reasoning_control` of a reasoning model; omit the block when the "
+        "official docs do not say how effort is controlled):",
+        *_fields(ReasoningControl, help_texts=_RC_HELP),
         "",
         "Fingerprint fields (each item of `fingerprints`):",
         *_fields(FingerprintProbe),

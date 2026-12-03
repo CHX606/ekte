@@ -198,8 +198,11 @@ confiance.
 | Fenêtre de contexte réelle et troncature | `context_window` | Fenêtre de contexte | `deep` |
 | Identité du modèle et empreinte de déclassement | `model_identity` | Identité du modèle | `standard` |
 | Évaluation de qualité / déclassement par un LLM juge | `quality_judge` | Identité du modèle | `deep` (uniquement avec `--judge`) |
+| Prise en charge de l'effort de raisonnement | `reasoning_support` | Identité du modèle | `standard` |
+| Canal de raisonnement | `reasoning_channel` | Identité du modèle | `deep` |
 | Vérification des capacités annoncées | `capability` | Capacités annoncées | `standard` |
 | Vérification de la capacité multimodale (vision) | `vision` | Capacités annoncées | `deep` |
+| Effort de raisonnement | `reasoning_effort` | Capacités annoncées | `deep` |
 | Authenticité du streaming | `streaming` | Authenticité du streaming | `standard` |
 | Audit de facturation des tokens | `billing` | Facturation et consommation | `standard` |
 | Fiabilité et latence en concurrence | `reliability` | Fiabilité en concurrence | `standard` |
@@ -218,6 +221,10 @@ confiance.
   détecteurs que deep et mesure la performance avec et sans streaming ;
   **custom** exécute tous les détecteurs des dimensions choisies, à la
   profondeur de deep.
+  Parmi les vérifications du raisonnement, **standard** exécute
+  `reasoning_support`, **deep** ajoute `reasoning_channel` et
+  `reasoning_effort`, et **full** exécute `reasoning_effort` sur chaque niveau
+  d'effort pris en charge au lieu de deux.
 - **Code pur (par défaut) :** tous les détecteurs sauf `quality_judge` décident
   par du code déterministe — vérifications de texte et d'expressions
   régulières, arithmétique, statistiques de temps. Aucun second modèle requis.
@@ -236,6 +243,11 @@ confiance.
   être élevée qu'avec une référence, et seulement si au moins deux dimensions
   cœur ont réellement été comparées à elle (voir
   [Confiance du verdict](#confiance-du-verdict)).
+  Les vérifications du raisonnement répètent leurs sondes décisives sur la
+  référence : `reasoning_support` les niveaux au résultat inattendu,
+  `reasoning_channel` ses deux échantillons, `reasoning_effort` toute
+  l'échelle, dont le débit de raisonnement de la référence fixe aussi le
+  plafond de sa vérification de facturation.
 - **Base de connaissances :** le profil du modèle annoncé
   (`ekte/knowledge/data/*.yaml` et vos propres entrées dans `kb.db`) fournit la
   fenêtre de contexte annoncée, la sortie maximale, le tokenizer, les capacités,
@@ -272,6 +284,13 @@ confiance.
   reconnaissent toutes de la même façon : le profil l'indique, le client l'a
   appris d'une telle répétition, ou une réponse signale des tokens de
   raisonnement.
+  Les vérifications du raisonnement vérifient le raisonnement lui-même — quels
+  niveaux d'effort le point d'accès accepte (`reasoning_support`), si le
+  modèle raisonne et par quel canal (`reasoning_channel`), et si plus d'effort
+  donne plus de raisonnement (`reasoning_effort`) — et ne s'exécutent que si
+  le profil a un bloc `reasoning_control` (niveaux d'effort acceptés, niveau
+  par défaut, raisonnement visible, paramètre de requête) ; sans lui, elles
+  n'envoient rien et signalent « aucune référence ».
 - **Paramètres de requête :** les modèles de raisonnement refusent certains
   paramètres : sur Chat Completions `max_tokens` (ils prennent
   `max_completion_tokens`) et, quel que soit le protocole, les paramètres
@@ -519,6 +538,9 @@ celui d'une couche intermédiaire.
 moins cher ou ouvert), ainsi que les signaux de
 `downgrade.reasoning-collapse`, `downgrade.quantized-distilled` et
 `downgrade.partial-probabilistic-routing` lorsqu'ils changent le comportement.
+`reasoning_channel` vérifie directement `downgrade.reasoning-collapse`, et
+`reasoning_support` ajoute comme indice d'identité les niveaux d'effort qu'un
+modèle accepte.
 
 ### `model_identity` — Identité du modèle et empreinte de déclassement
 
@@ -677,12 +699,136 @@ tests statistiques à deux échantillons et l'échantillonnage massif contre le
 routage probabiliste sont des pistes de recherche, pas des vérifications
 actuelles.
 
+### `reasoning_support` — Prise en charge de l'effort de raisonnement
+
+**Fonctionnement.** À partir de standard, et seulement quand le profil
+annonce un modèle de raisonnement avec un bloc `reasoning_control` dans la base
+de connaissances ; sinon rien n'est envoyé ni noté. Les niveaux d'effort
+qu'accepte un modèle diffèrent entre modèles d'un même fournisseur : c'est donc
+une preuve d'identité au niveau du modèle. Une valeur de contrôle invalide et
+chaque niveau connu (`none` à `max`, plus tout autre niveau du profil) sont
+envoyés une fois sur le chemin d'effort du protocole, sans adaptation des
+paramètres et avec de la place pour 1024 tokens de sortie. Le prompt est une courte requête dans l'une de plusieurs formulations, choisie par le nonce de l'exécution, si bien qu'aucun texte fixe ne signale la sonde ; tous les appels d'une exécution envoient le même texte.
+Le contrôle n'est
+validé que s'il est rejeté avec un 4xx alors qu'au moins un niveau listé par la
+base de connaissances a été accepté avec le même corps : le rejet porte alors
+sur la valeur d'effort, pas sur la requête. Un 408, 425 ou 429 est une réponse
+temporaire, pas un rejet, et compte comme absence de réponse pour le contrôle et
+pour chaque niveau. Derrière un contrôle validé, un niveau listé doit être
+accepté et un niveau non listé refusé. Sans contrôle validé, l'acceptation ne
+prouve rien : aucun niveau accepté n'est compté et le score vient du seul
+contrôle. Quand la base de connaissances indique que le fournisseur ne valide pas
+la valeur (`validates: false`), ou que la référence l'accepte aussi, un contrôle
+accepté est informatif. Un niveau à refuser qui est accepté est renvoyé une
+seconde fois et n'est HIGH que si les deux appels sont acceptés, que le contrôle
+a été validé et que la sonde a tourné sur le protocole natif du fournisseur
+(Anthropic Messages pour les modèles Claude, Chat Completions pour les
+fournisseurs dont l'API le parle, plus la Responses API pour OpenAI ; voir le
+guide de la base de connaissances), ou si la référence sur le même protocole
+refuse le niveau. Sur un autre protocole, une couche de traduction peut valider
+selon son propre vocabulaire et convertir un niveau réel mais non pris en charge
+en un niveau que le modèle accepte : le résultat est alors plafonné à moyen. En
+mode comparaison, les niveaux rejetés ou acceptés hors du protocole natif sont
+aussi envoyés à la référence, ce qui distingue un relais qui abandonne un niveau
+d'une limite du modèle ; un contrôle accepté est aussi envoyé à la référence.
+
+| Contrôle | Résultat | Statut | Effet |
+|---|---|---|---|
+| `reasoning_support.control` | La valeur d'effort invalide a été rejetée avec un 4xx alors qu'un niveau listé par la base de connaissances était accepté : le paramètre atteint un endpoint qui le valide ; non compté. | Info | Non compté |
+|  | La valeur d'effort invalide a été acceptée : le relais supprime le paramètre ou ne le valide pas. | Avertissement · Faible | 60 pts |
+|  | La valeur d'effort invalide a été acceptée, car selon la base de connaissances le fournisseur ne la valide pas ; non compté. | Info | Non compté |
+|  | La valeur d'effort invalide a été acceptée, et la référence l'accepte aussi ; non compté. | Info | Non compté |
+|  | La valeur d'effort invalide a été rejetée avec un 4xx, mais aucun niveau listé par la base de connaissances n'a été accepté, donc le rejet peut viser la requête et non la valeur ; non compté. | Non concluant · Faible | Non compté |
+|  | Erreur serveur ou pas de réponse ; non compté. | Non concluant · Faible | Non compté |
+| `reasoning_support.level` (Niveaux d'effort de raisonnement) | Un niveau listé par la base de connaissances a été accepté, alors que la valeur invalide était rejetée. | Réussi | 100 pts |
+|  | Un niveau listé par la base de connaissances a été accepté, mais le rejet de la valeur invalide n'est pas établi, donc l'acceptation ne prouve rien ; non compté. | Info | Non compté |
+|  | Un niveau que la base de connaissances ne liste pas a été refusé avec un 4xx. | Réussi | 100 pts |
+|  | Un niveau non listé par la base de connaissances a été refusé, mais tous les niveaux listés aussi, donc le refus peut viser la requête ; non compté. | Non concluant · Faible | Non compté |
+|  | Un niveau que la base de connaissances liste a été rejeté avec un 4xx, sans référence pour comparer. | Avertissement · Moyenne | 30 pts |
+|  | Un niveau que la base de connaissances liste a été rejeté avec un 4xx, alors que la référence l'accepte. | Échec · Moyenne | 15 pts |
+|  | Un niveau que la base de connaissances liste a aussi été rejeté par la référence : une limite du modèle ; non compté. | Info | Non compté |
+|  | Un niveau que le modèle annoncé refuse a été accepté sur deux appels, alors que la valeur invalide était rejetée, sur le protocole natif du fournisseur ou avec une référence qui le refuse : un autre modèle est servi. | Échec · Élevée | 0 pts |
+|  | Un niveau que le modèle annoncé refuse a été accepté sur deux appels, alors que la valeur invalide était rejetée, mais pas sur le protocole natif du fournisseur : une couche de traduction peut convertir le niveau en un niveau que le modèle accepte. | Avertissement · Moyenne | 30 pts |
+|  | Un niveau non listé par la base de connaissances a été accepté, mais le rejet de la valeur invalide n'est pas établi, donc cela ne prouve rien ; non compté. | Non concluant · Faible | Non compté |
+|  | Un niveau que le modèle annoncé refuse a été accepté une fois, mais pas à la répétition ; non compté. | Non concluant · Faible | Non compté |
+|  | Erreur serveur ou pas de réponse ; non compté. | Non concluant · Faible | Non compté |
+| `reasoning_support.applicable` | Le profil n'annonce pas de modèle de raisonnement, aucun niveau d'effort n'a donc été envoyé. | Info | Non compté |
+|  | La base de connaissances n'a pas de référence de contrôle du raisonnement pour ce modèle, aucun niveau d'effort n'a donc été envoyé. | Info | Non compté |
+
+**Mises en garde.** Le verdict vaut ce que vaut la liste de niveaux de la
+base de connaissances ; un fournisseur qui ajoute un niveau à un modèle le fait
+paraître accepté sans prise en charge jusqu'à la mise à jour du profil. Un
+relais qui supprime le paramètre rend chaque niveau invérifiable plutôt que
+suspect, et seul le contrôle est noté. Un fournisseur dont l'API native n'est
+aucun des protocoles d'ekte (p. ex. Gemini) n'obtient jamais HIGH sans
+référence.
+
+### `reasoning_channel` — Canal de raisonnement
+
+**Fonctionnement.** Deep et full, et seulement quand le profil annonce un modèle
+de raisonnement avec un bloc `reasoning_control` dans la base de connaissances ;
+sinon rien n'est envoyé ni noté. Une petite énigme (le plus petit nombre ayant
+trois restes donnés ; ses nombres, sa formulation et son mot-clé de réponse
+changent à chaque exécution, si bien qu'aucune phrase fixe ne signale la sonde)
+est envoyée deux fois avec l'effort `high`, ou le niveau pris en charge le plus
+élevé en dessous, sans streaming et avec de la place pour 8192 jetons de sortie.
+Un échantillon montre du raisonnement quand l'usage détaille des jetons de
+raisonnement, quand du texte ou des blocs de raisonnement reviennent, ou quand
+les jetons de sortie déclarés valent au moins 1,5 fois la réponse visible et au
+moins 20 de plus. Les jetons de raisonnement que déclare l'usage (256 ou plus)
+doivent tenir dans le temps qu'a pris la requête : au plus 3 fois le débit
+propre de la référence en mode comparaison, sinon 3 fois le débit de décodage du
+profil, sinon 10 000 jetons par seconde, bien au-dessus des hébergeurs connus
+les plus rapides. Un échantillon qui les déclare plus vite n'est pas pris en
+compte et fait de la présence un avertissement moyen, car un relais peut écrire
+n'importe quel nombre dans l'usage, mais pas gagner le temps. Présence : deux
+échantillons répondus sans aucun raisonnement donnent HIGH, un substitut sans
+raisonnement (`downgrade.reasoning-collapse`) ; un échantillon en échec la
+laisse non évaluée. Forme, évaluée seulement si le raisonnement est présent : du
+texte de raisonnement brut dans les deux échantillons d'un modèle dont l'entrée
+de la base de connaissances indique `visible: none` donne HIGH. Le texte est
+brut quand sa longueur (4 caractères par jeton) atteint au moins un quart des
+jetons de raisonnement déclarés, ou quand il arrive sur un canal réservé au
+texte brut du protocole natif du fournisseur (Responses `reasoning_text`). Un
+texte de la taille d'un résumé, ou du texte dans un seul échantillon, peut venir
+d'un relais qui ajoute des résumés et est informatif. Aucun texte là où l'entrée
+indique `raw` ou `summary` est un avertissement faible. Texte brut contre résumé
+n'est pas noté par ailleurs ; les preuves consignent les caractères de
+raisonnement face aux jetons de raisonnement, les jetons par seconde déclarés et
+si l'énigme a été résolue. La réponse n'est pas notée : un modèle puissant sans
+raisonnement résout aussi une petite énigme de restes, et un vrai modèle de
+raisonnement peut se tromper, donc la justesse ne distingue les deux dans aucun
+sens. En mode comparaison, la référence reçoit les deux mêmes échantillons : une
+référence sans raisonnement laisse la présence non évaluée, et une référence qui
+renvoie du texte dans le même canal fait du texte inattendu une correspondance.
+
+| Contrôle | Résultat | Statut | Effet |
+|---|---|---|---|
+| `reasoning_channel.presence` | Le modèle de raisonnement annoncé montre un signal de raisonnement à effort élevé. | Réussi | 100 pts |
+|  | Aucun signal de raisonnement dans les deux échantillons à effort élevé : un modèle sans raisonnement est servi. | Échec · Élevée | 0 pts |
+|  | Des jetons de raisonnement ont été déclarés, mais la réponse est revenue trop vite pour les avoir produits : le raisonnement déclaré n'est pas pris en compte. | Avertissement · Moyenne | 30 pts |
+|  | Un échantillon a échoué, ou la référence ne montre pas de raisonnement non plus ; non comptabilisé. | Non concluant · Faible | Non compté |
+| `reasoning_channel.shape` | Le texte de raisonnement est renvoyé ou retenu comme le fait l'API native du modèle annoncé. | Réussi | 100 pts |
+|  | Du texte de raisonnement brut a été renvoyé dans les deux échantillons là où l'API native du modèle annoncé n'en renvoie aucun : un autre modèle est servi. | Échec · Élevée | 0 pts |
+|  | Du texte de raisonnement a été renvoyé là où l'API native du modèle annoncé n'en renvoie aucun, mais seulement de la taille d'un résumé ou dans un seul échantillon : un relais peut ajouter des résumés ; non compté. | Info | Non compté |
+|  | Du texte de raisonnement était attendu mais manque : un relais ou une traduction de protocole peut le supprimer. | Avertissement · Faible | 70 pts |
+|  | Aucun raisonnement n'a été confirmé, sa forme n'a donc pas été évaluée ; non comptabilisé. | Non concluant · Faible | Non compté |
+| `reasoning_channel.applicable` | Le profil n'annonce pas de modèle de raisonnement, aucune sonde de raisonnement n'a donc été envoyée. | Info | Non compté |
+|  | La base de connaissances n'a pas de référence de contrôle du raisonnement pour ce modèle, aucune sonde de raisonnement n'a donc été envoyée. | Info | Non compté |
+
+**Mises en garde.** Le verdict de forme dépend du champ `visible` de la base de connaissances ; un
+fournisseur qui se met à renvoyer du texte de raisonnement fait paraître le
+modèle annoncé substitué jusqu'à la mise à jour du profil (une référence le
+détecte). Les relais qui traduisent entre protocoles peuvent supprimer des
+champs de raisonnement ; c'est pourquoi un texte manquant n'est qu'un
+avertissement faible. Le contrôle des temps détecte des jetons de raisonnement inventés, pas un remplissage accompagné d'un délai correspondant, et un court texte de raisonnement inventé compte encore à lui seul comme signal de raisonnement.
+
 ---
 
 ## `capability` — Capacités annoncées
 
 **Détecte.** `capability.json-tool-fakery` : appel d'outils, mode JSON, schémas
-stricts, longueur de sortie ou vision annoncés mais non fournis — ou
+stricts, longueur de sortie, vision ou effort de raisonnement annoncés mais non fournis — ou
 *sur*-fournis, signe d'un substitut.
 
 ### `capability` — Vérification des capacités annoncées
@@ -784,6 +930,79 @@ du JSON invalide ; une sonde par capacité est un signal, pas un taux. La
 traduction entre dialectes remodèle légitimement le JSON des appels d'outils.
 La sonde de sortie maximale n'exerce pas tout le plafond annoncé. Une seule
 image est un indice, pas une preuve.
+
+### `reasoning_effort` — Effort de raisonnement
+
+**Fonctionnement.** Deep, full et custom (Capacités annoncées), et seulement
+quand le profil annonce un modèle de raisonnement avec un bloc
+`reasoning_control` dans la base de connaissances ; sinon rien n'est envoyé ni
+noté. L'échelle comprend, en deep et custom, le niveau d'effort pris en charge
+le plus bas et `high` (ou le plus haut niveau pris en charge en dessous), et en
+full chaque niveau pris en charge, dans l'ordre du profil (un niveau propre au
+fournisseur là où celui-ci le place) ; un modèle à un seul niveau n'offre aucun
+contraste et rien n'est envoyé. Chaque niveau reçoit deux fois l'énigme de
+l'exécution, sans streaming et avec de la place pour 8192 jetons de sortie, en
+alternance (chaque niveau une fois avec une énigme, puis chaque niveau à nouveau
+avec une seconde) et une requête à la fois, pour qu'une variation de charge du
+relais ne passe pas pour un effet. Par échantillon, la quantité de raisonnement
+R est le nombre de jetons de raisonnement déclarés, sinon les jetons de sortie
+déclarés moins l'estimation locale de la réponse visible, sinon les caractères
+de raisonnement divisés par 4 ; le temps T est la latence totale de la requête ;
+les deux sont pris en médiane par niveau. Effet : `scales` quand la médiane de R
+au niveau le plus haut vaut au moins 1,5 fois celle du niveau le plus bas et que
+la médiane de T est plus longue ; en full, la corrélation de rang de Spearman
+entre l'ordre des niveaux et la médiane de R doit aussi valoir au moins 0,6 (les
+niveaux intermédiaires sont des indices, pas notés à part). Si moins de trois
+niveaux répondent sur une échelle de trois ou plus, l'ordre n'est pas classé et
+l'effet n'est pas évalué ; une échelle de deux niveaux est jugée comme en deep.
+Une médiane de R inférieure à 128 jetons au niveau le plus haut signifie que
+l'énigme ne demandait pas de raisonnement : non évalué, jamais flat. Un
+raisonnement qui croît sans médiane de T plus longue n'est pas évalué : avec
+deux échantillons par niveau, la gigue des files d'attente décide du temps, et
+la réalité des jetons relève du contrôle de facturation. Sans référence qui
+progresse, `flat` et `weak` exigent une médiane de R d'au moins 512 jetons au
+niveau le plus haut, car un modèle à réflexion adaptative peut juger que
+l'énigme demande peu de réflexion à tout niveau d'effort (en dessous : non
+évalué) ; un niveau le plus haut d'au moins 1,2 fois le plus bas qui manque la
+règle ci-dessus (en full aussi 1,5 fois hors de l'ordre des niveaux) donne
+`weak`, un avertissement, et moins donne `flat`. Facturation : ΔR et ΔT sont les
+écarts des médianes entre le niveau le plus haut et le plus bas ; `phantom`
+quand chaque échantillon détaille ses jetons de raisonnement, que ΔR vaut au
+moins 256 (le plancher de jetons du contrôle de durée par requête de
+`reasoning_channel`) et que le temps qu'exige ΔR au plafond dépasse ΔT de plus
+que le bruit de latence : le plus grand écart de latence entre les échantillons
+d'un niveau, au moins 1 s. Le plafond vaut 3 × le haut de la plage
+`performance.decode_tps` du profil, sinon 10 000 jetons/s, bien au-dessus des
+hébergeurs connus les plus rapides. Ces seuils (128, 512, 1,2, 1,5, 0,6, 256, 1
+s) sont des premières estimations non calibrées. En mode comparaison, la
+référence reçoit la même échelle : une cible plate face à une référence qui
+progresse donne `ignored_by_relay`, les deux plates donnent non évalué, et le
+plafond devient 3 × le débit implicite propre à la référence. Les preuves
+listent par niveau R, T et la source de R de chaque échantillon, les médianes,
+le rapport, ρ (full), ΔR, ΔT, le débit implicite et le plafond avec sa
+provenance.
+
+| Contrôle | Résultat | Statut | Effet |
+|---|---|---|---|
+| `reasoning_effort.effect` (Effet de l'effort de raisonnement) | Un effort plus élevé fait raisonner le modèle davantage et plus longtemps. | Réussi | 100 pts |
+|  | Un effort plus élevé n'ajoute pas de raisonnement : le paramètre d'effort est supprimé ou figé. | Échec · Moyenne | 30 pts |
+|  | Un effort plus élevé n'ajoute qu'un peu de raisonnement, ou l'ajoute hors de l'ordre des niveaux, sans référence pour comparer : le paramètre est peut-être figé, ou le modèle a jugé l'énigme facile. | Avertissement · Faible | 60 pts |
+|  | Un effort plus élevé n'ajoute pas de raisonnement sur le relais alors que la référence progresse : le relais ignore le paramètre d'effort. | Échec · Moyenne | 15 pts |
+|  | Un seul niveau d'effort, un échantillon en échec, une énigme qui demandait peu de raisonnement, un raisonnement qui a crû sans prendre plus de temps, ou une référence qui ne progresse pas non plus ; non compté. | Non concluant · Faible | Non compté |
+| `reasoning_effort.billing` | Les jetons de raisonnement déclarés ne croissent pas plus vite que le temps nécessaire pour les produire. | Réussi | 100 pts |
+|  | Les jetons de raisonnement croissent sans le temps nécessaire pour les produire : l'usage déclaré est gonflé. | Échec · Moyenne | 30 pts |
+|  | Aucun jeton de raisonnement déclaré ou aucun écart entre les niveaux d'effort ; non compté. | Non concluant · Faible | Non compté |
+| `reasoning_effort.applicable` | Le profil ne revendique pas de modèle de raisonnement, aucune échelle d'effort n'a donc été envoyée. | Info | Non compté |
+|  | La base de connaissances n'a pas de référence de contrôle du raisonnement pour ce modèle, aucune échelle d'effort n'a donc été envoyée. | Info | Non compté |
+
+**Mises en garde.** La latence inclut l'attente et le réseau, si bien que le
+contrôle de facturation ne signale que des débits bien au-delà de toute vitesse
+de décodage plausible ; un relais qui gonfle les jetons et retarde ses réponses
+en conséquence n'est pas détecté. Des niveaux d'effort voisins peuvent
+légitimement raisonner autant, et un modèle peut juger que l'énigme demande peu
+de réflexion à tout niveau ; c'est pourquoi aucun résultat n'est élevé. Le
+raisonnement estimé (sans usage détaillé) alimente le contrôle de l'effet mais
+n'est jamais une preuve de facturation.
 
 ---
 
@@ -922,7 +1141,7 @@ l'heuristique sous-comptant) n'est pas signalée, pas plus que, dans le repli à
 une seule requête, des tokens de prompt sous 2,5× l'estimation. Le mode
 comparaison avec une référence du même modèle détecte plus de 3 %. Si le modèle servi
 diffère du modèle annoncé, le « bon » tokenizer est inconnu. Les tokens de
-raisonnement cachés ne se comptent pas de l'extérieur. Trois tailles jusqu'à
+raisonnement cachés ne se comptent pas de l'extérieur. À partir de `deep`, `reasoning_effort.billing` confronte les tokens de raisonnement rapportés au temps qu'ils ont pris, ce qui détecte les tokens de raisonnement gonflés. Trois tailles jusqu'à
 environ 2 400 tokens séparent un facteur proportionnel d'un surcoût fixe ; un
 multiplicateur qui n'apparaît que sur des prompts bien plus grands reste
 invisible.
@@ -1470,14 +1689,14 @@ Les 16 astuces de relais issues de la recherche se répartissent ainsi dans ekte
 
 | # | Astuce (id) | Gravité | Détecteur(s) | Couverture actuelle |
 |---|---|---|---|---|
-| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge` | auto-identification, empreintes, champ `model` ; juge ; mode comparaison |
-| 2 | `downgrade.reasoning-collapse` | critical | `model_identity`, `quality_judge` | empreintes et juge seulement ; pas encore d'échelle de difficulté dédiée |
+| 1 | `downgrade.silent-substitution` | critical | `model_identity`, `quality_judge`, `reasoning_support` | auto-identification, empreintes, champ `model` ; juge ; mode comparaison ; niveaux d'effort acceptés (`reasoning_support`) |
+| 2 | `downgrade.reasoning-collapse` | critical | `reasoning_channel`, `reasoning_effort`, `model_identity`, `quality_judge` | aucun signal de raisonnement à effort élevé sur une sonde énigme (`reasoning_channel.presence`) ; un niveau d'effort ignoré ou figé (`reasoning_effort.effect`) ; empreintes et juge |
 | 3 | `downgrade.quantized-distilled` | high | `quality_judge`, `model_identity` | juge avec une référence ; pas encore de test de distribution |
 | 4 | `downgrade.partial-probabilistic-routing` | high | `model_identity` | seulement si les requêtes échantillonnées tombent sur le substitut ; l'échantillonnage massif est sur la feuille de route |
 | 5 | `context.window-truncation` | high | `context_window` | échelle à aiguille en bordure + recherche dichotomique ; mesuré vs annoncé |
 | 6 | `context.lost-in-middle-rag` | high | `context_window` | profondeurs 0,1/0,5/0,9 à taille moyenne |
 | 7 | `stream.fake-streaming` | medium | `streaming` | nombre de fragments, moment du premier token, uniformité des écarts |
-| 8 | `billing.usage-inflation` | high | `billing` | pente des tokens de prompt rapportés sur trois tailles de prompt par rapport à une estimation heuristique ; en mode comparaison, les décomptes exacts de la référence |
+| 8 | `billing.usage-inflation` | high | `billing`, `reasoning_effort` | pente des tokens de prompt rapportés sur trois tailles de prompt par rapport à une estimation heuristique ; en mode comparaison, les décomptes exacts de la référence ; tokens de raisonnement rapportés sans le temps qu'ils coûtent (`reasoning_effort.billing`, à partir de deep) |
 | 9 | `billing.missing-usage` | medium | `billing`, `protocol_response`, `streaming` | présence, répartition et arithmétique de l'usage ; fragment d'usage du flux |
 | 10 | `privacy.prompt-logging-leakage` | high | `prompt_cache` | mise en cache par préfixe via le TTFT (indicatif) ; partage entre utilisateurs et journalisation restent improuvables avec une clé |
 | 11 | `infra.shared-upstream-key` | high | — | feuille de route (quota qui baisse au repos, identifiants de requête amont divulgués) |

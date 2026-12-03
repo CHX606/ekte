@@ -5,15 +5,23 @@
 | Suite | Rilevatori | Costo |
 |---|---|---|
 | `smoke` | connectivity, security | molto basso |
-| `standard` | + protocol, protocol_request, protocol_response, model_identity, capability, streaming, billing, reliability | basso–medio |
-| `deep` | + context_window, determinism, vision, injected_prompt, integrity, prompt_cache, performance, quality_judge (con `--judge`) | più alto (le sonde di contesto lungo e di temporizzazione costano token) |
-| `full` | i rilevatori di `deep`, con le prestazioni misurate con e senza streaming | il più alto |
+| `standard` | + protocol, protocol_request, protocol_response, model_identity, capability, streaming, billing, reliability, reasoning_support | basso–medio |
+| `deep` | + context_window, determinism, vision, injected_prompt, integrity, prompt_cache, performance, reasoning_channel, reasoning_effort, quality_judge (con `--judge`) | più alto (le sonde di contesto lungo e di temporizzazione costano token) |
+| `full` | i rilevatori di `deep`, con le prestazioni misurate con e senza streaming e `reasoning_effort` che prova ogni livello di sforzo supportato | il più alto |
 | `custom` | solo le dimensioni che scegli, alla profondità di `deep` | secondo la selezione |
 
 La sonda della finestra di contesto è limitata da `--max-context-tokens` (200K
 per impostazione predefinita), così verificare un modello da 1M di token resta
 sostenibile. `--only` / `--skip` eseguono o escludono singoli rilevatori per id.
 Una finestra più grande del limite di `--max-context-tokens` è riportata come *verificata fino al limite*, mai come troncata.
+
+I controlli del ragionamento (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) vengono eseguiti solo quando il profilo del modello
+dichiarato nella base di conoscenza ha un blocco `reasoning_control`;
+altrimenti ognuno riporta «nessun riferimento» e non invia nulla.
+`reasoning_effort` invia le sue richieste una dopo l'altra, ciascuna con fino a
+8.192 token di output: 4 in `deep` e `custom`, fino a 14 in `full`, il doppio
+in modalità confronto, ed è quindi il più lento dei tre.
 
 ## Suite personalizzata
 

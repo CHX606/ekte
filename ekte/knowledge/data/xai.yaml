@@ -1,7 +1,7 @@
 # ekte knowledge base — xAI — Grok
 # Auto-generated from web-verified research (2026-11-05). Edit freely.
 provider: xai
-last_verified: '2026-11-05'
+last_verified: '2026-12-02'
 display_name: xAI — Grok
 openai_compatible: true
 base_url_hints:
@@ -46,7 +46,17 @@ models:
   - meta
   - deepseek
   fingerprints: []
-  notes: 'Current flagship per the xAI developer guide (docs.x.ai/developers/grok-4-7): model name grok-4.7, 500,000-token context window. Released 2026-09-21 at $2 input / $6 output per MTok (under 200K input tokens; $4/$12 above 200K). Reasoning model; reasoning_effort is supported. xAI reasoning guide: presence/frequency penalties and stop are rejected by reasoning models. The developer guide says there is no text output limit, but gives no numeric cap, so max output is -1 (unknown). Input modalities unverified (text only here). Grok 4.7 Fast is not on the public API.'
+  reasoning_control:
+    efforts:
+    - low
+    - medium
+    - high
+    - xhigh
+    default: high
+    visible: summary
+    source: https://docs.grok.com/developers/model-capabilities/text/reasoning
+    verified: 2026-12
+  notes: 'Current flagship per the xAI developer guide (docs.x.ai/developers/grok-4-7): model name grok-4.7, 500,000-token context window. Released 2026-09-21 at $2 input / $6 output per MTok (under 200K input tokens; $4/$12 above 200K). Reasoning model; reasoning_effort is supported. xAI reasoning guide: presence/frequency penalties and stop are rejected by reasoning models. The developer guide says there is no text output limit, but gives no numeric cap, so max output is -1 (unknown). Input modalities unverified (text only here). Grok 4.7 Fast is not on the public API. Per the reasoning guide (2026-12): reasoning_effort low|medium|high (default)|xhigh, none returns 400; grok-4.7 is the only model that exposes reasoning summaries, and on the Responses API it always returns encrypted reasoning.'
 - id: grok-4.6
   aliases: []
   family: grok-4.6
@@ -83,7 +93,17 @@ models:
   - meta
   - deepseek
   fingerprints: []
-  notes: 'Released between grok-4.5 and grok-4.7 (exact date not verified). API model id grok-4.6 (the docs URL uses grok-4-6, the API does not). 500,000-token context per xAI documentation as summarised in search results; max output unverified (one third-party page says 450K, not confirmed, so -1). Reasoning with reasoning_effort, same price tier as grok-4.7 ($2/$6 per MTok). Also served on Amazon Bedrock.'
+  reasoning_control:
+    efforts:
+    - low
+    - medium
+    - high
+    - xhigh
+    default: high
+    visible: none
+    source: https://docs.grok.com/developers/model-capabilities/text/reasoning
+    verified: 2026-12
+  notes: Released between grok-4.5 and grok-4.7 (exact date not verified). API model id grok-4.6 (the docs URL uses grok-4-6, the API does not). 500,000-token context per xAI documentation as summarised in search results; max output unverified (one third-party page says 450K, not confirmed, so -1). Reasoning with reasoning_effort, same price tier as grok-4.7 ($2/$6 per MTok). Also served on Amazon Bedrock.
 - id: grok-4.5
   aliases:
   - grok-4.5-latest
@@ -122,7 +142,17 @@ models:
   - meta
   - deepseek
   fingerprints: []
-  notes: 'Released 2026-07-08 per a secondary source (docs.x.ai/developers/models/grok-4.5 lists it). Alias grok-4.5-latest per xAI docs as summarised. 500K context; text and image input, reasoning, function calling and structured outputs per a secondary summary. Max output unverified, so -1. Long-context (over 200K input) pricing applies. Served on OpenRouter as x-ai/grok-4.5 (catalog evidence only).'
+  reasoning_control:
+    efforts:
+    - low
+    - medium
+    - high
+    - xhigh
+    default: high
+    visible: none
+    source: https://docs.grok.com/developers/model-capabilities/text/reasoning
+    verified: 2026-12
+  notes: 'Released 2026-07-08 per a secondary source (docs.x.ai/developers/models/grok-4.5 lists it). Alias grok-4.5-latest per xAI docs as summarised. 500K context; text and image input, reasoning, function calling and structured outputs per a secondary summary. Max output unverified, so -1. Long-context (over 200K input) pricing applies. Served on OpenRouter as x-ai/grok-4.5 (catalog evidence only). Per the reasoning guide (2026-12): reasoning_effort low|medium|high (default); xhigh is accepted and treated as high; none returns 400.'
 - id: grok-4.3
   aliases: []
   family: grok-4.3
@@ -159,7 +189,7 @@ models:
   - meta
   - deepseek
   fingerprints: []
-  notes: 'Launched around May 2026 (secondary sources). API id grok-4.3 (confirmed by several pricing pages; gateways prefix it). 1,000,000-token context per the docs.x.ai model page as summarised. Max output and reasoning_effort values conflict between sources (none, low/medium/high; 30K to 1M listed), so max output is -1 and reasoning is treated as on. Price $1.25 input / $2.50 output per MTok per xAI retirement page. Retirement redirect target: legacy ids grok-3, grok-3-mini family, grok-4-0709 and grok-4-fast/grok-4.1-fast ids all route here since 2026-05-15 (third-party and docs.x.ai retirement page, not fully confirmed). A relay answering legacy ids as the old model is suspect.'
+  notes: 'Launched around May 2026 (secondary sources). API id grok-4.3 (confirmed by several pricing pages; gateways prefix it). 1,000,000-token context per the docs.x.ai model page as summarised. Max output not published (-1). reasoning_effort none (turns reasoning off) | low (default) | medium per the reasoning guide (2026-12). Price $1.25 input / $2.50 output per MTok per xAI retirement page. Retirement redirect target: legacy ids grok-3, grok-3-mini family, grok-4-0709 and grok-4-fast/grok-4.1-fast ids all route here since 2026-05-15 (third-party and docs.x.ai retirement page, not fully confirmed). A relay answering legacy ids as the old model is suspect. No reasoning_control block: xAI''s sources conflict (2026-12): the grok-4.3 model page (docs.grok.com/developers/models/grok-4.3) lists supported efforts none, low, medium, high and xhigh with default low, while the reasoning guide''s summary table lists only none|low (default)|medium, so the accepted set is not settled.'
 - id: grok-code-fast-1
   aliases:
   - x-ai/grok-code-fast-1
@@ -261,7 +291,7 @@ models:
   - meta
   - deepseek
   fingerprints: []
-  notes: 'DECOY, retired from the xAI API on 2026-05-15 (third-party report of the retirement; requests reportedly redirect to grok-4.3 at grok-4.3 rates). 2,000,000-token context per the xAI Grok 4.1 Fast launch post (x.ai/news/grok-4-1-fast). Max output not confirmed (-1). OpenRouter lists one x-ai/grok-4.1-fast slug for both modes, so it is not used as an alias here. A relay answering this id with a 2M window and normal reasoning output may be serving the redirect target.'
+  notes: 'DECOY, retired from the xAI API on 2026-05-15 (third-party report of the retirement; requests reportedly redirect to grok-4.3 at grok-4.3 rates). 2,000,000-token context per the xAI Grok 4.1 Fast launch post (x.ai/news/grok-4-1-fast). Max output not confirmed (-1). OpenRouter lists one x-ai/grok-4.1-fast slug for both modes, so it is not used as an alias here. A relay answering this id with a 2M window and normal reasoning output may be serving the redirect target. No reasoning_control block: the id is retired or routed to another model, so there is no native effort behaviour to check against.'
 - id: grok-4.1-fast-non-reasoning
   aliases: []
   family: grok-4.1-fast
@@ -323,6 +353,7 @@ relay_red_flags:
 - Legacy ids (grok-3, grok-4-0709, grok-4-1-fast-reasoning, grok-4-1-fast-non-reasoning, grok-4-fast-*) answered as the old model rather than redirected to grok-4.3; those ids were retired on 2026-05-15 (third-party report of the retirement).
 - Context-length errors far below the claimed window (grok-4.3 1M, grok-4.5/4.6/4.7 500K), or a grok-code-fast-1 or grok-4.1-fast answer that cannot take a 2M/256K prompt that the model should accept.
 sources:
+- https://docs.grok.com/developers/models/grok-4.3
 - https://docs.x.ai/developers/models
 - https://docs.x.ai/developers/grok-4-7
 - https://docs.x.ai/developers/models/grok-4.7
@@ -347,3 +378,6 @@ sources:
 - https://gate.ai/blog/grok-4-5-xai-specs-pricing-api-use-cases
 - https://media.x.ai/v1/website/card-4p6-4cd2dc57.pdf
 - https://media.x.ai/v1/website/4p5-5184fdf9.pdf
+- https://docs.grok.com/developers/model-capabilities/text/reasoning
+- https://docs.grok.com/developers/models/grok-4.7
+- https://docs.grok.com/developers/model-capabilities/images/generation

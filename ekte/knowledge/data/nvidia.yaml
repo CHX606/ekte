@@ -45,7 +45,7 @@ models:
   - deepseek
   - mistral
   fingerprints: []
-  notes: 'NVIDIA-built hybrid Mamba-2/Transformer MoE, about 30B total / 3.5B active (NVIDIA model card; active-parameter count per secondary listings). API id nvidia/nemotron-3-nano-30b-a3b confirmed on docs.api.nvidia.com. Context: 262144 is the default in the Hugging Face config; the model card (nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16, checked 2026-11-05) says the model supports up to 1M, so a relay may honestly serve more. Max output unverified (-1). Reasoning toggle: on/off via the chat template; a thinking budget is configurable (HF blog). Licence: the HF blog says nvidia-open-model-license, the Super cards say the NVIDIA Nemotron Open Model License; check the card. Released 2025-12.'
+  notes: 'NVIDIA-built hybrid Mamba-2/Transformer MoE, about 30B total / 3.5B active (NVIDIA model card; active-parameter count per secondary listings). API id nvidia/nemotron-3-nano-30b-a3b confirmed on docs.api.nvidia.com. Context: 262144 is the default in the Hugging Face config; the model card (nvidia/NVIDIA-Nemotron-3-Nano-30B-A3B-BF16, checked 2026-11-05) says the model supports up to 1M, so a relay may honestly serve more. Max output unverified (-1). Reasoning toggle: on/off via the chat template; a thinking budget is configurable (HF blog). Licence: the HF blog says nvidia-open-model-license, the Super cards say the NVIDIA Nemotron Open Model License; check the card. Released 2025-12. No reasoning_control block: the NIM API reference (docs.api.nvidia.com, 2026-12) switches reasoning through chat_template_kwargs (enable_thinking, plus a low-effort template mode on Super), not a reasoning_effort field.'
 - id: nvidia/nemotron-3-super-120b-a12b
   aliases:
   - nvidia/NVIDIA-Nemotron-3-Super-120B-A12B-BF16
@@ -80,7 +80,7 @@ models:
   - deepseek
   - mistral
   fingerprints: []
-  notes: 'Nemotron 3 Super: about 120B total / 12B active hybrid Mamba-2 / MoE / attention with multi-token prediction (model card; HF metadata shows about 124B, unexplained). API id nvidia/nemotron-3-super-120b-a12b confirmed on docs.api.nvidia.com. Released 2026-03-11. Context up to 1M tokens per the FP8/NVFP4/BF16 cards. Max output unverified (-1). Reasoning toggle: enable_thinking=True/False in the chat template. Licence: NVIDIA Nemotron Open Model License. Minimum 8x H100-80GB for BF16.'
+  notes: 'Nemotron 3 Super: about 120B total / 12B active hybrid Mamba-2 / MoE / attention with multi-token prediction (model card; HF metadata shows about 124B, unexplained). API id nvidia/nemotron-3-super-120b-a12b confirmed on docs.api.nvidia.com. Released 2026-03-11. Context up to 1M tokens per the FP8/NVFP4/BF16 cards. Max output unverified (-1). Reasoning toggle: enable_thinking=True/False in the chat template. Licence: NVIDIA Nemotron Open Model License. Minimum 8x H100-80GB for BF16. No reasoning_control block: the NIM API reference (docs.api.nvidia.com, 2026-12) switches reasoning through chat_template_kwargs (enable_thinking, plus a low-effort template mode on Super), not a reasoning_effort field.'
 - id: nvidia/llama-3.3-nemotron-super-49b-v1.5
   aliases:
   - nvidia/Llama-3_3-Nemotron-Super-49B-v1_5
@@ -114,7 +114,7 @@ models:
   - deepseek
   - mistral
   fingerprints: []
-  notes: 'Llama-Nemotron Super v1.5: NVIDIA post-training of a Llama-3.3-70B-Instruct base, pruned to 49B. API id nvidia/llama-3.3-nemotron-super-49b-v1.5 confirmed on build.nvidia.com and docs.api.nvidia.com. Context 131,072 tokens (input and output share the window, per the model card). Max output unverified (-1); the HF example uses max_tokens=32768 but that is not a limit. Reasoning toggle: system prompt "detailed thinking on" or "detailed thinking off" (the NIM example uses off; the v1.5 card does not spell out "on" explicitly, unverified). Licence: NVIDIA Open Model License Agreement (Llama 3.3 community licence for the base). Llama base words are kept in identity_keywords, not identity_forbidden, since the base is honest to name.'
+  notes: 'Llama-Nemotron Super v1.5: NVIDIA post-training of a Llama-3.3-70B-Instruct base, pruned to 49B. API id nvidia/llama-3.3-nemotron-super-49b-v1.5 confirmed on build.nvidia.com and docs.api.nvidia.com. Context 131,072 tokens (input and output share the window, per the model card). Max output unverified (-1); the HF example uses max_tokens=32768 but that is not a limit. Reasoning toggle: system prompt "detailed thinking on" or "detailed thinking off" (the NIM example uses off; the v1.5 card does not spell out "on" explicitly, unverified). Licence: NVIDIA Open Model License Agreement (Llama 3.3 community licence for the base). Llama base words are kept in identity_keywords, not identity_forbidden, since the base is honest to name. No reasoning_control block: reasoning is switched on or off by the chat template or system prompt; the records name no effort levels.'
 relay_red_flags:
 - Model claims to be Nemotron/NVIDIA but self-identifies as GPT, Claude, Gemini, Qwen or DeepSeek.
 - Model claimed as the Llama-Nemotron 49B checkpoint answers as a plain Llama without the NVIDIA fine-tune, or as Qwen.

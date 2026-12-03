@@ -45,6 +45,30 @@ and `z.ai`) and shows a warning to check them, since
 without them the identity check could take the model naming its own vendor for
 a rival brand. The research prompt asks the AI assistant for them explicitly.
 
+A reasoning model can carry an optional `reasoning_control` block: the effort
+levels its native API accepts (`efforts`, lowest to highest), the level used
+when a request names none (`default`), the reasoning text the native API returns
+(`visible`: `raw`, `summary` or `none`), the documentation it was checked
+against (`source`, and `verified` as `YYYY-MM`) and, only where the protocol's
+usual effort parameter does not fit, `params` and `extra`. `params` holds a path per protocol; `extra` (such as Anthropic's `thinking`) is sent only on the vendor's native protocol, never through a translation layer on another one. The block is allowed
+only with `reasoning: true`; an effort name ekte does not know is accepted with
+a warning. The reasoning checks use it as their reference, so take it from the
+provider's official documentation.
+Those checks (`reasoning_support`, `reasoning_channel`, `reasoning_effort`) run
+only for a profile with this block: a reasoning model without it gets an
+informational "no reference" finding, no probe and no score.
+The optional `validates` (default `true`) says whether the native API rejects an
+effort value outside `efforts` with a 4xx; set it to `false` only when the
+vendor documents (or was seen) accepting any value, and `reasoning_support`
+then reports an accepted invalid value as informational. A profile that leaves
+it out keeps its profile hash.
+`reasoning_support` raises its HIGH finding only on the vendor's native
+protocol, which ekte derives from the profile rather than storing it: a model
+with the `anthropic_tool_use` tool format speaks Anthropic Messages; a provider
+with `openai_function` and `openai_compatible: true` speaks Chat Completions,
+and OpenAI also the Responses API; any other tool format (such as
+`gemini_function`) is none of ekte's protocols.
+
 Every report records the profile it audited against (`knowledge`: provider,
 model, how the id matched, its source, and a full snapshot with its content
 hash), so a report stays verifiable after the knowledge base changes.

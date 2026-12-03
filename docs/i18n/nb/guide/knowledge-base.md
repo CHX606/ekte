@@ -47,6 +47,31 @@ viser en advarsel om å kontrollere dem, siden identitetskontrollen uten dem kun
 tatt modellen som nevner sin egen leverandør, for et konkurrerende merke.
 Undersøkelsesprompten ber KI-assistenten uttrykkelig om dem.
 
+En resonneringsmodell kan ha en valgfri `reasoning_control`-blokk: innsatsnivåene
+det native API-et godtar (`efforts`, fra lavest til høyest), nivået som brukes
+når en forespørsel ikke oppgir noe (`default`), resonneringsteksten det native
+API-et returnerer (`visible`: `raw`, `summary` eller `none`), dokumentasjonen
+den ble kontrollert mot (`source`, og `verified` som `YYYY-MM`) og, bare der
+protokollens vanlige innsatsparameter ikke passer, `params` og `extra`. `params` angir en sti per protokoll; `extra` (som Anthropics `thinking`) sendes bare på leverandørens egen protokoll, aldri gjennom et oversettelseslag på en annen. Blokken
+er bare tillatt med `reasoning: true`; et innsatsnavn ekte ikke kjenner, godtas
+med en advarsel. Resonneringskontrollene bruker den som referanse, så hent den
+fra leverandørens offisielle dokumentasjon.
+Resonneringskontrollene (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) kjører bare for en profil med denne blokken: en
+resonneringsmodell uten den får et informativt funn «ingen referanse», ingen
+probe og ingen poengsum.
+Det valgfrie feltet `validates` (standard `true`) sier om det native API-et
+avviser en innsatsverdi utenfor `efforts` med 4xx; sett det til `false` bare når
+leverandøren dokumenterer (eller er sett) å godta enhver verdi, og
+`reasoning_support` rapporterer da en godtatt ugyldig verdi som informativ. En
+profil som utelater det, beholder profil-hashen sin.
+`reasoning_support` gir sitt HIGH-funn bare på leverandørens native protokoll,
+som ekte utleder fra profilen i stedet for å lagre den: en modell med
+verktøyformatet `anthropic_tool_use` snakker Anthropic Messages; en leverandør
+med `openai_function` og `openai_compatible: true` snakker Chat Completions, og
+OpenAI også Responses API; ethvert annet format (som `gemini_function`) er ingen
+av ektes protokoller.
+
 Hver rapport registrerer profilen den reviderte mot (`knowledge`: leverandør,
 modell, hvordan ID-en passet, kilden, og et fullstendig øyeblikksbilde med
 innholdshash), så en rapport kan verifiseres også etter at kunnskapsbasen er

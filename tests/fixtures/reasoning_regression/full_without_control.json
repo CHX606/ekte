@@ -1,0 +1,90 @@
+{
+ "_recorded": "full audit of MockServer.for_reasoning(reasoning_control()) with a reasoning profile without reasoning_control, run_nonce 'e2e', virtual clock; recorded at b68cb2a (before #343). Regenerate only on purpose; see tests/test_reasoning_e2e.py.",
+ "tool_version": "0.36.0",
+ "overall_score": 69.0,
+ "uncapped_score": 83.9,
+ "risk_level": "medium",
+ "dimensions": {
+  "connectivity": 100.0,
+  "protocol": 77.2,
+  "context_window": null,
+  "model_identity": 100.0,
+  "capability": 35.0,
+  "streaming": 100.0,
+  "billing": 100.0,
+  "reliability": 100.0,
+  "integrity": 100.0,
+  "security": 40.0,
+  "performance": 80.0
+ },
+ "detectors": {
+  "billing": [
+   "pass",
+   100.0
+  ],
+  "capability": [
+   "fail",
+   35.0
+  ],
+  "connectivity": [
+   "pass",
+   100.0
+  ],
+  "context_window": [
+   "info",
+   null
+  ],
+  "determinism": [
+   "pass",
+   100.0
+  ],
+  "injected_prompt": [
+   "pass",
+   100.0
+  ],
+  "integrity": [
+   "pass",
+   100.0
+  ],
+  "model_identity": [
+   "pass",
+   100.0
+  ],
+  "performance": [
+   "warn",
+   80.0
+  ],
+  "prompt_cache": [
+   "info",
+   null
+  ],
+  "protocol": [
+   "fail",
+   51.7
+  ],
+  "protocol_request": [
+   "warn",
+   80.0
+  ],
+  "protocol_response": [
+   "pass",
+   100.0
+  ],
+  "reliability": [
+   "pass",
+   100.0
+  ],
+  "security": [
+   "fail",
+   40.0
+  ],
+  "streaming": [
+   "pass",
+   100.0
+  ],
+  "vision": [
+   "info",
+   null
+  ]
+ }
+}

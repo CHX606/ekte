@@ -48,6 +48,32 @@ per controllarle, perché senza di esse il controllo d'identità potrebbe
 scambiare il produttore del modello per un marchio rivale. Il prompt di ricerca
 le chiede esplicitamente all'assistente IA.
 
+Un modello di ragionamento può avere un blocco facoltativo `reasoning_control`:
+i livelli di effort accettati dalla sua API nativa (`efforts`, dal più basso al
+più alto), il livello usato quando una richiesta non ne indica nessuno
+(`default`), il testo di ragionamento restituito dall'API nativa (`visible`:
+`raw`, `summary` o `none`), la documentazione con cui è stato verificato
+(`source`, e `verified` nel formato `YYYY-MM`) e, solo quando il parametro di
+effort abituale del protocollo non va bene, `params` ed `extra`. `params` indica un percorso per protocollo; `extra` (come `thinking` di Anthropic) viene inviato solo sul protocollo nativo del fornitore, mai attraverso un livello di traduzione su un altro. Il blocco è
+ammesso solo con `reasoning: true`; un nome di effort che ekte non conosce viene
+accettato con un avviso. I controlli sul ragionamento lo usano come riferimento,
+quindi va preso dalla documentazione ufficiale del fornitore.
+I controlli sul ragionamento (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) vengono eseguiti solo per un profilo con questo blocco: un
+modello di ragionamento senza di esso riceve un rilievo informativo «nessun
+riferimento», nessuna sonda e nessun punteggio.
+Il campo opzionale `validates` (predefinito `true`) dice se l'API nativa
+rifiuta con un 4xx un valore di effort fuori da `efforts`; impostatelo a `false`
+solo quando il fornitore documenta (o è stato visto) accettare qualsiasi valore,
+e `reasoning_support` segnala allora un valore non valido accettato come
+informativo. Un profilo che lo omette mantiene il suo hash di profilo.
+`reasoning_support` solleva il suo rilievo HIGH solo sul protocollo nativo del
+fornitore, che ekte ricava dal profilo invece di memorizzarlo: un modello con il
+formato degli strumenti `anthropic_tool_use` parla Anthropic Messages; un
+fornitore con `openai_function` e `openai_compatible: true` parla Chat
+Completions, e OpenAI anche la Responses API; qualsiasi altro formato (come
+`gemini_function`) non è nessuno dei protocolli di ekte.
+
 Ogni rapporto registra il profilo rispetto a cui ha verificato (`knowledge`:
 fornitore, modello, come è stato risolto l'id, la sua origine e un'istantanea
 completa con il suo hash del contenuto), così un rapporto resta verificabile anche

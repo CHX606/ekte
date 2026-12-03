@@ -191,8 +191,11 @@ det teller ikke for sikkerheten.
 | Reelt kontekstvindu og avkorting | `context_window` | Kontekstvindu | `deep` |
 | Modellidentitet og fingeravtrykk for nedgradering | `model_identity` | Modellidentitet | `standard` |
 | Kvalitets-/nedgraderingsvurdering ved LLM-dommer | `quality_judge` | Modellidentitet | `deep` (bare med `--judge`) |
+| Støtte for resonneringsinnsats | `reasoning_support` | Modellidentitet | `standard` |
+| Resonneringskanal | `reasoning_channel` | Modellidentitet | `deep` |
 | Verifisering av påståtte egenskaper | `capability` | Påståtte egenskaper | `standard` |
 | Verifisering av multimodale (syn-)egenskaper | `vision` | Påståtte egenskaper | `deep` |
+| Resonneringsinnsats | `reasoning_effort` | Påståtte egenskaper | `deep` |
 | Ekte strømming | `streaming` | Ekte strømming | `standard` |
 | Revisjon av token-/forbruksfakturering | `billing` | Fakturering og forbruk | `standard` |
 | Pålitelighet og forsinkelse ved samtidighet | `reliability` | Pålitelighet ved samtidighet | `standard` |
@@ -210,6 +213,9 @@ det teller ikke for sikkerheten.
   `--judge`); **full** kjører de samme detektorene som deep og måler ytelsen både
   med og uten strømming; **custom** kjører hver detektor i de valgte
   dimensjonene med dybden deep.
+  Av resonneringskontrollene kjører **standard** `reasoning_support`, **deep**
+  legger til `reasoning_channel` og `reasoning_effort`, og **full** kjører
+  `reasoning_effort` over hvert støttede innsatsnivå i stedet for to.
 - **Ren kode (standard):** alle detektorer unntatt `quality_judge` avgjør med
   deterministisk kode — streng- og regex-kontroller, regning, tidsstatistikk.
   Ingen ekstra modell trengs.
@@ -228,6 +234,10 @@ det teller ikke for sikkerheten.
   høy med en referanse, og bare når minst to kjernedimensjoner faktisk ble
   sammenlignet med den (se
   [Sikkerhet i konklusjonen](#sikkerhet-i-konklusjonen)).
+  Resonneringskontrollene gjentar de avgjørende probene sine mot referansen:
+  `reasoning_support` nivåene med uventet utfall, `reasoning_channel` sine to
+  prøver og `reasoning_effort` hele stigen, der referansens resonneringstakt
+  også setter taket for faktureringskontrollen dens.
 - **Kunnskapsbase:** den oppgitte modellens profil (`ekte/knowledge/data/*.yaml`
   pluss dine egne oppføringer i `kb.db`) leverer det oppgitte kontekstvinduet,
   maks utdata, tokenizer, egenskapsflagg, identitetsnøkkelord og
@@ -260,6 +270,13 @@ det teller ikke for sikkerheten.
   determinisme, maksimal utdata, forespørselsattributter, strømming) gjenkjenner den alle
   på samme måte: profilen sier det, klienten har lært det av en slik
   gjentakelse, eller et svar rapporterer resonneringstokens.
+  Resonneringskontrollene verifiserer selve resonneringen – hvilke
+  innsatsnivåer endepunktet godtar (`reasoning_support`), om modellen
+  resonnerer i det hele tatt og i hvilken kanal (`reasoning_channel`), og om
+  mer innsats gir mer resonnering (`reasoning_effort`) – og kjører bare når
+  profilen har en `reasoning_control`-blokk (godtatte innsatsnivåer,
+  standardnivå, synlig resonnering, forespørselsparameter); uten den sender de
+  ingenting og melder «ingen referanse».
 - **Forespørselsparametere:** resonnerende modeller avviser noen parametere: på
   Chat Completions `max_tokens` (de tar `max_completion_tokens`), og på alle
   protokoller samplingsparametere som `temperature`. Klienten utelater
@@ -488,6 +505,9 @@ pålitelig referanse for å skille modellens atferd fra mellomleddets.
 åpen bakende), og signaler om `downgrade.reasoning-collapse`,
 `downgrade.quantized-distilled` og `downgrade.partial-probabilistic-routing` når
 de endrer atferden.
+`reasoning_channel` sjekker `downgrade.reasoning-collapse` direkte, og
+`reasoning_support` legger til innsatsnivåene en modell godtar som
+identitetsbevis.
 
 ### `model_identity` — Modellidentitet og fingeravtrykk for nedgradering
 
@@ -638,12 +658,127 @@ sammenligningsmodus mot det nøyaktige oppgitte snapshotet.
 fordelingsbaserte tester med to utvalg og sampling i stort volum for
 sannsynlighetsbasert ruting er forskningsretninger, ikke nåværende kontroller.
 
+### `reasoning_support` — Støtte for resonneringsinnsats
+
+**Slik fungerer det.** Fra standard og opp, og bare når profilen oppgir en
+resonneringsmodell med en `reasoning_control`-blokk i kunnskapsbasen; ellers
+sendes og vurderes ingenting. Hvilke innsatsnivåer en modell godtar varierer
+mellom modeller fra samme leverandør, så dette er identitetsbevis på modellnivå.
+En ugyldig kontrollverdi og hvert kjente nivå (`none` til `max`, pluss andre
+nivåer i profilen) sendes én gang på protokollens innsatssti, uten
+parametertilpasning og med plass til 1024 utdatatokener. Prompten er en kort forespørsel i én av flere formuleringer, valgt ut fra kjøringens nonce, slik at ingen fast tekst kjennetegner proben; alle kall i en kjøring sender samme tekst.
+Kontrollen regnes som
+validert bare når den avvises med 4xx mens minst ett nivå kunnskapsbasen oppgir
+ble godtatt med samme body: da gjelder avvisningen innsatsverdien, ikke
+forespørselen. En 408, 425 eller 429 er et midlertidig svar, ikke en avvisning,
+og teller som ikke noe svar for kontrollen og for hvert nivå. Bak en validert
+kontroll må et nivå kunnskapsbasen oppgir godtas og et den ikke oppgir avvises.
+Uten validert kontroll beviser en godkjenning ingenting, så ingen godtatte nivåer
+telles og poengsummen kommer bare fra kontrollen. Når kunnskapsbasen sier at
+leverandøren ikke validerer verdien (`validates: false`), eller referansen også
+godtar den, er en godtatt kontroll informativ. Et nivå som skulle avvises, men
+godtas, sendes en gang til og er HIGH bare når begge kallene godtas, kontrollen
+var validert og proben kjørte på leverandørens native protokoll (Anthropic
+Messages for Claude-modeller, Chat Completions for leverandører hvis eget API
+snakker det, og i tillegg Responses API for OpenAI; se veiledningen for
+kunnskapsbasen), eller når referansen på samme protokoll avviser nivået. På en
+annen protokoll kan et oversettelseslag validere mot sitt eget vokabular og gjøre
+et ekte, men ikke støttet nivå om til et modellen tar, så utfallet begrenses til
+middels. I sammenligningsmodus går nivåene som avvises eller godtas utenfor den
+native protokollen også til referansen, som skiller et relé som dropper et nivå
+fra en begrensning i modellen; en godtatt kontroll går også til referansen.
+
+| Kontroll | Utfall | Status | Effekt |
+|---|---|---|---|
+| `reasoning_support.control` | Den ugyldige innsatsverdien ble avvist med 4xx mens et nivå kunnskapsbasen oppgir ble godtatt: parameteren når et endepunkt som validerer den; telles ikke. | Info | Telles ikke |
+|  | Den ugyldige innsatsverdien ble godtatt: reléet fjerner parameteren eller validerer den ikke. | Advarsel · Lav | 60 poeng |
+|  | Den ugyldige innsatsverdien ble godtatt, ettersom kunnskapsbasen sier at leverandøren ikke validerer den; telles ikke. | Info | Telles ikke |
+|  | Den ugyldige innsatsverdien ble godtatt, og referansen godtar den også; telles ikke. | Info | Telles ikke |
+|  | Den ugyldige innsatsverdien ble avvist med 4xx, men ingen nivåer kunnskapsbasen oppgir ble godtatt, så avvisningen kan gjelde forespørselen, ikke verdien; telles ikke. | Uavklart · Lav | Telles ikke |
+|  | Serverfeil eller ikke noe svar; telles ikke. | Uavklart · Lav | Telles ikke |
+| `reasoning_support.level` (Nivåer for resonneringsinnsats) | Et nivå kunnskapsbasen oppgir ble godtatt, mens den ugyldige verdien ble avvist. | Bestått | 100 poeng |
+|  | Et nivå kunnskapsbasen oppgir ble godtatt, men det er ikke vist at den ugyldige verdien avvises, så godkjenningen beviser ingenting; telles ikke. | Info | Telles ikke |
+|  | Et nivå som kunnskapsbasen ikke oppgir, ble avslått med en 4xx. | Bestått | 100 poeng |
+|  | Et nivå kunnskapsbasen ikke oppgir ble avvist, men det ble også hvert nivå den oppgir, så avvisningen kan gjelde forespørselen; telles ikke. | Uavklart · Lav | Telles ikke |
+|  | Et nivå som kunnskapsbasen oppgir, ble avvist med en 4xx, uten referanse å sammenligne med. | Advarsel · Middels | 30 poeng |
+|  | Et nivå som kunnskapsbasen oppgir, ble avvist med en 4xx, mens referansen godtar det. | Ikke bestått · Middels | 15 poeng |
+|  | Et nivå som kunnskapsbasen oppgir, ble også avvist av referansen: en grense i modellen; telles ikke. | Info | Telles ikke |
+|  | Et nivå den oppgitte modellen avviser ble godtatt i to kall, mens den ugyldige verdien ble avvist, på leverandørens native protokoll eller med referansen som avviser det: en annen modell leveres. | Ikke bestått · Høy | 0 poeng |
+|  | Et nivå den oppgitte modellen avviser ble godtatt i to kall, mens den ugyldige verdien ble avvist, men ikke på leverandørens native protokoll: et oversettelseslag kan gjøre nivået om til et modellen tar. | Advarsel · Middels | 30 poeng |
+|  | Et nivå kunnskapsbasen ikke oppgir ble godtatt, men det er ikke vist at den ugyldige verdien avvises, så dette beviser ingenting; telles ikke. | Uavklart · Lav | Telles ikke |
+|  | Et nivå som den oppgitte modellen avslår, ble godtatt én gang, men ikke ved gjentakelsen; telles ikke. | Uavklart · Lav | Telles ikke |
+|  | Serverfeil eller ikke noe svar; telles ikke. | Uavklart · Lav | Telles ikke |
+| `reasoning_support.applicable` | Profilen oppgir ikke en resonnerende modell, så ingen innsatsnivå ble sendt. | Info | Telles ikke |
+|  | Kunnskapsbasen har ingen referanse for resonneringskontroll for denne modellen, så ingen innsatsnivå ble sendt. | Info | Telles ikke |
+
+**Forbehold.** Resultatet er bare så godt som kunnskapsbasens nivåliste; en
+leverandør som legger et nivå til en modell, får det til å se godtatt uten
+støtte ut til profilen oppdateres. Et relé som fjerner parameteren, gjør hvert
+nivå uverifiserbart i stedet for mistenkelig, og bare kontrollen vurderes. En
+leverandør hvis native API ikke er noen av ektes protokoller (f.eks. Gemini),
+får aldri HIGH uten referanse.
+
+### `reasoning_channel` — Resonneringskanal
+
+**Slik virker den.** Deep og full, og bare når profilen oppgir en
+resonneringsmodell med en `reasoning_control`-blokk i kunnskapsbasen; ellers
+sendes ingenting og ingenting telles. En liten gåte (det minste tallet med tre
+gitte rester; tallene, ordlyden og svarnøkkelordet endres for hver kjøring, slik
+at ingen fast formulering kjennetegner proben) sendes to ganger med innsatsen
+`high`, eller det høyeste støttede nivået under, uten strømming og med plass til
+8192 utdata-tokens. En prøve viser resonnering når bruken spesifiserer
+resonneringstokens, når resonneringstekst eller -blokker kommer tilbake, eller
+når de rapporterte utdata-tokenene er minst 1,5 ganger det synlige svaret og
+minst 20 flere. Resonneringstokens som bruken oppgir (256 eller flere), må passe
+med tiden forespørselen tok: høyst 3 ganger referansens egen rate i
+sammenligningsmodus, ellers 3 ganger profilens dekoderate, ellers 10 000 tokens
+per sekund, godt over de raskeste kjente vertene. En prøve som oppgir dem
+raskere, godskrives ikke og gjør tilstedeværelsen til en middels advarsel, for
+et relé kan skrive hvilket som helst tall i bruken, men ikke spare tiden.
+Tilstedeværelse: begge prøvene besvart og ingen viser resonnering er HIGH, en
+erstatning uten resonnering (`downgrade.reasoning-collapse`); en mislykket prøve
+gjør at den ikke vurderes. Form, vurdert bare når resonnering er til stede: rå
+resonneringstekst i begge prøvene fra en modell der kunnskapsbasen sier
+`visible: none`, er HIGH. Tekst er rå når lengden (4 tegn per token) er minst en
+firedel av de oppgitte resonneringstokenene, eller når den kommer på en kanal
+bare for råtekst i leverandørens native protokoll (Responses `reasoning_text`).
+Tekst i sammendragsstørrelse, eller tekst i bare én prøve, kan komme fra et relé
+som legger til sammendrag, og er informativ. Ingen tekst der oppføringen sier
+`raw` eller `summary`, er en lav advarsel. Råtekst mot sammendrag telles ellers
+ikke; bevisene registrerer resonneringstegn mot resonneringstokens, de oppgitte
+tokenene per sekund og om gåten ble løst. Svaret telles ikke: en sterk modell
+uten resonnering løser også en liten restgåte, og en ekte resonneringsmodell kan
+ta feil, så riktigheten skiller de to i ingen retning. I sammenligningsmodus får
+referansen de samme to prøvene: en referanse uten resonnering gjør at
+tilstedeværelsen ikke vurderes, og en referanse som returnerer tekst i samme
+kanal, gjør uventet tekst om til samsvar.
+
+| Kontroll | Utfall | Status | Effekt |
+|---|---|---|---|
+| `reasoning_channel.presence` | Den oppgitte resonneringsmodellen viser et resonneringssignal ved høy innsats. | Bestått | 100 poeng |
+|  | Ikke noe resonneringssignal i noen av de to prøvene ved høy innsats: en modell uten resonnering leveres. | Ikke bestått · Høy | 0 poeng |
+|  | Resonneringstokens ble rapportert, men svaret kom for raskt til å ha produsert dem: den rapporterte resonneringen godskrives ikke. | Advarsel · Middels | 30 poeng |
+|  | En prøve mislyktes, eller referansen viser heller ingen resonnering; telles ikke. | Uavklart · Lav | Telles ikke |
+| `reasoning_channel.shape` | Resonneringstekst returneres eller holdes tilbake slik den oppgitte modellens native API gjør. | Bestått | 100 poeng |
+|  | Rå resonneringstekst ble returnert i begge prøvene der den oppgitte modellens native API ikke returnerer noen: en annen modell leveres. | Ikke bestått · Høy | 0 poeng |
+|  | Resonneringstekst ble returnert der den oppgitte modellens native API ikke returnerer noen, men bare i sammendragsstørrelse eller i én prøve: et relé kan legge til sammendrag; telles ikke. | Info | Telles ikke |
+|  | Resonneringstekst var forventet, men mangler: et relé eller en protokolloversettelse kan fjerne den. | Advarsel · Lav | 70 poeng |
+|  | Ingen resonnering ble bekreftet, så formen ble ikke vurdert; telles ikke. | Uavklart · Lav | Telles ikke |
+| `reasoning_channel.applicable` | Profilen oppgir ikke en resonneringsmodell, så ingen resonneringsprøve ble sendt. | Info | Telles ikke |
+|  | Kunnskapsbasen har ingen referanse for resonneringskontroll for denne modellen, så ingen resonneringsprøve ble sendt. | Info | Telles ikke |
+
+**Forbehold.** Formvurderingen bygger på kunnskapsbasens felt `visible`; en leverandør som
+begynner å returnere resonneringstekst, får den oppgitte modellen til å se
+erstattet ut til profilen oppdateres (en referanse fanger det opp). Reléer som
+oversetter mellom protokoller, kan fjerne resonneringsfelt; derfor er manglende
+tekst bare en lav advarsel. Tidskontrollen fanger oppdiktede resonneringstokens, ikke utfylling med en tilsvarende forsinkelse, og en kort oppdiktet resonneringstekst alene teller fortsatt som et resonneringssignal.
+
 ---
 
 ## `capability` — Påståtte egenskaper
 
 **Fanger.** `capability.json-tool-fakery`: verktøykall, JSON-modus, strenge
-skjemaer, utdatalengde eller syn som påstås, men ikke leveres — eller
+skjemaer, utdatalengde, syn eller resonneringsinnsats som påstås, men ikke leveres — eller
 *over*oppfylles, et hint om en erstatning.
 
 ### `capability` — Verifisering av påståtte egenskaper
@@ -743,6 +878,70 @@ pålitelig nevne fargen.
 JSON; én probe per egenskap er et signal, ikke en rate. Oversettelse mellom
 dialekter omformer med rette JSON for verktøykall. Proben for maks utdata prøver
 ikke hele det oppgitte taket. Ett bilde er en indikasjon, ikke bevis.
+
+### `reasoning_effort` — Resonneringsinnsats
+
+**Slik virker den.** Deep, full og custom (Påståtte egenskaper), og bare når
+profilen oppgir en resonneringsmodell med en `reasoning_control`-blokk i
+kunnskapsbasen; ellers sendes ingenting og ingenting vurderes. Stigen er i deep
+og custom det laveste støttede innsatsnivået og `high` (eller det høyeste
+støttede nivået under), og i full hvert støttet nivå i profilens rekkefølge (et
+leverandørspesifikt nivå der leverandøren plasserer det); en modell med bare ett
+nivå gir ingen kontrast, og ingenting sendes. Hvert nivå får kjøringens gåte to
+ganger, uten strømming og med plass til 8192 utdatatokener, flettet (hvert nivå
+én gang med én gåte, så hvert nivå igjen med en annen) og én forespørsel om
+gangen, slik at svingninger i reléets last ikke ser ut som en effekt. Per prøve
+er resonneringsmengden R de rapporterte resonneringstokenene, ellers de
+rapporterte utdatatokenene minus det lokale anslaget for det synlige svaret,
+ellers resonneringstegnene delt på 4; tiden T er forespørselens totale
+forsinkelse; begge tas som median per nivå. Effekt: `scales` når median R på
+øverste nivå er minst 1,5 ganger det laveste nivåets og median T er lengre; i
+full må også Spearmans rangkorrelasjon mellom nivårekkefølgen og median R være
+minst 0,6 (nivåene imellom er belegg, ikke vurdert for seg). Svarer færre enn
+tre nivåer på en stige med tre eller flere, rangeres ikke rekkefølgen og
+effekten vurderes ikke; en stige med to nivåer vurderes som i deep. En median R
+under 128 tokener på øverste nivå betyr at gåten ikke krevde resonnering: ikke
+vurdert, aldri flat. Resonnering som vokser uten lengre median for T, vurderes
+ikke: med to prøver per nivå avgjør køjitter tiden, og om tokenene er ekte, er
+faktureringskontrollens spørsmål. Uten en referanse som skalerer, krever `flat`
+og `weak` en median for R på minst 512 tokener på øverste nivå, siden en modell
+med adaptiv tenkning kan avgjøre at gåten trenger lite tenkning ved enhver
+innsats (under det: ikke vurdert); et øverste nivå på minst 1,2 ganger det
+laveste som ikke oppfyller regelen over (i full også 1,5 ganger utenfor
+nivårekkefølgen), er `weak`, en advarsel, og mindre er `flat`. Fakturering: ΔR
+og ΔT er forskjellene mellom medianene på øverste og laveste nivå; `phantom` når
+hver prøve spesifiserer resonneringstokenene sine, ΔR er minst 256 (token-gulvet
+i tidskontrollen per forespørsel i `reasoning_channel`), og tiden ΔR trenger ved
+taket, overstiger ΔT med mer enn latensstøyen: det største latensspennet mellom
+ett nivås prøver, minst 1 s. Taket er 3 × den øvre enden av profilens
+`performance.decode_tps`, ellers 10 000 tokener/s, godt over de raskeste kjente
+vertene. Disse tersklene (128, 512, 1,2, 1,5, 0,6, 256, 1 s) er ukalibrerte
+første anslag. I sammenligningsmodus får referansen samme stige: et flatt mål
+mot en referanse som skalerer er `ignored_by_relay`, begge flate er ikke
+vurdert, og taket blir 3 × referansens egen implisitte rate. Belegget viser per
+nivå hver prøves R, T og kilden til R, medianene, forholdet, ρ (full), ΔR, ΔT,
+den implisitte raten og taket med opphav.
+
+| Kontroll | Utfall | Status | Effekt |
+|---|---|---|---|
+| `reasoning_effort.effect` (Effekt av resonneringsinnsatsen) | Høyere innsats får modellen til å resonnere mer og bruke lengre tid. | Bestått | 100 poeng |
+|  | Høyere innsats gir ikke mer resonnering: innsatsparameteren fjernes eller låses. | Ikke bestått · Middels | 30 poeng |
+|  | Høyere innsats gir bare litt mer resonnering, eller gir den utenfor nivårekkefølgen, uten referanse å sammenligne med: parameteren kan være låst, eller modellen vurderte gåten som enkel. | Advarsel · Lav | 60 poeng |
+|  | Høyere innsats gir ikke mer resonnering på reléet mens referansen skalerer: reléet ignorerer innsatsparameteren. | Ikke bestått · Middels | 15 poeng |
+|  | Bare ett innsatsnivå, en mislykket prøve, en gåte som trengte lite resonnering, resonnering som vokste uten å ta lengre tid, eller en referanse som heller ikke skalerer; telles ikke. | Uavklart · Lav | Telles ikke |
+| `reasoning_effort.billing` | De rapporterte resonneringstokenene vokser ikke raskere enn tiden det tar å produsere dem. | Bestått | 100 poeng |
+|  | Resonneringstokenene vokser uten tiden det tar å produsere dem: den rapporterte bruken er oppblåst. | Ikke bestått · Middels | 30 poeng |
+|  | Ingen rapporterte resonneringstokener eller ingen forskjell mellom innsatsnivåene; telles ikke. | Uavklart · Lav | Telles ikke |
+| `reasoning_effort.applicable` | Profilen oppgir ingen resonneringsmodell, så ingen innsatsstige ble sendt. | Info | Telles ikke |
+|  | Kunnskapsbasen har ingen referanse for resonneringskontroll for denne modellen, så ingen innsatsstige ble sendt. | Info | Telles ikke |
+
+**Forbehold.** Forsinkelsen inkluderer kø og nettverk, så faktureringskontrollen
+flagger bare rater langt over enhver plausibel dekodingshastighet; et relé som
+blåser opp tokener og forsinker svarene tilsvarende, blir ikke fanget.
+Nabonivåer kan med rette resonnere omtrent like mye, og en modell kan bestemme
+at gåten trenger lite tenking på alle nivåer; derfor er ingen utfall høye.
+Anslått resonnering (uten spesifisert bruk) teller for effekten, men er aldri
+belegg for fakturering.
 
 ---
 
@@ -876,7 +1075,7 @@ heuristikken teller for lavt), flagges ikke, og heller ikke, i reserveløsningen
 med én forespørsel, prompt-tokens under 2,5× estimatet. Sammenligningsmodus med
 en referanse av samme modell fanger mer enn 3 %. Hvis den leverte modellen er en annen enn
 den oppgitte, er den «riktige» tokenizeren ukjent. Skjulte resonneringstokens kan
-ikke telles utenfra. Tre størrelser opptil omtrent 2 400 tokens skiller en
+ikke telles utenfra. Fra `deep` sammenligner `reasoning_effort.billing` rapporterte resonneringstokens med tiden de tok, og fanger slik oppblåste resonneringstokens. Tre størrelser opptil omtrent 2 400 tokens skiller en
 proporsjonal faktor fra en fast overhead; en multiplikator som først slår inn
 ved mye større prompter, forblir usett.
 
@@ -1411,14 +1610,14 @@ De 16 relétriksene fra undersøkelsen fordeler seg slik på ekte.
 
 | # | Triks (ID) | Alvorlighet | Detektor(er) | Nåværende dekning |
 |---|---|---|---|---|
-| 1 | `downgrade.silent-substitution` | kritisk | `model_identity`, `quality_judge` | selvidentifikasjon, fingeravtrykk, `model`-felt; dommer; sammenligningsmodus |
-| 2 | `downgrade.reasoning-collapse` | kritisk | `model_identity`, `quality_judge` | bare fingeravtrykk og dommer; ingen egen vanskelighetsstige ennå |
+| 1 | `downgrade.silent-substitution` | kritisk | `model_identity`, `quality_judge`, `reasoning_support` | selvidentifikasjon, fingeravtrykk, `model`-felt; dommer; sammenligningsmodus; godtatte innsatsnivåer (`reasoning_support`) |
+| 2 | `downgrade.reasoning-collapse` | kritisk | `reasoning_channel`, `reasoning_effort`, `model_identity`, `quality_judge` | ingen resonneringssignal ved høy innsats på en gåteprobe (`reasoning_channel.presence`); et innsatsnivå som forkastes eller låses (`reasoning_effort.effect`); fingeravtrykk og dommer |
 | 3 | `downgrade.quantized-distilled` | høy | `quality_judge`, `model_identity` | dommer med en referanse; ingen fordelingstest ennå |
 | 4 | `downgrade.partial-probabilistic-routing` | høy | `model_identity` | bare hvis de utvalgte forespørslene treffer erstatningen; sampling i stort volum står på veikartet |
 | 5 | `context.window-truncation` | høy | `context_window` | stige med nål ved kanten + binærsøk; målt mot oppgitt |
 | 6 | `context.lost-in-middle-rag` | høy | `context_window` | dybdene 0,1/0,5/0,9 ved en middels størrelse |
 | 7 | `stream.fake-streaming` | middels | `streaming` | antall biter, tidspunkt for første token, jevnhet i oppholdene |
-| 8 | `billing.usage-inflation` | høy | `billing` | stigningstallet for rapporterte prompttokens over tre promptstørrelser mot et heuristisk anslag; i sammenligningsmodus referansens eksakte tall |
+| 8 | `billing.usage-inflation` | høy | `billing`, `reasoning_effort` | stigningstallet for rapporterte prompttokens over tre promptstørrelser mot et heuristisk anslag; i sammenligningsmodus referansens eksakte tall; rapporterte resonneringstokens uten tiden de tar (`reasoning_effort.billing`, fra deep) |
 | 9 | `billing.missing-usage` | middels | `billing`, `protocol_response`, `streaming` | om usage finnes, fordelingen og regnestykket; usage-bit i strømmen |
 | 10 | `privacy.prompt-logging-leakage` | høy | `prompt_cache` | prefiksbufring etter TTFT (til informasjon); deling mellom brukere og logging kan fortsatt ikke bevises med én nøkkel |
 | 11 | `infra.shared-upstream-key` | høy | — | veikart (kvote som synker i ro, lekkede forespørsels-ID-er fra oppstrøms) |

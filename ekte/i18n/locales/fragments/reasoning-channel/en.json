@@ -1,0 +1,29 @@
+{
+ "strings": {
+  "Reasoning channel": "Reasoning channel",
+  "The claimed reasoning model shows a reasoning signal at high effort.": "The claimed reasoning model shows a reasoning signal at high effort.",
+  "No reasoning signal in either sample at high effort: a non-reasoning model is served.": "No reasoning signal in either sample at high effort: a non-reasoning model is served.",
+  "Reasoning tokens were reported, but the answer came back too fast to have produced them: the reported reasoning is not credited.": "Reasoning tokens were reported, but the answer came back too fast to have produced them: the reported reasoning is not credited.",
+  "A sample failed, or the baseline shows no reasoning either; not counted.": "A sample failed, or the baseline shows no reasoning either; not counted.",
+  "Reasoning text is returned or withheld as the claimed model's native API does.": "Reasoning text is returned or withheld as the claimed model's native API does.",
+  "Raw reasoning text was returned in both samples where the claimed model's native API returns none: another model is served.": "Raw reasoning text was returned in both samples where the claimed model's native API returns none: another model is served.",
+  "Reasoning text was returned where the claimed model's native API returns none, but only summary-sized or in one sample: a relay may add summaries; not counted.": "Reasoning text was returned where the claimed model's native API returns none, but only summary-sized or in one sample: a relay may add summaries; not counted.",
+  "Reasoning text was expected but missing: a relay or protocol translation may drop it.": "Reasoning text was expected but missing: a relay or protocol translation may drop it.",
+  "No reasoning was confirmed, so its shape was not judged; not counted.": "No reasoning was confirmed, so its shape was not judged; not counted.",
+  "The profile does not claim a reasoning model, so no reasoning probe was sent.": "The profile does not claim a reasoning model, so no reasoning probe was sent.",
+  "The knowledge base has no reasoning control reference for this model, so no reasoning probe was sent.": "The knowledge base has no reasoning control reference for this model, so no reasoning probe was sent.",
+  "Reasoning present": "Reasoning present",
+  "No reasoning at high effort": "No reasoning at high effort",
+  "Reported reasoning too fast": "Reported reasoning too fast",
+  "Reasoning presence not assessed": "Reasoning presence not assessed",
+  "Reasoning output as expected": "Reasoning output as expected",
+  "Unexpected reasoning text": "Unexpected reasoning text",
+  "Unexpected summary text": "Unexpected summary text",
+  "Reasoning text missing": "Reasoning text missing",
+  "Reasoning output not assessed": "Reasoning output not assessed",
+  "A claimed reasoning model that never reasons at high effort is a substitute: ask the relay which model it serves.": "A claimed reasoning model that never reasons at high effort is a substitute: ask the relay which model it serves.",
+  "The usage reports reasoning the response time cannot account for: ask the relay which model it serves and how it counts reasoning tokens.": "The usage reports reasoning the response time cannot account for: ask the relay which model it serves and how it counts reasoning tokens.",
+  "The claimed model's native API returns no reasoning text: ask the relay which model it serves.": "The claimed model's native API returns no reasoning text: ask the relay which model it serves.",
+  "A relay that passes the reasoning output through lets you see what the model thought.": "A relay that passes the reasoning output through lets you see what the model thought."
+ }
+}

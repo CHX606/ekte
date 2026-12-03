@@ -1,0 +1,29 @@
+{
+ "strings": {
+  "Reasoning channel": "Canal de raisonnement",
+  "The claimed reasoning model shows a reasoning signal at high effort.": "Le modèle de raisonnement annoncé montre un signal de raisonnement à effort élevé.",
+  "No reasoning signal in either sample at high effort: a non-reasoning model is served.": "Aucun signal de raisonnement dans les deux échantillons à effort élevé : un modèle sans raisonnement est servi.",
+  "Reasoning tokens were reported, but the answer came back too fast to have produced them: the reported reasoning is not credited.": "Des jetons de raisonnement ont été déclarés, mais la réponse est revenue trop vite pour les avoir produits : le raisonnement déclaré n'est pas pris en compte.",
+  "A sample failed, or the baseline shows no reasoning either; not counted.": "Un échantillon a échoué, ou la référence ne montre pas de raisonnement non plus ; non comptabilisé.",
+  "Reasoning text is returned or withheld as the claimed model's native API does.": "Le texte de raisonnement est renvoyé ou retenu comme le fait l'API native du modèle annoncé.",
+  "Raw reasoning text was returned in both samples where the claimed model's native API returns none: another model is served.": "Du texte de raisonnement brut a été renvoyé dans les deux échantillons là où l'API native du modèle annoncé n'en renvoie aucun : un autre modèle est servi.",
+  "Reasoning text was returned where the claimed model's native API returns none, but only summary-sized or in one sample: a relay may add summaries; not counted.": "Du texte de raisonnement a été renvoyé là où l'API native du modèle annoncé n'en renvoie aucun, mais seulement de la taille d'un résumé ou dans un seul échantillon : un relais peut ajouter des résumés ; non compté.",
+  "Reasoning text was expected but missing: a relay or protocol translation may drop it.": "Du texte de raisonnement était attendu mais manque : un relais ou une traduction de protocole peut le supprimer.",
+  "No reasoning was confirmed, so its shape was not judged; not counted.": "Aucun raisonnement n'a été confirmé, sa forme n'a donc pas été évaluée ; non comptabilisé.",
+  "The profile does not claim a reasoning model, so no reasoning probe was sent.": "Le profil n'annonce pas de modèle de raisonnement, aucune sonde de raisonnement n'a donc été envoyée.",
+  "The knowledge base has no reasoning control reference for this model, so no reasoning probe was sent.": "La base de connaissances n'a pas de référence de contrôle du raisonnement pour ce modèle, aucune sonde de raisonnement n'a donc été envoyée.",
+  "Reasoning present": "Raisonnement présent",
+  "No reasoning at high effort": "Aucun raisonnement à effort élevé",
+  "Reported reasoning too fast": "Raisonnement déclaré trop rapide",
+  "Reasoning presence not assessed": "Présence du raisonnement non évaluée",
+  "Reasoning output as expected": "Sortie de raisonnement conforme",
+  "Unexpected reasoning text": "Texte de raisonnement inattendu",
+  "Unexpected summary text": "Texte de résumé inattendu",
+  "Reasoning text missing": "Texte de raisonnement manquant",
+  "Reasoning output not assessed": "Sortie de raisonnement non évaluée",
+  "A claimed reasoning model that never reasons at high effort is a substitute: ask the relay which model it serves.": "Un modèle de raisonnement annoncé qui ne raisonne jamais à effort élevé est un substitut : demandez au relais quel modèle il sert.",
+  "The usage reports reasoning the response time cannot account for: ask the relay which model it serves and how it counts reasoning tokens.": "L'usage déclare un raisonnement que le temps de réponse ne peut expliquer : demandez au relais quel modèle il sert et comment il compte les jetons de raisonnement.",
+  "The claimed model's native API returns no reasoning text: ask the relay which model it serves.": "L'API native du modèle annoncé ne renvoie pas de texte de raisonnement : demandez au relais quel modèle il sert.",
+  "A relay that passes the reasoning output through lets you see what the model thought.": "Un relais qui transmet la sortie de raisonnement vous laisse voir ce que le modèle a pensé."
+ }
+}

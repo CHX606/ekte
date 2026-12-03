@@ -163,7 +163,7 @@ models:
   - deepseek
   - mistral
   fingerprints: []
-  notes: 'Open weights, 3.8B parameters, MIT (Hugging Face model card). Math-focused reasoning model. Release date in 2025 not confirmed (unverified). Context 128K tokens (model card). The Foundry partner-model doc lists 128,000 output tokens, which is unusual, so max_output_tokens follows that doc but is unverified against the card. Tool support not verified.'
+  notes: 'Open weights, 3.8B parameters, MIT (Hugging Face model card). Math-focused reasoning model. Release date in 2025 not confirmed (unverified). Context 128K tokens (model card). The Foundry partner-model doc lists 128,000 output tokens, which is unusual, so max_output_tokens follows that doc but is unverified against the card. Tool support not verified. No reasoning_control block: open weights with no first-party API recorded; reasoning is switched by the chat template or host, not by documented effort levels.'
 - id: microsoft/Phi-4-reasoning
   aliases:
   - microsoft/phi-4-reasoning
@@ -201,7 +201,7 @@ models:
   - deepseek
   - mistral
   fingerprints: []
-  notes: 'Open weights, 14B dense, MIT (Hugging Face model card). Released 2025-04-30 (per search summary of the card). Context 32K tokens (model card; the technical report notes truncation past it); 32,768 input and output tokens per the Foundry partner-model doc. Served on Azure AI Foundry. Knowledge cutoff not found. Tool support not verified.'
+  notes: 'Open weights, 14B dense, MIT (Hugging Face model card). Released 2025-04-30 (per search summary of the card). Context 32K tokens (model card; the technical report notes truncation past it); 32,768 input and output tokens per the Foundry partner-model doc. Served on Azure AI Foundry. Knowledge cutoff not found. Tool support not verified. No reasoning_control block: open weights with no first-party API recorded; reasoning is switched by the chat template or host, not by documented effort levels.'
 - id: microsoft/Phi-4-reasoning-plus
   aliases:
   - microsoft/phi-4-reasoning-plus
@@ -240,7 +240,7 @@ models:
   - deepseek
   - mistral
   fingerprints: []
-  notes: 'Open weights, 14B dense, MIT (Hugging Face model card). Phi-4-reasoning with an extra outcome-based RL stage. Released 2025-04-30 (per search summary). Context 32K tokens (model card). Max output not found in any source, so -1. Served on Azure AI Foundry. Tool support not verified.'
+  notes: 'Open weights, 14B dense, MIT (Hugging Face model card). Phi-4-reasoning with an extra outcome-based RL stage. Released 2025-04-30 (per search summary). Context 32K tokens (model card). Max output not found in any source, so -1. Served on Azure AI Foundry. Tool support not verified. No reasoning_control block: open weights with no first-party API recorded; reasoning is switched by the chat template or host, not by documented effort levels.'
 - id: microsoft/Phi-4-mini-flash-reasoning
   aliases:
   - microsoft/phi-4-mini-flash-reasoning
@@ -279,7 +279,7 @@ models:
   - deepseek
   - mistral
   fingerprints: []
-  notes: 'Open weights, 3.8B parameters, SambaY decoder-hybrid-decoder architecture, MIT (secondary sources; Hugging Face card not fetched, so the licence is unverified). Designed and tested for math reasoning only. Context 64K tokens (search summary of the card, read as 65,536; unverified). Release date not confirmed. Max output not found. Available on Azure AI Foundry, NVIDIA API Catalog and Hugging Face.'
+  notes: 'Open weights, 3.8B parameters, SambaY decoder-hybrid-decoder architecture, MIT (secondary sources; Hugging Face card not fetched, so the licence is unverified). Designed and tested for math reasoning only. Context 64K tokens (search summary of the card, read as 65,536; unverified). Release date not confirmed. Max output not found. Available on Azure AI Foundry, NVIDIA API Catalog and Hugging Face. No reasoning_control block: open weights with no first-party API recorded; reasoning is switched by the chat template or host, not by documented effort levels.'
 - id: microsoft/Phi-4-reasoning-vision-15B
   aliases:
   - microsoft/phi-4-reasoning-vision-15b
@@ -319,7 +319,7 @@ models:
   - deepseek
   - mistral
   fingerprints: []
-  notes: 'Open-weight multimodal model, 15B (a directory lists 15.1B), MIT, released 2026-03-04 (model card as reported in web search). Inputs text and image, text output; vision encoder up to 3,600 visual tokens; selective reasoning. Context 16,384 tokens (model card). Max output not found. Available for experimental use on Microsoft Foundry, GitHub and Hugging Face.'
+  notes: 'Open-weight multimodal model, 15B (a directory lists 15.1B), MIT, released 2026-03-04 (model card as reported in web search). Inputs text and image, text output; vision encoder up to 3,600 visual tokens; selective reasoning. Context 16,384 tokens (model card). Max output not found. Available for experimental use on Microsoft Foundry, GitHub and Hugging Face. No reasoning_control block: open weights with no first-party API recorded; reasoning is switched by the chat template or host, not by documented effort levels.'
 relay_red_flags:
 - A relay serving a Phi model answers "who made you" with GPT, Claude, Llama, Qwen, DeepSeek or Gemini rather than Phi / Microsoft (identity check).
 - A text-only Phi-4 or Phi-4-mini id accepts image input and returns image-grounded answers, or a Phi-4-multimodal id rejects image or audio input outright.

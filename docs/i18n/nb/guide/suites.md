@@ -5,15 +5,22 @@
 | Testsett | Detektorer | Kostnad |
 |---|---|---|
 | `smoke` | connectivity, security | svært lav |
-| `standard` | + protocol, protocol_request, protocol_response, model_identity, capability, streaming, billing, reliability | lav–middels |
-| `deep` | + context_window, determinism, vision, injected_prompt, integrity, prompt_cache, performance, quality_judge (med `--judge`) | høyere (prober for lang kontekst og tidsmåling koster tokens) |
-| `full` | detektorene i `deep`, med ytelsen målt både med og uten strømming | høyest |
+| `standard` | + protocol, protocol_request, protocol_response, model_identity, capability, streaming, billing, reliability, reasoning_support | lav–middels |
+| `deep` | + context_window, determinism, vision, injected_prompt, integrity, prompt_cache, performance, reasoning_channel, reasoning_effort, quality_judge (med `--judge`) | høyere (prober for lang kontekst og tidsmåling koster tokens) |
+| `full` | detektorene i `deep`, med ytelsen målt både med og uten strømming og `reasoning_effort` som prøver hvert støttede innsatsnivå | høyest |
 | `custom` | bare dimensjonene du velger, med dybden `deep` | avhenger av utvalget |
 
 Kontekstvindu-proben begrenses av `--max-context-tokens` (standard 200K), så det
 holder seg rimelig å revidere en modell med 1M tokens; et vindu større enn taket
 rapporteres som *verifisert opp til taket*, aldri som avkortet. `--only` /
 `--skip` kjører eller utelater enkeltdetektorer etter ID.
+
+Resonneringskontrollene (`reasoning_support`, `reasoning_channel`,
+`reasoning_effort`) kjører bare når kunnskapsbaseprofilen til den oppgitte
+modellen har en `reasoning_control`-blokk; ellers melder hver «ingen referanse»
+og sender ingenting. `reasoning_effort` sender forespørslene sine etter
+hverandre, hver med opptil 8 192 utdata-tokens: 4 på `deep` og `custom`, opptil
+14 på `full`, dobbelt så mange i sammenligningsmodus, så den er den tregeste av de tre.
 
 ## Egendefinert testsett
 

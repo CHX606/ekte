@@ -1,7 +1,7 @@
 # ekte knowledge base — Cohere (Toronto, Canada)
 # Auto-generated from web-verified research (2026-11-05). Edit freely.
 provider: cohere
-last_verified: '2026-11-05'
+last_verified: '2026-12-02'
 display_name: Cohere (Toronto, Canada)
 openai_compatible: true
 base_url_hints:
@@ -45,7 +45,7 @@ models:
   - qwen
   - alibaba
   fingerprints: []
-  notes: 'Newest Command model (docs.cohere.com/v1/docs/command-a-plus): 218B total / 25B active mixture-of-experts, 128K context, 64K max output. Vision input and reasoning per secondary sources (unverified on the official page). Licence NOT verified: one secondary source says Apache 2.0, which would make it the only open-weight Command model that is not CC-BY-NC; check before relying on it. Release date 2026-05 (secondary sources). Pricing not verified.'
+  notes: 'Newest Command model (docs.cohere.com/v1/docs/command-a-plus): 218B total / 25B active mixture-of-experts, 128K context, 64K max output. Reasoning confirmed by the Cohere model page (2026-12); vision input per secondary sources. Licence NOT verified: one secondary source says Apache 2.0, which would make it the only open-weight Command model that is not CC-BY-NC; check before relying on it. Release date 2026-05 (secondary sources). Pricing not verified. No reasoning_control block: the reasoning guide (2026-12) gives only an on/off switch (thinking.type, enabled by default) and a thinking token budget, no named effort levels.'
 - id: command-a-03-2025
   aliases:
   - c4ai-command-a-03-2025
@@ -121,7 +121,7 @@ models:
   - qwen
   - alibaba
   fingerprints: []
-  notes: 'Hybrid reasoning model, released 2025-08-21 (docs.cohere.com/changelog/2025-08-21-command-a-reasoning). 256K context and 32K max output (docs.cohere.com/docs/command-a-reasoning). Open weights on Hugging Face (CohereLabs/command-a-reasoning-08-2025) under CC-BY-NC, per the HF model card. Reasoning toggle details not verified.'
+  notes: 'Hybrid reasoning model, released 2025-08-21 (docs.cohere.com/changelog/2025-08-21-command-a-reasoning). 256K context and 32K max output (docs.cohere.com/docs/command-a-reasoning). Open weights on Hugging Face (CohereLabs/command-a-reasoning-08-2025) under CC-BY-NC, per the HF model card. Thinking on by default; thinking={type:disabled} turns it off and a token budget caps it (reasoning guide, 2026-12). No reasoning_control block: the reasoning guide (2026-12) gives only an on/off switch (thinking.type, enabled by default) and a thinking token budget, no named effort levels.'
 - id: command-a-translate-08-2025
   aliases:
   - command-a-translate
@@ -201,8 +201,8 @@ models:
   aliases:
   - command-r7b
   family: command-r
-  context_window_tokens: -1
-  max_output_tokens: -1
+  context_window_tokens: 128000
+  max_output_tokens: 4000
   knowledge_cutoff: '2024-06-01'
   tokenizer: cohere
   modalities:
@@ -233,13 +233,13 @@ models:
   - qwen
   - alibaba
   fingerprints: []
-  notes: 'Compact 7B model dated 2024-12 (HF CohereLabs/c4ai-command-r7b-12-2024, CC-BY-NC). Cohere lists it as a replacement for deprecated command models, so treated as served. Context and max output NOT verified on an official page (-1); third-party sites say 128K, unconfirmed. Tool support not verified.'
+  notes: Compact 7B model dated 2024-12 (HF CohereLabs/c4ai-command-r7b-12-2024, CC-BY-NC). Cohere lists it as a replacement for deprecated command models, so treated as served. Context and max output NOT verified on an official page (-1); third-party sites say 128K, unconfirmed. Tool support not verified. Context 128,000, max output 4,000 and knowledge cutoff 2024-06-01 per https://docs.cohere.com/docs/command-r7b (checked 2026-12).
 - id: command-r-plus-08-2024
   aliases: []
   family: command-r
-  context_window_tokens: -1
-  max_output_tokens: -1
-  knowledge_cutoff: null
+  context_window_tokens: 128000
+  max_output_tokens: 4000
+  knowledge_cutoff: '2024-06-01'
   tokenizer: cohere
   modalities:
   - text
@@ -269,13 +269,13 @@ models:
   - qwen
   - alibaba
   fingerprints: []
-  notes: 'Command R+ 2024-08 update (docs.cohere.com/docs/command-r-plus). Cohere deprecations (2025-09-15 changelog) retire command-r-plus-04-2024 and name command-r-plus-08-2024 as its replacement, so this id is treated as served. Context and max output NOT verified (-1); third-party sources give 128K context and 4K output, unconfirmed. Open weights CC-BY-NC per secondary sources. The bare names command-r-plus and command-r are NOT aliases of this model: they point at the deprecated 04-2024 and 03-2024 snapshots, which are not profiled, so a relay answering them is outside this entry.'
+  notes: 'Command R+ 2024-08 update (docs.cohere.com/docs/command-r-plus). Cohere deprecations (2025-09-15 changelog) retire command-r-plus-04-2024 and name command-r-plus-08-2024 as its replacement, so this id is treated as served. Context and max output NOT verified (-1); third-party sources give 128K context and 4K output, unconfirmed. Open weights CC-BY-NC per secondary sources. The bare names command-r-plus and command-r are NOT aliases of this model: they point at the deprecated 04-2024 and 03-2024 snapshots, which are not profiled, so a relay answering them is outside this entry. Context 128,000, max output 4,000 and knowledge cutoff 2024-06-01 per https://docs.cohere.com/docs/command-r-plus (checked 2026-12).'
 - id: command-r-08-2024
   aliases: []
   family: command-r
-  context_window_tokens: -1
-  max_output_tokens: -1
-  knowledge_cutoff: null
+  context_window_tokens: 128000
+  max_output_tokens: 4000
+  knowledge_cutoff: '2024-06-01'
   tokenizer: cohere
   modalities:
   - text
@@ -304,7 +304,7 @@ models:
   - qwen
   - alibaba
   fingerprints: []
-  notes: 'Command R 2024-08 update. Cohere deprecations (2025-09-15) retire command-r-03-2024 and name command-r-08-2024 as the replacement, so this id is treated as served. Context and max output NOT verified (-1). The bare name command-r is NOT an alias of this model (it is the deprecated 03-2024 snapshot), so a relay answering it is outside this entry.'
+  notes: Command R 2024-08 update. Cohere deprecations (2025-09-15) retire command-r-03-2024 and name command-r-08-2024 as the replacement, so this id is treated as served. Context and max output NOT verified (-1). The bare name command-r is NOT an alias of this model (it is the deprecated 03-2024 snapshot), so a relay answering it is outside this entry. Context 128,000, max output 4,000 and knowledge cutoff 2024-06-01 per https://docs.cohere.com/docs/command-r (checked 2026-12).
 - id: embed-v4.0
   aliases:
   - embed-v4
@@ -393,3 +393,6 @@ sources:
 - https://huggingface.co/CohereLabs/command-a-vision-07-2025
 - https://huggingface.co/CohereLabs/c4ai-command-r7b-12-2024
 - https://docs.cohere.com/docs/command-r7b
+- https://docs.cohere.com/docs/reasoning
+- https://docs.cohere.com/docs/command-a-plus
+- https://docs.cohere.com/docs/command-r

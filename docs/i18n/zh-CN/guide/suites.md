@@ -5,14 +5,18 @@
 | 套件 | 检测器 | 成本 |
 |---|---|---|
 | `smoke` | connectivity、security | 很低 |
-| `standard` | + protocol、protocol_request、protocol_response、model_identity、capability、streaming、billing、reliability | 低–中 |
-| `deep` | + context_window、determinism、vision、injected_prompt、integrity、prompt_cache、performance、quality_judge（需 `--judge`） | 较高（长上下文和计时探测会消耗 token） |
-| `full` | 与 `deep` 相同的检测器，性能在流式和非流式下各测一遍 | 最高 |
+| `standard` | + protocol、protocol_request、protocol_response、model_identity、capability、streaming、billing、reliability、reasoning_support | 低–中 |
+| `deep` | + context_window、determinism、vision、injected_prompt、integrity、prompt_cache、performance、reasoning_channel、reasoning_effort、quality_judge（需 `--judge`） | 较高（长上下文和计时探测会消耗 token） |
+| `full` | 与 `deep` 相同的检测器，性能在流式和非流式下各测一遍，`reasoning_effort` 测试每个支持的推理强度档位 | 最高 |
 | `custom` | 只运行你选择的维度，深度同 `deep` | 取决于所选维度 |
 
 上下文窗口探测受 `--max-context-tokens`（默认 200K）限制，因此审计 1M token 的模型也不会太贵。
 `--only` / `--skip` 可按 id 单独运行或跳过某些检测器。
 大于 `--max-context-tokens` 上限的窗口会报告为*已验证至上限*，绝不会报告为被截断。
+
+推理检查（`reasoning_support`、`reasoning_channel`、`reasoning_effort`）只在所声明模型的知识库档案带有
+`reasoning_control` 块时运行；否则每项都报告“无参考”，不发送任何请求。`reasoning_effort` 逐个发送请求，
+每个最多 8,192 个输出 token：`deep` 和 `custom` 上 4 个，`full` 上最多 14 个，对比模式下翻倍，因此是三项中最慢的。
 
 ## 自定义套件
 

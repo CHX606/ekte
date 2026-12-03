@@ -829,14 +829,6 @@ def condense_items(snapshot: str) -> str:
     return "\n".join(out)
 
 
-def mask_kb_totals(snapshot: str, profiles: dict[str, Any]) -> str:
-    """The Knowledge page's model and provider totals grow with every release:
-    mask exactly those numbers (in any language), so a wrong count still shows."""
-    for what in ("models", "providers"):
-        snapshot = re.sub(rf"(?<!\d){len(profiles[what])}(?!\d)", f"<{what}>", snapshot)
-    return snapshot
-
-
 def mask(snapshot: str) -> str:
     snapshot = condense_items(condense_tables(snapshot))
     for rx, repl in VOLATILE:
@@ -910,10 +902,7 @@ def aria_tree(browser: Browser, contexts: list[BrowserContext], base: str, page_
         page.mouse.move(0, 0)
         settle(page)
         page.evaluate(MASK_REPORT_DATE_JS)
-        tree = page.locator("body").aria_snapshot()
-        if page_id == "kb":
-            tree = mask_kb_totals(tree, page.request.get(base + "/api/kb/profiles").json())
-        _snapshots[key] = (mask(tree), list(page.evaluate(NAMED_GENERICS_JS)))
+        _snapshots[key] = (mask(page.locator("body").aria_snapshot()), list(page.evaluate(NAMED_GENERICS_JS)))
     return _snapshots[key]
 
 

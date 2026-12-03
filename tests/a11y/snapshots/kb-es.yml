@@ -44,7 +44,7 @@
     - text: "Cada auditoría compara un relay con el perfil del modelo que declara: ventana de contexto, límite de salida, capacidades, identidad y huellas de comportamiento. Aquí encuentras cada modelo, proveedor y relay que ekte conoce —los incluidos y los tuyos— y puedes activar o desactivar cada uno o añadir los tuyos. Tus cambios se guardan en kb.db en este equipo y los usan tanto la interfaz web como"
     - code: ekte check
     - text: .
-  - status: Base de conocimiento completa <models> modelos · <providers> proveedores · 1 relay, todos activados
+  - status: Base de conocimiento completa 5 modelos · 3 proveedores · 1 relay, todos activados
   - region "Filtros":
     - button "Filtros" [expanded]
     - text: ID del modelo
@@ -53,29 +53,9 @@
     - text: Proveedor
     - combobox "Proveedor":
       - option "Todos" [selected]
-      - option "Ai2 (Allen Institute for AI)"
       - option "Anthropic (Claude)"
-      - option "Arcee AI"
-      - option "Black Forest Labs"
-      - option "Cohere (Toronto, Canada)"
-      - option "Deep Cogito"
-      - option "DeepSeek (DeepSeek-AI / Hangzhou DeepSeek)"
-      - option "Google (Gemini API / Google AI for Developers; also Vertex AI / Gemini Enterprise Agent Platform)"
-      - option "Zhipu AI (智谱 / Z.ai) — BigModel open platform"
-      - option "IBM — Granite"
-      - option "Jina AI (Berlin, Germany; part of Elastic)"
-      - option "Liquid AI"
-      - option "Meta (Llama open-weight models)"
-      - option "Microsoft — Phi"
-      - option "Mistral AI (Paris)"
-      - option "Moonshot AI (月之暗面 / Kimi)"
-      - option "Nous Research"
-      - option "NVIDIA (Nemotron open models, NIM)"
       - option "OpenAI"
-      - option "Alibaba Cloud — Qwen / 通义千问 (Tongyi Qianwen), served via DashScope / Model Studio (Bailian 百炼)"
-      - option "Stability AI"
       - option "Voyage AI (US, San Francisco; part of MongoDB)"
-      - option "xAI — Grok"
     - text: Relay
     - combobox "Relay":
       - option "Todos" [selected]
@@ -85,7 +65,7 @@
       - option "Todos" [selected]
       - option "Incluido"
       - option "Tuyo"
-    - status: Se muestran <models> de <models> modelos · <providers> de <providers> proveedores · 1 de 1 relays
+    - status: Se muestran 5 de 5 modelos · 3 de 3 proveedores · 1 de 1 relays
   - link "Exportar tus entradas como YAML":
     - /url: /api/kb/export
   - tablist "Secciones de la base de conocimiento":
@@ -93,7 +73,7 @@
     - tab "Proveedores"
     - tab "Relays"
   - tabpanel "Modelos":
-    - heading "Todos los modelos <models> modelos" [level=2]
+    - heading "Todos los modelos 5 modelos" [level=2]
     - paragraph: "Los perfiles de modelo con los que comparan las auditorías. Un modelo desactivado ya no se resuelve: sus auditorías se ejecutan sin perfil."
     - group:
       - button "Añadir un modelo" [expanded]
@@ -121,20 +101,25 @@
       - button "Comprobación"
       - button "Guardar en la base" [disabled]
     - group:
-      - button "Ai2 (Allen Institute for AI) ai2 6 modelos" [expanded]:
-        - text: Ai2 (Allen Institute for AI)
-        - code: ai2
-        - text: 6 modelos
+      - button "Anthropic (Claude) anthropic 1 modelo" [expanded]:
+        - text: Anthropic (Claude)
+        - code: anthropic
+        - text: 1 modelo
       - list:
         - listitem:
-          - code: allenai/Olmo-3-7B-Instruct
-          - text: Incluido Contexto 65536 Salida máx. — Alias
-          - code: allenai/olmo-3-7b-instruct
+          - code: claude-fable-5-1
+          - text: Incluido Contexto 1000000 Salida máx. 128000 Alias
+          - code: claude-fable-5-1
           - text: ","
-          - code: Olmo-3-7B-Instruct
-          - switch "allenai/Olmo-3-7B-Instruct Activo" [checked]
+          - code: fable
+          - text: ","
+          - code: fable 5.1
+          - text: ","
+          - code: claude fable 5.1
+          - text: ","
+          - code: most powerful
+          - switch "claude-fable-5-1 Activo" [checked]
           - emphasis: Activo
-        # … more items of the same shape
     # … more items of the same shape
 - contentinfo:
   - paragraph: "Todo local: las auditorías se ejecutan desde tu propio equipo y tus claves de API nunca salen de él."

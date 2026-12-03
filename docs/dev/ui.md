@@ -61,7 +61,19 @@ room beyond 48 px) or a local custom property that is itself set from the
 scale (`--pad`). A new value between two steps rounds up (6 → 8, 10 → 12,
 14 → 16). Where spacing feeds a geometry (an indent under an icon, a column
 that holds buttons and their gaps), write that geometry from the same tokens
-so the two cannot drift apart;
+so the two cannot drift apart. The same check covers offsets
+(`top`/`right`/`bottom`/`left`, `inset`, `outline-offset`, `vertical-align`,
+`transform` translations), `background-position`, grid tracks and flex bases
+(issue 349): a focus ring sits `--s-0` out, a popover `--s-2` below its
+button; a track or base over 48 px is a multiple of `--s-4`
+(`calc(17 * var(--s-4))`); a value that is really the size of something else
+is written through that size, a local custom property (the switch's
+`--sw-w` / `--sw-h` / `--sw-knob` give the knob's inset and travel; `--dot`,
+History's `--cv` chevron column). An icon's baseline nudge may be in `em`. A
+select's chevron is placed from its field's padding: the rule sets `--chev`
+(triangle size) and `--chev-pr` (right padding), pads with
+`var(--chev-pr)` and positions both triangles `--s-2` clear of the text, so
+a page that changes the padding writes `var(--chev-pr)`, never a position;
 `tests/a11y/test_control_sizes.py` fails when a rendered field, select or
 button is not 32, 40 or 48 px tall.
 

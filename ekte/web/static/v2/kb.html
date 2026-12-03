@@ -20,10 +20,10 @@
   .row { display: flex; gap: var(--s-3); flex-wrap: wrap; align-items: center; margin-top: var(--s-3); }
   .btn[hidden] { display: none; }
   /* the one filter card for all tabs (filterpanel.css), fields as on Analytics */
-  .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--s-3) var(--s-3); align-items: end; }
+  .fgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(12 * var(--s-4)), 1fr)); gap: var(--s-3) var(--s-3); align-items: end; }
   .fgrid label { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
   .fgrid label > span { font-size: var(--label-size); font-weight: var(--label-weight); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-muted); overflow-wrap: anywhere; }
-  .fgrid .in { font-size: var(--t-base); padding: var(--s-2) var(--s-6) var(--s-2) var(--s-3); border-radius: var(--r-sm); background-position: right 16px center, right 11px center; min-width: 0; }
+  .fgrid .in { font-size: var(--t-base); padding: var(--s-2) var(--chev-pr) var(--s-2) var(--s-3); border-radius: var(--r-sm); min-width: 0; }
   .fbody .res:empty { display: none; }
   .tool-row .btn .zicon { width: 14px; height: 14px; }
   [data-kb="add"] + [data-kb="list"] { margin-top: var(--s-4); }
@@ -62,7 +62,7 @@
   .item { padding: var(--s-3) var(--s-4); display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-4); }
   .item[hidden], .grp[hidden] { display: none; }
   .item.off .what { opacity: 0.7; }
-  .item .what { flex: 1 1 240px; min-width: 0; font-size: var(--t-base); overflow-wrap: anywhere; }
+  .item .what { flex: 1 1 calc(15 * var(--s-4)); min-width: 0; font-size: var(--t-base); overflow-wrap: anywhere; }
   .item .nm { font-weight: 600; }
   .item .meta { display: block; font-size: var(--t-sm); color: var(--ink-muted); margin-top: var(--s-1); line-height: 1.5; }
   .item .ask { font-size: var(--t-sm); font-weight: 600; color: var(--danger); }

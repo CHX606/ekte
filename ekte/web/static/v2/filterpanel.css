@@ -25,11 +25,12 @@
 /* the shared fields (filters.js): labelled inputs in a grid; relay / model
    (several values) are a button like the selects that opens a list of
    checkboxes (issue 205), one grid cell like every other field */
-.ekf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--s-3) var(--s-3); align-items: start; }
+.ekf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(10 * var(--s-4)), 1fr)); gap: var(--s-3) var(--s-3); align-items: start; }
 .ekf-grid label, .ekf-sharefb label { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
 .ekf-grid label > span, .ekf-lbl, .ekf-sharefb label > span { font-size: var(--label-size); font-weight: var(--label-weight); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-muted); overflow-wrap: anywhere; }
 .ekf-grid .in { font-size: var(--t-base); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); }
-.ekf-grid select.in { padding-right: var(--s-6); background-position: right 16px center, right 11px center; }
+/* the field's padding leaves the select's chevron room (ekte.css, select.in) */
+.ekf-grid select.in { padding-right: var(--chev-pr); }
 .ekf-grid .ekf-q { grid-column: 1 / -1; }
 
 /* relay / model: the shared multi-select (multiselect.js), styled in ekte.css */

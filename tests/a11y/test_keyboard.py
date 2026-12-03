@@ -121,6 +121,11 @@ def test_focused_element_is_on_screen(open_page, page_id: str) -> None:
     assert_no_issues(issues, f"{page_id} [en]", "keyboard")
 
 
+# how far around a focused element test_focus_is_visible looks for its ring:
+# the largest outline-offset in ekte.css (--s-2) plus the outline width
+RING_MARGIN = 12
+
+
 @pytest.mark.bitv("9.2.4.7")
 @pytest.mark.parametrize("theme", THEMES)
 @pytest.mark.parametrize("page_id", PAGE_IDS)
@@ -141,7 +146,9 @@ def test_focus_is_visible(open_page, page_id: str, theme: str) -> None:
         if not cur["shown"]:
             continue
         x, y, w, h = cur["box"]
-        clip = {"x": max(x - 6, 0), "y": max(y - 6, 0), "width": w + 12, "height": h + 12}
+        # room for the widest ring: a tab panel's, --s-2 (8 px) out and 2 px wide
+        m = RING_MARGIN
+        clip = {"x": max(x - m, 0), "y": max(y - m, 0), "width": w + 2 * m, "height": h + 2 * m}
         focused = page.screenshot(clip=clip, animations="disabled", caret="hide")
         page.evaluate("() => document.activeElement.blur()")
         plain = page.screenshot(clip=clip, animations="disabled", caret="hide")

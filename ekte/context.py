@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import secrets
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -57,6 +58,10 @@ class AuditContext:
     # evidence header so a replay sends the same probes. "" reproduces the
     # probes of runs from before it existed (fixed seeds).
     run_nonce: str = field(default_factory=new_run_nonce)
+    # A re-score (ekte.replay): whether the recorded run sent a request whose
+    # body contains the text. A probe added since then can skip itself instead
+    # of turning the whole check inconclusive. None on a live run.
+    replay_sent: Callable[[str], bool] | None = None
 
     @property
     def has_judge(self) -> bool:

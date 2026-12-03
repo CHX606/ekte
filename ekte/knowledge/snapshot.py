@@ -28,6 +28,15 @@ _OMIT_WHEN_NONE = ("reasoning_control",)
 # Optional ``reasoning_control`` fields added later, left out at their default
 # for the same reason.
 _RC_OMIT_WHEN_DEFAULT: dict[str, object] = {"validates": True}
+# Optional fingerprint fields added later (date_bound, #362), left out while unset.
+_FP_OMIT_WHEN_NONE = ("date_bound",)
+
+
+def _drop_unset_fp_fields(fingerprints: Any) -> None:
+    for fp in fingerprints or []:
+        for name in _FP_OMIT_WHEN_NONE:
+            if isinstance(fp, dict) and fp.get(name) is None:
+                fp.pop(name, None)
 
 
 def snapshot(resolved: ResolvedProfile) -> dict[str, Any]:
@@ -40,10 +49,10 @@ def snapshot(resolved: ResolvedProfile) -> dict[str, Any]:
         for name, default in _RC_OMIT_WHEN_DEFAULT.items():
             if name in rc and rc[name] == default:
                 rc.pop(name)
-    return {
-        "provider": resolved.provider.model_dump(mode="json", exclude={"models"}),
-        "model": model,
-    }
+    provider = resolved.provider.model_dump(mode="json", exclude={"models"})
+    _drop_unset_fp_fields(model.get("fingerprints"))
+    _drop_unset_fp_fields(provider.get("fingerprints"))
+    return {"provider": provider, "model": model}
 
 
 def content_hash(snap: dict[str, Any]) -> str:

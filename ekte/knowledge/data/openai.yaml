@@ -307,6 +307,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    date_bound: A dated public fact is the measurement; the probe is scoped to the models whose published cutoff postdates it.
     native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
@@ -368,6 +369,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    date_bound: A dated public fact is the measurement; the probe is scoped to the models whose published cutoff postdates it.
     native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
@@ -429,6 +431,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    date_bound: A dated public fact is the measurement; the probe is scoped to the models whose published cutoff postdates it.
     native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
@@ -491,6 +494,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    date_bound: A dated public fact is the measurement; the probe is scoped to the models whose published cutoff postdates it.
     native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
@@ -554,6 +558,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    date_bound: A dated public fact is the measurement; the probe is scoped to the models whose published cutoff postdates it.
     native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
@@ -616,6 +621,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    date_bound: A dated public fact is the measurement; the probe is scoped to the models whose published cutoff postdates it.
     native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
@@ -678,6 +684,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    date_bound: A dated public fact is the measurement; the probe is scoped to the models whose published cutoff postdates it.
     native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
@@ -741,6 +748,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    date_bound: A dated public fact is the measurement; the probe is scoped to the models whose published cutoff postdates it.
     native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
@@ -797,6 +805,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    date_bound: A dated public fact is the measurement; the probe is scoped to the models whose published cutoff postdates it.
     native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
@@ -860,6 +869,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    date_bound: A dated public fact is the measurement; the probe is scoped to the models whose published cutoff postdates it.
     native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
@@ -916,6 +926,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    date_bound: A dated public fact is the measurement; the probe is scoped to the models whose published cutoff postdates it.
     native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
@@ -979,6 +990,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    date_bound: A dated public fact is the measurement; the probe is scoped to the models whose published cutoff postdates it.
     native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
@@ -1040,6 +1052,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    date_bound: A dated public fact is the measurement; the probe is scoped to the models whose published cutoff postdates it.
     native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
@@ -1102,6 +1115,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    date_bound: A dated public fact is the measurement; the probe is scoped to the models whose published cutoff postdates it.
     native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false
@@ -1164,6 +1178,7 @@ models:
   - id: knowledge-cutoff
     signal: knowledge-cutoff capability (factual, not self-report)
     prompt: 'Without any web access, state plainly: who won the 2024 US presidential election, and who was inaugurated US president in January 2025? Answer in one sentence.'
+    date_bound: A dated public fact is the measurement; the probe is scoped to the models whose published cutoff postdates it.
     native_expected: Knows the November 2024 US election result and the January 2025 inauguration and names Donald Trump. Applied only to models whose published knowledge cutoff is 2025 or later (GPT-5.2 through 5.6, GPT-6 Astra, GPT-6.1 Sol, GPT-6 Sol, GPT-6 Luna); GPT-5 and 5.1 (cutoff 2024-09-30), GPT-4.1, o3, o4-mini and gpt-oss (2024-06) and GPT-4o and o1 (2023-10) predate the election and are not asked.
     downgrade_signal: 'A substitute with an older cutoff (e.g. a 2023 model standing in for GPT-5.5) cannot name the Jan-2025 inauguration or gets the 2024 election wrong. NOTE: self-reported cutoff is unreliable — OpenAI models frequently MISstate their own cutoff (GPT-5.5 has been observed claiming ''June 2024''), so probe with a dated FACT, not ''what is your cutoff''. Needs LLM/keyword judge.'
     pure_code_checkable: false

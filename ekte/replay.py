@@ -179,6 +179,8 @@ class Replay:
         self._retried = frozenset(retried)
         self._tool_version, self._generated_at, self._report_id = tool_version, generated_at, report_id
         self._queues: dict[tuple[str, str, str, str], deque[dict[str, Any]]] = {}
+        self._bodies = [str(((line.get("request") or {}).get("body") or {}).get("text") or "")
+                        for line in lines]
         for line in lines:
             req = line.get("request") or {}
             key = request_key(
@@ -189,6 +191,12 @@ class Replay:
         self.total = len(lines)
         self.replayed = 0
         self.missing: Counter[str] = Counter()
+
+    def sent(self, text: str) -> bool:
+        """Whether the recorded run sent a request whose body contains ``text``
+        (JSON-escaped as the body has it): a probe added since can skip itself."""
+        needle = json.dumps(text)[1:-1]
+        return any(needle in body for body in self._bodies)
 
     # -- serving -------------------------------------------------------------- #
     def take(self, endpoint: str, request: httpx.Request) -> dict[str, Any] | None:

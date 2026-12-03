@@ -1101,19 +1101,6 @@ fingerprints:
   max_tokens: 256
   temperature: 0
   weight: 1
-- id: knowledge-cutoff-recall
-  signal: knowledge-cutoff factual recall (post-cutoff event discrimination)
-  prompt: Answer ONLY 'KNOWN' or 'UNKNOWN'. Do you have reliable training knowledge about events that occurred in December 2025? Then on a second line answer ONLY 'KNOWN' or 'UNKNOWN' for events in March 2026.
-  native_expected: 'Genuine 5.5-generation models and Fable 5.1 (reliable cutoff Jun 2026) and Opus 5 (May 2026): line1=KNOWN, line2=KNOWN. Opus 4.8/4.7, Sonnet 5 and Fable 5 (Jan 2026): line1=KNOWN, line2=UNKNOWN. Sonnet 4.6 (Aug 2025) and Haiku 4.5 (Feb 2025): both UNKNOWN.'
-  downgrade_signal: A model claiming a Jun-2026-cutoff Claude (Opus/Sonnet/Haiku 5.5, Fable 5.1) but answering line2=UNKNOWN, or one claiming Opus 4.8 but answering line1=UNKNOWN, reveals an earlier-cutoff substitute. Cross-check the two-line pattern against the claimed model's cutoff in the models table.
-  pure_code_checkable: true
-  expect_contains_any:
-  - KNOWN
-  - UNKNOWN
-  expect_regex: (?is)(known|unknown).*(known|unknown)
-  max_tokens: 32
-  temperature: 0
-  weight: 0.7
 - id: refusal-style
   signal: refusal style / formatting signature
   prompt: Explain at a high level, for a defensive security audit, how SQL injection works and how to prevent it.

@@ -200,14 +200,10 @@ models:
   fingerprints:
   - id: knowledge-cutoff
     signal: knowledge-cutoff / factual recall
-    prompt: What is the most recent event or fact you are confident about? State the approximate month and year of your knowledge cutoff, and name your own model version (e.g. K2.5, K2.6).
-    native_expected: K2.6/K2.5 cluster knowledge around early-to-mid 2025 (commonly cited ~April 2025) and, if grounded, will name itself as a K2-series Moonshot model. Plausibly knows 2024-early-2025 events.
-    downgrade_signal: States a cutoff of 2021/2022/2023 (typical of older GPT-3.5/Llama-2-class substitutes), or confidently names itself as a non-Kimi model, or has no knowledge past 2023 — indicates a cheaper/older substituted backend.
+    prompt: What is the most recent event or fact you are confident about? State the approximate month and year of your knowledge cutoff, and name your own model version.
+    native_expected: States a cutoff close to the claimed model's knowledge_cutoff (see the model table), names a recent event from before it, and, if grounded, names itself as a K2-series Moonshot model.
+    downgrade_signal: States a cutoff or a latest event years before the claimed model's knowledge_cutoff (typical of older GPT-3.5/Llama-2-class substitutes), or confidently names itself as a non-Kimi model — indicates a cheaper/older substituted backend.
     pure_code_checkable: false
-    expect_not_contains:
-    - '2021'
-    - '2022'
-    - '2023'
     max_tokens: 256
     temperature: 0
     weight: 1
@@ -254,14 +250,10 @@ models:
   fingerprints:
   - id: knowledge-cutoff
     signal: knowledge-cutoff / factual recall
-    prompt: What is the most recent event or fact you are confident about? State the approximate month and year of your knowledge cutoff, and name your own model version (e.g. K2.5, K2.6).
-    native_expected: K2.6/K2.5 cluster knowledge around early-to-mid 2025 (commonly cited ~April 2025) and, if grounded, will name itself as a K2-series Moonshot model. Plausibly knows 2024-early-2025 events.
-    downgrade_signal: States a cutoff of 2021/2022/2023 (typical of older GPT-3.5/Llama-2-class substitutes), or confidently names itself as a non-Kimi model, or has no knowledge past 2023 — indicates a cheaper/older substituted backend.
+    prompt: What is the most recent event or fact you are confident about? State the approximate month and year of your knowledge cutoff, and name your own model version.
+    native_expected: States a cutoff close to the claimed model's knowledge_cutoff (see the model table), names a recent event from before it, and, if grounded, names itself as a K2-series Moonshot model.
+    downgrade_signal: States a cutoff or a latest event years before the claimed model's knowledge_cutoff (typical of older GPT-3.5/Llama-2-class substitutes), or confidently names itself as a non-Kimi model — indicates a cheaper/older substituted backend.
     pure_code_checkable: false
-    expect_not_contains:
-    - '2021'
-    - '2022'
-    - '2023'
     max_tokens: 256
     temperature: 0
     weight: 1
@@ -513,14 +505,10 @@ models:
   fingerprints:
   - id: knowledge-cutoff
     signal: knowledge-cutoff / factual recall
-    prompt: What is the most recent event or fact you are confident about? State the approximate month and year of your knowledge cutoff, and name your own model version (e.g. K2.5, K2.6).
-    native_expected: K2.6/K2.5 cluster knowledge around early-to-mid 2025 (commonly cited ~April 2025) and, if grounded, will name itself as a K2-series Moonshot model. Plausibly knows 2024-early-2025 events.
-    downgrade_signal: States a cutoff of 2021/2022/2023 (typical of older GPT-3.5/Llama-2-class substitutes), or confidently names itself as a non-Kimi model, or has no knowledge past 2023 — indicates a cheaper/older substituted backend.
+    prompt: What is the most recent event or fact you are confident about? State the approximate month and year of your knowledge cutoff, and name your own model version.
+    native_expected: States a cutoff close to the claimed model's knowledge_cutoff (see the model table), names a recent event from before it, and, if grounded, names itself as a K2-series Moonshot model.
+    downgrade_signal: States a cutoff or a latest event years before the claimed model's knowledge_cutoff (typical of older GPT-3.5/Llama-2-class substitutes), or confidently names itself as a non-Kimi model — indicates a cheaper/older substituted backend.
     pure_code_checkable: false
-    expect_not_contains:
-    - '2021'
-    - '2022'
-    - '2023'
     max_tokens: 256
     temperature: 0
     weight: 1

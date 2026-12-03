@@ -506,7 +506,8 @@
   "It does not deliver what it advertises": "Il ne fournit pas ce qu'il annonce",
   "Run ekte compare against a trusted baseline of the claimed model (or add --judge) to tell it from cheaper models of the same vendor.": "Lancez ekte compare contre une référence de confiance du modèle annoncé (ou ajoutez --judge) pour le distinguer des modèles moins chers du même fournisseur.",
   "Nothing to change on the relay: the genuine model misses this expectation too. Report the probe so the knowledge base can be corrected.": "Rien à changer côté relais : le modèle authentique manque lui aussi cette attente. Signalez la sonde pour que la base de connaissances soit corrigée.",
-  "self-reported knowledge cutoff": "date limite des connaissances annoncée"
+  "self-reported knowledge cutoff": "date limite des connaissances annoncée",
+  "knowledge-recency boundary": "limite d'actualité des connaissances"
  },
  "findings": {
   "connectivity.models": [

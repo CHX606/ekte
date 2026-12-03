@@ -608,6 +608,19 @@ Stichtag teilen sich Modelle eines Anbieters oft.
    Format ist nicht eindeutig. Ein selbst angegebener Stichtag ist ein weicher
    Beleg, daher ist diese Prüfung nie HOCH; im Vergleichsmodus bestätigt oder
    entkräftet ihn die Referenz wie einen Fingerprint.
+   **Wissensaktualität** (`model_identity.recency`) läuft für dieselben Profile
+   mit: Das Modell wird mit KNOWN oder UNKNOWN nach einem Monat 6 Monate vor
+   dem Stichtag des Profils und einem 9 Monate danach gefragt, beide zur
+   Laufzeit berechnet (die Nonce des Laufs rückt jeden um bis zu 2 Monate
+   weiter weg, die Monate wechseln also von Lauf zu Lauf). KNOWN davor und
+   nicht KNOWN danach ist stimmig; UNKNOWN davor, wie ein Modell mit früherem
+   Stichtag antworten würde, ist eine Warnung NIEDRIG, die wie ein Fingerprint
+   mit Gewicht 1 abzieht (MITTEL, wenn die Referenz KNOWN antwortet); KNOWN
+   danach wird als Info festgehalten. Sie wiederholt den Beleg der
+   Stichtagsprüfung und zählt daher nicht zum zusammenfassenden Befund. Die
+   Abstände sind erste Schätzwerte, noch nicht an echten Modellen kalibriert
+   ([#290](https://github.com/mn567250/ekte/issues/290)). Ohne Stichtagsmonat
+   im Profil läuft keine der beiden Prüfungen, und nichts wird gesendet.
 4. **Zurückgegebenes `model`-Feld** eines einfachen Aufrufs, verglichen mit
    dem angegebenen Modell und mit der gesendeten ID (ein Deployment-Alias kann
    von der Angabe abweichen). Beide IDs werden zuerst normalisiert:
@@ -658,6 +671,12 @@ Die Zusammenfassung des Urteils und die Begründung der Dimension Modellidentit�
 |  | Der angegebene Wissensstichtag liegt mehr als 12 Monate früher, der der Referenz aber auch: ein Problem der Wissensbasis, kein Beleg gegen das Relay; kein Abzug. | Info | Kein Abzug |
 |  | Der angegebene Wissensstichtag weicht um mehr als 6 Monate ab, liegt aber nicht mehr als 12 Monate früher: festgehalten, nicht beurteilt. | Info | Kein Abzug |
 |  | Keine Antwort im Format CUTOFF=YYYY-MM zum Beurteilen. | Nicht eindeutig | Kein Abzug |
+| `model_identity.recency` | Ereignisse 6 Monate vor dem angegebenen Stichtag sind bekannt, solche 9 Monate danach nicht. | Bestanden | Kein Abzug |
+|  | Ereignisse 6 Monate vor dem angegebenen Stichtag sind unbekannt, wie es ein Modell mit früherem Stichtag antworten würde: zieht seinen Gewichtsanteil an 100 Punkten ab. | Warnung · Niedrig | bis zu −25 Pkt. |
+|  | Ereignisse 6 Monate vor dem angegebenen Stichtag sind unbekannt, der Referenz aber bekannt: zieht seinen Gewichtsanteil an 100 Punkten ab. | Warnung · Mittel | bis zu −25 Pkt. |
+|  | Ereignisse 6 Monate vor dem angegebenen Stichtag sind unbekannt, der Referenz aber auch: ein Problem der Wissensbasis, kein Beleg gegen das Relay; kein Abzug. | Info | Kein Abzug |
+|  | Ereignisse 9 Monate nach dem angegebenen Stichtag werden als bekannt angegeben: festgehalten, nicht beurteilt. | Info | Kein Abzug |
+|  | Keine Antwort KNOWN oder UNKNOWN, nach der sich urteilen ließe. | Nicht eindeutig | Kein Abzug |
 | `model_identity.fp_aggregate` | Zwei oder mehr Verhaltens-Fingerprints wichen ab. | Warnung · Mittel | Kein Abzug |
 | `model_identity.model_field` | Das zurückgegebene model-Feld entsprach dem angefragten Modell. | Bestanden | Kein Abzug |
 |  | Das zurückgegebene model-Feld nennt ein anderes oder kleineres Modell. | Warnung · Mittel | Kein Abzug |

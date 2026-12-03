@@ -176,6 +176,16 @@ def test_snapshot_without_the_block_keeps_its_hash():
     assert content_hash(snap) == GPT_4O_MINI_HASH
 
 
+def _without_unset_date_bound(snap: dict) -> dict:
+    # date_bound (#362) is left out of the snapshot while unset, like the
+    # fields under test here.
+    for part in snap.values():
+        for fp in part.get("fingerprints") or []:
+            if fp.get("date_bound") is None:
+                fp.pop("date_bound", None)
+    return snap
+
+
 def test_every_packaged_snapshot_without_the_block_matches_the_dump_without_the_field():
     kb = load_knowledge_base(include_user=False)
     for p in kb.providers.values():
@@ -187,7 +197,7 @@ def test_every_packaged_snapshot_without_the_block_matches_the_dump_without_the_
                 "provider": r.provider.model_dump(mode="json", exclude={"models"}),
                 "model": r.model.model_dump(mode="json", exclude={"reasoning_control"}),
             }
-            assert json.dumps(snapshot(r), sort_keys=True) == json.dumps(legacy, sort_keys=True)
+            assert json.dumps(snapshot(r), sort_keys=True) == json.dumps(_without_unset_date_bound(legacy), sort_keys=True)
 
 
 def test_snapshot_with_the_block_round_trips():
@@ -221,7 +231,7 @@ def test_validates_defaults_to_true_and_keeps_the_hash():
                 "model": r.model.model_dump(mode="json",
                                             exclude={"reasoning_control": {"validates"}}),
             }
-            assert json.dumps(snapshot(r), sort_keys=True) == json.dumps(legacy, sort_keys=True)
+            assert json.dumps(snapshot(r), sort_keys=True) == json.dumps(_without_unset_date_bound(legacy), sort_keys=True)
 
 
 def test_validates_false_is_part_of_the_snapshot():

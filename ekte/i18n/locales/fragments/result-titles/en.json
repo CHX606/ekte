@@ -203,6 +203,12 @@
     "Knowledge cutoff earlier on the baseline too": "Knowledge cutoff earlier on the baseline too",
     "Knowledge cutoff earlier than the claimed model's, baseline consistent": "Knowledge cutoff earlier than the claimed model's, baseline consistent",
     "Knowledge cutoff earlier than the claimed model's": "Knowledge cutoff earlier than the claimed model's",
+    "Knowledge recency not reported": "Knowledge recency not reported",
+    "Knowledge recency consistent": "Knowledge recency consistent",
+    "Knowledge recency claimed past the cutoff": "Knowledge recency claimed past the cutoff",
+    "Knowledge recency earlier on the baseline too": "Knowledge recency earlier on the baseline too",
+    "Knowledge recency earlier than the claimed model's, baseline consistent": "Knowledge recency earlier than the claimed model's, baseline consistent",
+    "Knowledge recency earlier than the claimed model's": "Knowledge recency earlier than the claimed model's",
     "Specific model not verified": "Specific model not verified",
     "Fingerprint diverged on the baseline too: {1}": "Fingerprint diverged on the baseline too: {1}"
   }

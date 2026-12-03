@@ -41,10 +41,17 @@ none; lower the number when you add one, it must never rise.
 
 The knowledge cutoff needs no fingerprint: the detector asks every model whose
 `knowledge_cutoff` is `YYYY-MM` or `YYYY-MM-DD` for `CUTOFF=YYYY-MM` and
-compares the answer (methodology, `model_identity.cutoff`). Write the cutoff in
-that form when the provider documents the month; a vague value ("~2025",
-"not officially published") switches the probe off for that model, which is
-better than a guessed month.
+compares the answer (methodology, `model_identity.cutoff`), and asks KNOWN or
+UNKNOWN for months computed from it at run time (`model_identity.recency`).
+Write the cutoff in that form when the provider documents the month; a vague
+value ("~2025", "not officially published") switches both probes off for that
+model, which is better than a guessed month.
+
+Do not write dated cutoff or recency fingerprints: they go stale with the next
+model or a corrected cutoff (#362). A test fails when a packaged fingerprint's
+`prompt` or `expect_*` names a year or an English month name, unless the
+probe declares `date_bound`, a reason why the date is the measurement (a
+dated public fact, scoped to the models whose cutoff postdates it).
 
 Adding a model-specific fingerprint:
 

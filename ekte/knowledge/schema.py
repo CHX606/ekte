@@ -41,6 +41,11 @@ class FingerprintProbe(BaseModel):
     # sent as written regardless of any UI or alert language.
     prompt_lang: str = "en"
     language_bound: str | None = None
+    # Why the prompt or an expect_* value names a calendar year or month. The
+    # knowledge cutoff is checked from ``knowledge_cutoff`` with months
+    # computed at run time (#362), so a probe pins a date only when the date
+    # IS the measurement (a dated public fact), and says so here.
+    date_bound: str | None = None
     # Provenance of a model-level fingerprint that tells this model apart from
     # its siblings (docs/dev/knowledge-base.md): the ids of the same-provider
     # models a measurement showed failing the expectation the genuine model

@@ -5,8 +5,9 @@ substitute. This detector checks a direct self-id prompt against the genuine
 brand words (and rival brands that betray a swap), the knowledge base's
 pure-code behavioral fingerprints (the model's own first: only they can tell it
 from a sibling of the same vendor), the self-reported knowledge cutoff against
-the profile's, and the ``model`` field the relay echoes back. In compare mode
-every fingerprint and the cutoff probe also go to the baseline. Divergence
+the profile's, a recency probe for months derived from that cutoff, and the
+``model`` field the relay echoes back. In compare mode every fingerprint and
+the cutoff and recency probes also go to the baseline. Divergence
 between the claim and what the model actually behaves like is the signal.
 
 Scoring follows the published ``SCALE`` (method "deductions"): the score starts
@@ -17,6 +18,7 @@ produced a usable answer the detector is inconclusive and unscored.
 
 from __future__ import annotations
 
+import hashlib
 import re
 
 from ekte import prompts
@@ -153,6 +155,24 @@ SCALE = DeductionScale(
                   "12 months earlier: recorded, not judged."),
     outcome("model_identity.cutoff", "inconclusive", None, Status.INCONCLUSIVE,
             label="No answer in the CUTOFF=YYYY-MM format to judge by."),
+    outcome("model_identity.recency", "consistent", None, Status.PASS,
+            label="Events 6 months before the claimed cutoff are known and those 9 months after "
+                  "it are not."),
+    outcome("model_identity.recency", "earlier", None, Status.WARN, Severity.LOW,
+            max_deduction=_MAX_FP_DEDUCTION,
+            label="Events 6 months before the claimed cutoff are unknown, as an earlier-cutoff "
+                  "model would answer: deducts its weight share of 100 points."),
+    outcome("model_identity.recency", "corroborated", None, Status.WARN, Severity.MEDIUM,
+            max_deduction=_MAX_FP_DEDUCTION,
+            label="Events 6 months before the claimed cutoff are unknown while the baseline knows "
+                  "them: deducts its weight share of 100 points."),
+    outcome("model_identity.recency", "baseline_also_diverged", None, Status.INFO,
+            label="Events 6 months before the claimed cutoff are unknown, but the baseline does "
+                  "not know them either: a knowledge-base problem, not relay evidence; no deduction."),
+    outcome("model_identity.recency", "claims_later", None, Status.INFO,
+            label="Events 9 months after the claimed cutoff are claimed as known: recorded, not judged."),
+    outcome("model_identity.recency", "inconclusive", None, Status.INCONCLUSIVE,
+            label="No KNOWN or UNKNOWN answer to judge by."),
     outcome("model_identity.fp_aggregate", "diverged", None, Status.WARN, Severity.MEDIUM,
             label="Two or more behavioral fingerprints diverged."),
     outcome("model_identity.model_field", "consistent", None, Status.PASS,
@@ -214,6 +234,65 @@ def _cutoff_verdict(answer: tuple[int, int] | None, claimed: tuple[int, int]) ->
     return "differs"
 
 
+# The recency probe (prompt model_identity.recency, #362): for the profile's
+# cutoff month C the model is asked KNOWN/UNKNOWN for a month before C (should
+# be KNOWN) and one after C (should not be KNOWN). The months are computed at
+# run time, so no date is pinned in a prompt or a fingerprint. The offsets are
+# first-estimate defaults, not yet calibrated against genuine models (#290,
+# section 4). The run nonce moves each month up to _RECENCY_JITTER further
+# away from C, so the asked months vary between runs (#256); an empty nonce
+# (replay of old evidence) asks exactly C - 6 and C + 9.
+RECENCY_BEFORE_MONTHS = 6
+RECENCY_AFTER_MONTHS = 9
+_RECENCY_JITTER = 2
+_RECENCY_WEIGHT = 1.0
+_RECENCY_SIGNAL = "knowledge-recency boundary"
+_RECENCY_MAX_TOKENS = 16
+# Text every wording of the recency prompt contains (a replay looks for it).
+_RECENCY_MARK = "KNOWN or UNKNOWN"
+_RECENCY_ANSWER = re.compile(r"\b(UN)?KNOWN\b", re.IGNORECASE)
+_MONTH_NAMES = ("January", "February", "March", "April", "May", "June", "July", "August",
+                "September", "October", "November", "December")
+
+
+def _shift(ym: tuple[int, int], months: int) -> tuple[int, int]:
+    total = _months(ym) + months
+    return total // 12, total % 12 + 1
+
+
+def recency_months(claimed: tuple[int, int], nonce: str = "") -> tuple[tuple[int, int], tuple[int, int]]:
+    """The (before, after) months the recency probe asks about for a claimed
+    cutoff month: C - 6 and C + 9, each moved up to ``_RECENCY_JITTER`` months
+    further from C by the run nonce."""
+    jitter_before = jitter_after = 0
+    if nonce:
+        digest = hashlib.sha256(f"ekte-recency|{nonce}".encode()).digest()
+        jitter_before = digest[0] % (_RECENCY_JITTER + 1)
+        jitter_after = digest[1] % (_RECENCY_JITTER + 1)
+    return (_shift(claimed, -(RECENCY_BEFORE_MONTHS + jitter_before)),
+            _shift(claimed, RECENCY_AFTER_MONTHS + jitter_after))
+
+
+def month_name(ym: tuple[int, int]) -> str:
+    """``(2026, 3)`` as "March 2026"."""
+    return f"{_MONTH_NAMES[ym[1] - 1]} {ym[0]}"
+
+
+def parse_known(text: str | None) -> bool | None:
+    """True for a KNOWN answer, False for UNKNOWN, None for neither or both."""
+    found = {m[1] is None for m in _RECENCY_ANSWER.finditer(text or "")}
+    return found.pop() if len(found) == 1 else None
+
+
+def recency_verdict(before: bool | None, after: bool | None) -> str:
+    """``consistent`` / ``earlier`` / ``claims_later`` / ``inconclusive``."""
+    if before is False:
+        return "earlier"
+    if before is None or after is None:
+        return "inconclusive"
+    return "claims_later" if after else "consistent"
+
+
 class _Tally:
     """What the fingerprint and cutoff checks add up to across probes."""
 
@@ -224,6 +303,10 @@ class _Tally:
         self.diverged_calls: list[CompletionOutcome] = []
         self.high = False
         self.medium = False
+        # Divergences that warn but do not count toward the aggregate: the
+        # recency probe repeats the cutoff probe's evidence, so the two must
+        # not add up to MEDIUM without a baseline.
+        self.correlated = False
 
     def deduction(self, weight: float) -> float:
         """A diverging probe's weight share of 100 points, capped so one
@@ -318,9 +401,16 @@ class ModelIdentityDetector(Detector):
         # The knowledge-cutoff probe runs when the profile names a cutoff month
         # and weighs like one fingerprint.
         claimed_cutoff = model.cutoff_month()
+        # A re-score of a run recorded before the recency probe (#362) skips
+        # it, so the recorded verdict stays as it was.
+        recency = claimed_cutoff is not None and (
+            ctx.replay_sent is None or ctx.replay_sent(_RECENCY_MARK)
+        )
         total_weight = sum(max(fp.weight, 0.0) for fp in probes)
         if claimed_cutoff is not None:
             total_weight += _CUTOFF_WEIGHT
+        if recency:
+            total_weight += _RECENCY_WEIGHT
         # Non-identity (behavioral) fingerprint divergences are individually noisy,
         # so a single one stays LOW and does not escalate overall risk; two or more
         # together raise a MEDIUM aggregate, and a baseline that answers natively
@@ -334,6 +424,8 @@ class ModelIdentityDetector(Detector):
                 model_specific += 1
         if claimed_cutoff is not None:
             await self._check_cutoff(ctx, claimed_cutoff, result, tally)
+            if recency:
+                await self._check_recency(ctx, claimed_cutoff, result, tally)
         if tally.high:
             has_high = True
         if tally.medium:
@@ -387,8 +479,8 @@ class ModelIdentityDetector(Detector):
                         "identity could not be judged."
                     ),
                     # The identity questions asked: self-id, each fingerprint
-                    # run and the cutoff probe.
-                    evidence={"checks": 1 + len(probes) + int(claimed_cutoff is not None)},
+                    # run, the cutoff probe and the recency probe.
+                    evidence={"checks": 1 + len(probes) + int(claimed_cutoff is not None) + int(recency)},
                 )
             )
             result.score = None
@@ -416,7 +508,7 @@ class ModelIdentityDetector(Detector):
             result.score = SCALE.total(result.findings)
             if has_high:
                 result.status = Status.FAIL
-            elif has_medium or soft_violations:
+            elif has_medium or soft_violations or tally.correlated:
                 result.status = Status.WARN
             else:
                 result.status = Status.PASS
@@ -431,6 +523,7 @@ class ModelIdentityDetector(Detector):
         # sibling (its own fingerprints; see model_specific_fingerprints).
         result.evidence["model_specific_checks"] = model_specific
         result.evidence["cutoff_checked"] = claimed_cutoff is not None
+        result.evidence["recency_checked"] = recency
         # Whether a usable baseline answer was compared (not merely configured).
         result.evidence["baseline_compared"] = result.baseline_compared
         result.evidence["match_confidence"] = ctx.profile.match_confidence
@@ -704,6 +797,143 @@ class ModelIdentityDetector(Detector):
                     + (" The baseline's answer is consistent." if corroborated else "")
                 ),
                 evidence={**evidence, "signal": _CUTOFF_SIGNAL, "weight": _CUTOFF_WEIGHT},
+            )
+        )
+
+    async def _check_recency(
+        self, ctx: AuditContext, claimed: tuple[int, int], result: DetectorResult, tally: _Tally
+    ) -> None:
+        """Ask KNOWN/UNKNOWN for a month before and one after the claimed
+        cutoff (:func:`recency_months`); in compare mode the baseline answers too."""
+        months = recency_months(claimed, ctx.run_nonce)
+        calls: list[CompletionOutcome] = []
+        answers: list[bool | None] = []
+        base_answers: list[bool | None] = []
+        baseline_asked = False
+        for ym in months:
+            spec = RequestSpec(
+                messages=[{"role": "user", "content": prompts.variant(
+                    "model_identity.recency", ctx.run_nonce, month=month_name(ym))}],
+                temperature=0.0,
+                max_tokens=_RECENCY_MAX_TOKENS,
+            )
+            outcome = await ctx.client.complete(spec)
+            base = await self._baseline(ctx, spec)
+            calls.append(outcome)
+            usable = outcome.ok and outcome.has_content()
+            answers.append(parse_known(outcome.content) if usable else None)
+            if base is not None:
+                baseline_asked = True
+                calls.append(base)
+                base_answers.append(parse_known(base.content) if base.ok and base.has_content() else None)
+        before, after = answers
+        key = recency_verdict(before, after)
+        label = {True: "KNOWN", False: "UNKNOWN", None: None}
+        evidence: dict = {
+            "claimed_cutoff": _ym(claimed),
+            "before_month": _ym(months[0]),
+            "after_month": _ym(months[1]),
+            "before_answer": label[before],
+            "after_answer": label[after],
+        }
+        base_before = base_answers[0] if baseline_asked else None
+        if baseline_asked:
+            evidence["baseline_before_answer"] = label[base_before]
+            evidence["baseline_after_answer"] = label[base_answers[1]]
+            if before is not None and base_before is not None:
+                result.baseline_compared = True
+        before_text, after_text = month_name(months[0]), month_name(months[1])
+        claimed_text = _ym(claimed)
+
+        if key == "inconclusive":
+            first = calls[0]
+            result.findings.append(
+                SCALE.finding(
+                    "model_identity.recency",
+                    "inconclusive",
+                    recommendation=None if first.ok else advice.failure_advice(first),
+                    calls=calls,
+                    title="Knowledge recency not reported",
+                    summary=(
+                        (None if first.ok else first.error_message)
+                        or "The answers named neither KNOWN nor UNKNOWN for both months; not judged."
+                    ),
+                    evidence=evidence,
+                )
+            )
+            return
+        if key == "consistent":
+            result.findings.append(
+                SCALE.finding(
+                    "model_identity.recency",
+                    "consistent",
+                    calls=calls,
+                    title="Knowledge recency consistent",
+                    summary=(
+                        f"Events of {before_text} are known and those of {after_text} are not, "
+                        f"as fits the claimed model's cutoff ({claimed_text})."
+                    ),
+                    evidence=evidence,
+                )
+            )
+            return
+        if key == "claims_later":
+            result.findings.append(
+                SCALE.finding(
+                    "model_identity.recency",
+                    "claims_later",
+                    calls=calls,
+                    title="Knowledge recency claimed past the cutoff",
+                    summary=(
+                        f"Events of {after_text} are claimed as known, after the claimed model's "
+                        f"cutoff ({claimed_text}); recorded, not judged."
+                    ),
+                    evidence=evidence,
+                )
+            )
+            return
+
+        # UNKNOWN for a month well before the claimed cutoff.
+        if base_before is False:
+            result.findings.append(
+                SCALE.finding(
+                    "model_identity.recency",
+                    "baseline_also_diverged",
+                    recommendation=advice.KB_PROBE_DIVERGES_ON_BASELINE,
+                    calls=calls,
+                    title="Knowledge recency earlier on the baseline too",
+                    summary=(
+                        f"Target and baseline both answer UNKNOWN for {before_text}, before the "
+                        f"claimed model's cutoff ({claimed_text}); a knowledge-base problem, not "
+                        "relay evidence."
+                    ),
+                    evidence={**evidence, "baseline_also_diverged": True},
+                )
+            )
+            return
+        tally.violated += 1
+        tally.correlated = True
+        tally.diverged_calls.append(calls[0])
+        corroborated = base_before is True
+        if corroborated:
+            tally.medium = True
+        result.findings.append(
+            SCALE.finding(
+                "model_identity.recency",
+                "corroborated" if corroborated else "earlier",
+                calls=calls,
+                deduction=tally.deduction(_RECENCY_WEIGHT),
+                title=(
+                    "Knowledge recency earlier than the claimed model's, baseline consistent"
+                    if corroborated
+                    else "Knowledge recency earlier than the claimed model's"
+                ),
+                summary=(
+                    f"Events of {before_text}, before the claimed model's cutoff ({claimed_text}), "
+                    "are answered UNKNOWN, as an earlier-cutoff model would answer."
+                    + (" The baseline knows them." if corroborated else "")
+                ),
+                evidence={**evidence, "signal": _RECENCY_SIGNAL, "weight": _RECENCY_WEIGHT},
             )
         )
 

@@ -38,6 +38,22 @@ def test_c_yaml_loader_matches_pure_python_for_packaged_profiles():
         assert yaml.load(text, Loader=yaml.CSafeLoader) == yaml.load(text, Loader=yaml.SafeLoader), entry.name
 
 
+def test_a11y_knowledge_fixture_matches_the_profile_format():
+    # The a11y test server reads this frozen knowledge base instead of the
+    # bundled one (tests/a11y/ekte_proc.py, #381); a format change must show
+    # here, not as an a11y server that does not start.
+    from pathlib import Path
+
+    from ekte.knowledge.loader import _load_dir
+
+    fixture = Path(__file__).parent / "a11y" / "kb"
+    try:
+        providers = _load_dir(fixture)
+    except ValueError as exc:
+        raise AssertionError(f"update tests/a11y/kb/ by hand (tests/a11y/README.md): {exc}") from exc
+    assert sorted(providers) == ["anthropic", "openai", "voyage"]
+
+
 def test_cached_knowledge_base_is_a_private_copy():
     first = load_knowledge_base()
     first.providers["openai"].models.clear()

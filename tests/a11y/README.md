@@ -37,6 +37,24 @@ run's test time (`WEIGHTS` in `pages.py`):
 | analytics | 236 | 10 % |
 | accessibility | 227 | 10 % |
 
+## The fixed knowledge base
+
+The servers of `ekte_proc.py` (the flows and every page's accessibility-tree
+snapshot) do not read the bundled profiles in `ekte/knowledge/data/`: they read
+the frozen subset in [`kb/`](kb/) (5 models of 3 providers), so the pages, and
+the counts on them, do not change when the bundled catalog does (#381).
+
+Do not refresh `kb/` from the bundled data. Edit it by hand, on purpose: when the
+profile format changes in a way the files no longer pass
+(`test_a11y_knowledge_fixture_matches_the_profile_format` in
+`tests/test_knowledge.py` says so in the regular test suite), or when a page
+needs a model it does not hold. Then regenerate the affected snapshots and review
+their diff:
+
+```sh
+EKTE_A11Y_UPDATE_SNAPSHOTS=1 pytest tests/a11y/test_flows.py -m a11y -k aria_snapshot_unchanged
+```
+
 ## Which pages a change affects
 
 ```sh

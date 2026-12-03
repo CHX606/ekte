@@ -79,7 +79,7 @@
 }
 .kpis.compact .kpi:first-child { border-left-color: transparent; }
 .kpis.compact:not(.end) .kpi:first-child { padding-left: 0; }
-.kpis.compact .kpi.slotted { grid-template-columns: var(--kpi-slot-w, 96px) minmax(var(--kpi-vw, 0px), max-content); }
+.kpis.compact .kpi.slotted { grid-template-columns: var(--kpi-slot-w, calc(6 * var(--s-4))) minmax(var(--kpi-vw, 0px), max-content); }
 .kpis.compact .kslot { grid-column: 1; grid-row: 1 / 3; align-self: center; }
 .kpis.compact .khead { grid-column: -2; grid-row: 1; }
 .kpis.compact .kl { display: block; font-size: var(--t-2xs); white-space: nowrap; }

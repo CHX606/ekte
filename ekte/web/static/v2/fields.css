@@ -77,7 +77,7 @@
 .zmk-line { display: flex; align-items: center; gap: var(--s-2) var(--s-3); flex-wrap: wrap; }
 .zmk-ico { display: inline-flex; color: var(--ink-muted); }
 .zmk-ico .zicon { width: 18px; height: 18px; }
-.zmk-text { flex: 1 1 260px; min-width: 0; font-size: var(--t-base); line-height: 1.45; color: var(--ink); }
+.zmk-text { flex: 1 1 calc(17 * var(--s-4)); min-width: 0; font-size: var(--t-base); line-height: 1.45; color: var(--ink); }
 .zmk-meta { color: var(--ink-muted); }
 .zmk-text code {
   font-size: var(--t-xs); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xs); padding: 0 var(--s-1);
@@ -90,7 +90,7 @@
 .zmk-reset { margin-top: var(--s-3); }
 .zmk-reset p { margin: 0 0 var(--s-2); font-size: var(--t-sm); color: var(--danger); font-weight: 600; line-height: 1.45; }
 .zmk-row { display: flex; gap: var(--s-2) var(--s-2); flex-wrap: wrap; align-items: center; margin-top: var(--s-2); }
-.zmk-row .in { flex: 1 1 160px; min-width: 0; font-size: var(--t-sm); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); }
+.zmk-row .in { flex: 1 1 calc(10 * var(--s-4)); min-width: 0; font-size: var(--t-sm); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); }
 
 .zmk-dlg {
   width: min(520px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0;
@@ -128,4 +128,4 @@
 .rc-save-body { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
 .rc-save-body .lab { margin: 0; }
 .rc-save-row { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-2); align-items: center; min-width: 0; }
-.rc-save-row .in { flex: 1 1 200px; min-width: 0; }
+.rc-save-row .in { flex: 1 1 calc(13 * var(--s-4)); min-width: 0; }

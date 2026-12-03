@@ -244,6 +244,16 @@ ekte has three eras:
   counts now; the block still counts as reasoning present (no false
   collapse) and as reasoning returned in its native form (not "stripped").
 
+- **Offsets, select arrows and column widths use the spacing scale too** ([#349](https://github.com/mn567250/ekte/issues/349)).
+  Focus-ring offsets, popover and tooltip gaps, icon nudges, the arrow in
+  every select, and the minimum widths of grid columns and wrapping rows now
+  come from the spacing scale, like margins and padding already do. A
+  select's arrow now sits the same distance from its text in every
+  dropdown. Column minimums were rounded up to the next 16 px, so a few
+  rows wrap a little earlier. History's per-run buttons (re-run, schedule,
+  delete) are 32 px squares, the compact control size, instead of 36 px.
+  The repository check now covers these properties as well.
+
 - **On a phone, the buttons of an action row span the full width** ([#337](https://github.com/mn567250/ekte/issues/337)).
   Below 600 px, every button in an action row is a full-width row of its own,
   for example "Activate monitor", "Delete" and "Run now" on a monitor card.

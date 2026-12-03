@@ -207,7 +207,8 @@
   "Non-streaming": "非流式",
   "Run ekte compare against a trusted baseline of the claimed model (or add --judge) to tell it from cheaper models of the same vendor.": "请用 ekte compare 对照所声明模型的可信基准运行（或加上 --judge），以便与同厂商更便宜的模型区分。",
   "Nothing to change on the relay: the genuine model misses this expectation too. Report the probe so the knowledge base can be corrected.": "中转站无需改动：真实模型同样不满足这一预期。请反馈该探针，以便修正知识库。",
-  "self-reported knowledge cutoff": "自报的知识截止日期"
+  "self-reported knowledge cutoff": "自报的知识截止日期",
+  "knowledge-recency boundary": "知识新近度边界"
  },
  "findings": {
   "connectivity.models": [

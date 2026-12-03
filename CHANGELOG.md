@@ -22,6 +22,44 @@ ekte has three eras:
 
 ### Added
 
+- **Model identity: a knowledge-recency probe derived from the profile, and no
+  more date-pinned cutoff fingerprints**
+  ([#362](https://github.com/mn567250/ekte/issues/362)).
+  - New check `model_identity.recency`: for every profile whose
+    `knowledge_cutoff` names a month C, the model is asked KNOWN or UNKNOWN
+    (prompt `model_identity.recency` in `ekte/prompts/en.json`, a `{{month}}`
+    placeholder, three wordings chosen by the run nonce) for C − 6 and C + 9
+    months, computed at run time; the nonce moves each up to 2 months further
+    away. KNOWN before and not KNOWN after passes; UNKNOWN before is a LOW
+    warning deducting like a fingerprint of weight 1, MEDIUM when the baseline
+    answers KNOWN, Info when the baseline does not know it either; KNOWN after
+    is Info; an answer that is neither is inconclusive. Never HIGH, and it does
+    not count toward the two-divergence aggregate (it repeats the cutoff
+    probe's evidence). The offsets are named constants
+    (`RECENCY_BEFORE_MONTHS`, `RECENCY_AFTER_MONTHS`) and **first-estimate
+    defaults, not yet calibrated** against genuine models; calibration is
+    tracked in [#290](https://github.com/mn567250/ekte/issues/290) (section 4).
+  - Profiles without a cutoff month (a year only, or an estimate) run neither
+    cutoff check and send nothing new; their scores are unchanged. A re-score
+    of a run recorded before this probe skips it, so its verdict stays.
+  - Removed the date-pinned fingerprints: DeepSeek's provider-level
+    `knowledge-cutoff` (its `expect_regex` failed an honest model with a 2026
+    cutoff), Anthropic's `knowledge-cutoff-recall` and the eight Gemini
+    `knowledge-cutoff` probes. The Moonshot and GLM recency prompts are now
+    judge-only prose without fixed dates or versions. The OpenAI election
+    fact keeps its date and says why in the new fingerprint field
+    `date_bound`.
+  - A test fails when a packaged fingerprint's `prompt` or `expect_*` names a
+    year or month without `date_bound`; the research prompt tells
+    contributors to set `knowledge_cutoff` instead of writing dated probes.
+    `date_bound` is left out of profile snapshots while unset, so profile
+    hashes stay the same.
+  - With a cutoff month in the profile the identity score's weights now
+    include the recency probe, so one diverging check deducts a slightly
+    smaller share than before. Gemini has five more chat profiles without a
+    model-specific fingerprint: the removed cutoff probes expected the same
+    month on every Gemini model and never told siblings apart.
+
 - **Reasoning audit: ekte now verifies reasoning models instead of only
   excusing them** ([#339](https://github.com/mn567250/ekte/issues/339):
   [#340](https://github.com/mn567250/ekte/issues/340)–[#346](https://github.com/mn567250/ekte/issues/346)).

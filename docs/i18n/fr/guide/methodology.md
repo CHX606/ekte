@@ -607,6 +607,19 @@ limite est souvent partagée.
    concluante. Une date limite déclarée par le modèle est une preuve faible : ce
    contrôle n'est donc jamais ÉLEVÉ ; en mode comparaison, la référence le
    corrobore ou l'écarte comme une empreinte.
+   **Actualité des connaissances** (`model_identity.recency`) s'exécute avec
+   elle, pour les mêmes profils : on demande au modèle KNOWN ou UNKNOWN pour un
+   mois situé 6 mois avant la date limite du profil et un autre 9 mois après,
+   tous deux calculés à l'exécution (le nonce de l'exécution éloigne chacun de
+   2 mois au plus, les mois varient donc d'une exécution à l'autre). KNOWN
+   avant et pas KNOWN après est cohérent ; UNKNOWN avant, comme le répondrait
+   un modèle à date limite antérieure, est un avertissement FAIBLE qui retire
+   comme une empreinte de poids 1 (MOYEN quand la référence répond KNOWN) ;
+   KNOWN après est consigné en Info. Il reprend la preuve du contrôle de la
+   date limite et ne compte donc pas pour l'agrégat. Les écarts sont des
+   valeurs initiales estimées, pas encore calibrées sur des modèles authentiques
+   ([#290](https://github.com/mn567250/ekte/issues/290)). Sans mois de date
+   limite dans le profil, aucun des deux contrôles ne s'exécute et rien n'est envoyé.
 4. **Champ `model` renvoyé** par un appel simple, comparé au modèle annoncé
    et à l'id envoyé (un alias de déploiement peut différer de l'annonce). Les
    deux ids sont d'abord normalisés : minuscules, sans préfixe `provider/` ni
@@ -656,6 +669,12 @@ Le résumé du verdict et le motif de la dimension identité du modèle le disen
 |  | La date limite des connaissances annoncée précède de plus de 12 mois, mais celle de la référence aussi : un problème de la base de connaissances, pas une preuve contre le relais ; aucune déduction. | Info | Aucune déduction |
 |  | La date limite des connaissances annoncée s'écarte de plus de 6 mois sans précéder de plus de 12 mois : consignée, non jugée. | Info | Aucune déduction |
 |  | Aucune réponse au format CUTOFF=YYYY-MM à juger. | Non concluant | Aucune déduction |
+| `model_identity.recency` | Les événements 6 mois avant la date limite annoncée sont connus, ceux 9 mois après ne le sont pas. | Réussi | Aucune déduction |
+|  | Les événements 6 mois avant la date limite annoncée sont inconnus, comme le répondrait un modèle à date limite antérieure : retire sa part de poids sur 100 points. | Avertissement · Faible | jusqu'à −25 pts |
+|  | Les événements 6 mois avant la date limite annoncée sont inconnus alors que la référence les connaît : retire sa part de poids sur 100 points. | Avertissement · Moyenne | jusqu'à −25 pts |
+|  | Les événements 6 mois avant la date limite annoncée sont inconnus, mais la référence ne les connaît pas non plus : un problème de la base de connaissances, pas une preuve contre le relais ; aucune déduction. | Info | Aucune déduction |
+|  | Des événements 9 mois après la date limite annoncée sont déclarés connus : consigné, non jugé. | Info | Aucune déduction |
+|  | Aucune réponse KNOWN ou UNKNOWN permettant de juger. | Non concluant | Aucune déduction |
 | `model_identity.fp_aggregate` | Deux empreintes comportementales ou plus s'écartaient. | Avertissement · Moyenne | Aucune déduction |
 | `model_identity.model_field` | Le champ model renvoyé correspondait au modèle demandé. | Réussi | Aucune déduction |
 |  | Le champ model renvoyé désigne un modèle différent ou plus petit. | Avertissement · Moyenne | Aucune déduction |

@@ -858,9 +858,9 @@ fingerprints:
   weight: 1
 - id: knowledge-cutoff-lineage
   signal: knowledge-cutoff / recency recall (model recency)
-  prompt: Without browsing, name the immediate predecessor model to GLM-4.7 released by your own company, and the month it was released. One line.
-  native_expected: 'A genuine GLM-4.7/5-generation model should know its own family history: GLM-4.6 (released Sept 2025) preceded GLM-4.7 (Dec 2025). GLM-5 (Feb 2026) family knows GLM-4.7 preceded it; later GLM-5.x models (5.1 Mar 2026, 5.2 Jun 2026, 5.3 Aug 2026) may also know GLM-5.'
-  downgrade_signal: Claims no knowledge of GLM-4.6/4.7, gives wrong predecessor, or describes a different vendor's lineup — indicates substitution or an older/cheaper model unaware of its own newer siblings.
+  prompt: Without browsing, name your own model version, the immediate predecessor your company released before it, and the month that predecessor was released. One line.
+  native_expected: A genuine GLM model knows its own family history and names the predecessor and release month that the release dates in the model table give for the claimed model.
+  downgrade_signal: Claims no knowledge of its own predecessor, gives a wrong predecessor, or describes a different vendor's lineup — indicates substitution or an older/cheaper model unaware of its own newer siblings.
   pure_code_checkable: false
   max_tokens: 128
   temperature: 0

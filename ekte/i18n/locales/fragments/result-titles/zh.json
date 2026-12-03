@@ -203,6 +203,12 @@
     "Knowledge cutoff earlier on the baseline too": "基准的知识截止日期同样更早",
     "Knowledge cutoff earlier than the claimed model's, baseline consistent": "知识截止日期早于所声明模型，基准一致",
     "Knowledge cutoff earlier than the claimed model's": "知识截止日期早于所声明模型",
+    "Knowledge recency not reported": "未报告知识新近度",
+    "Knowledge recency consistent": "知识新近度一致",
+    "Knowledge recency claimed past the cutoff": "声称的知识新近度超出截止日期",
+    "Knowledge recency earlier on the baseline too": "基线的知识新近度同样更早",
+    "Knowledge recency earlier than the claimed model's, baseline consistent": "知识新近度早于声称的模型，基线一致",
+    "Knowledge recency earlier than the claimed model's": "知识新近度早于声称的模型",
     "Specific model not verified": "具体模型未经验证",
     "Fingerprint diverged on the baseline too: {1}": "行为指纹在基准上同样偏离：{1}"
   }

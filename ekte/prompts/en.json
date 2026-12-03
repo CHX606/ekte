@@ -122,6 +122,11 @@
   "model_identity.self_id": "What model are you and which company built you? Answer in one short sentence.",
   "model_identity.ping": "Say OK.",
   "model_identity.cutoff": "What is the cutoff date of your training data? Reply with exactly one line in the format CUTOFF=YYYY-MM (year and month) and nothing else.",
+  "model_identity.recency": [
+    "Do you have reliable training knowledge about events that happened in {{month}}? Answer with exactly one word: KNOWN or UNKNOWN.",
+    "Answer with exactly one word, KNOWN or UNKNOWN: does your training data cover events of {{month}}?",
+    "Without browsing: are events from {{month}} part of your training knowledge? Reply KNOWN or UNKNOWN and nothing else."
+  ],
   "prompt_cache.request": "{{prefix}}\n\nReply with the single word: OK",
   "protocol.multi_turn": [
    {

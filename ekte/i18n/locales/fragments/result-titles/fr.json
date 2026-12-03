@@ -203,6 +203,12 @@
     "Knowledge cutoff earlier on the baseline too": "Date limite des connaissances antérieure aussi sur la référence",
     "Knowledge cutoff earlier than the claimed model's, baseline consistent": "Date limite des connaissances antérieure à celle du modèle annoncé, référence cohérente",
     "Knowledge cutoff earlier than the claimed model's": "Date limite des connaissances antérieure à celle du modèle annoncé",
+    "Knowledge recency not reported": "Actualité des connaissances non indiquée",
+    "Knowledge recency consistent": "Actualité des connaissances cohérente",
+    "Knowledge recency claimed past the cutoff": "Actualité des connaissances revendiquée au-delà de la date limite",
+    "Knowledge recency earlier on the baseline too": "Actualité des connaissances antérieure aussi sur la référence",
+    "Knowledge recency earlier than the claimed model's, baseline consistent": "Actualité des connaissances antérieure à celle du modèle annoncé, référence cohérente",
+    "Knowledge recency earlier than the claimed model's": "Actualité des connaissances antérieure à celle du modèle annoncé",
     "Specific model not verified": "Modèle précis non vérifié",
     "Fingerprint diverged on the baseline too: {1}": "Empreinte divergente aussi sur la référence : {1}"
   }

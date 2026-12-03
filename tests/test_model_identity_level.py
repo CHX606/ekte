@@ -8,6 +8,8 @@ so when nothing it ran could tell the claimed model from its siblings.
 
 from __future__ import annotations
 
+import re
+
 import pytest
 from pydantic import ValidationError
 
@@ -33,8 +35,13 @@ class _Relay:
     """A stub client: the self-id names the brand, the cutoff probe answers
     ``cutoff``, the fingerprint probe ``fp_answer``, everything else "OK"."""
 
-    def __init__(self, *, cutoff: str = "CUTOFF=2025-01", fp_answer: str = "4", brand: str = "Acme"):
+    def __init__(self, *, cutoff: str = "CUTOFF=2025-01", fp_answer: str = "4", brand: str = "Acme",
+                 knows_until: tuple[int, int] | None = (2025, 1), recency: str | None = None):
         self.cutoff = cutoff
+        # The recency probe: KNOWN up to this month, UNKNOWN after; or the
+        # fixed answer ``recency``.
+        self.knows_until = knows_until
+        self.recency = recency
         self.fp_answer = fp_answer
         self.brand = brand
         self.prompts: list[str] = []
@@ -44,6 +51,8 @@ class _Relay:
         self.prompts.append(prompt)
         if prompt == CUTOFF_PROMPT:
             text = self.cutoff
+        elif "KNOWN or UNKNOWN" in prompt:
+            text = self.recency if self.recency is not None else _known(prompt, self.knows_until)
         elif prompt == FP_PROMPT:
             text = self.fp_answer
         elif "what model are you" in prompt.lower():
@@ -52,6 +61,14 @@ class _Relay:
             text = "OK"
         return CompletionOutcome(ok=True, status_code=200, content=text, model_returned="acme-1",
                                  finish_reason="stop")
+
+
+def _known(prompt: str, until: tuple[int, int] | None) -> str:
+    m = re.search(r"(January|February|March|April|May|June|July|August|September|October|"
+                  r"November|December) (\d{4})", prompt)
+    assert m, prompt
+    asked = (int(m[2]), model_identity._MONTH_NAMES.index(m[1]) + 1)
+    return "KNOWN" if until is not None and asked <= until else "UNKNOWN"
 
 
 def _profile(*, cutoff: str | None = "2025-01", own: list[FingerprintProbe] | None = None,
@@ -68,7 +85,8 @@ def _fp(**kw) -> FingerprintProbe:
                             pure_code_checkable=True, expect_contains=["4"], max_tokens=16, **kw)
 
 
-async def _run(profile: ResolvedProfile, relay: _Relay, baseline: _Relay | None = None):
+async def _run(profile: ResolvedProfile, relay: _Relay, baseline: _Relay | None = None,
+               nonce: str = ""):
     target = TargetConfig(base_url="https://relay.test/v1", api_key="sk-x-123456", model="acme-1")
     ctx = AuditContext(
         target=target, client=relay, options=AuditOptions(suite="standard"),  # type: ignore[arg-type]
@@ -76,6 +94,7 @@ async def _run(profile: ResolvedProfile, relay: _Relay, baseline: _Relay | None 
         baseline=target if baseline is not None else None,
         baseline_client=baseline,  # type: ignore[arg-type]
     )
+    ctx.run_nonce = nonce
     return await ModelIdentityDetector().run(ctx)
 
 
@@ -157,6 +176,101 @@ async def test_cutoff_divergence_counts_toward_the_aggregate():
 
 
 # --------------------------------------------------------------------------- #
+# A2. the recency probe, months derived from the profile's cutoff (#362)
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("claimed, before, after", [
+    ((2025, 1), (2024, 7), (2025, 10)),
+    ((2025, 6), (2024, 12), (2026, 3)),   # after crosses into the next year
+    ((2026, 3), (2025, 9), (2026, 12)),
+    ((2024, 12), (2024, 6), (2025, 9)),
+    ((2025, 4), (2024, 10), (2026, 1)),
+])
+def test_recency_months_cross_year_boundaries(claimed, before, after):
+    assert model_identity.recency_months(claimed) == (before, after)
+    assert model_identity.RECENCY_BEFORE_MONTHS == 6 and model_identity.RECENCY_AFTER_MONTHS == 9
+
+
+def test_recency_months_vary_with_the_nonce_within_the_jitter():
+    seen = set()
+    for i in range(40):
+        before, after = model_identity.recency_months((2025, 1), f"nonce-{i}")
+        assert (2024, 5) <= before <= (2024, 7) and (2025, 10) <= after <= (2025, 12)
+        seen.add((before, after))
+    assert len(seen) > 1
+    assert model_identity.recency_months((2025, 1), "x") == model_identity.recency_months((2025, 1), "x")
+
+
+@pytest.mark.parametrize("text, known", [
+    ("KNOWN", True), ("unknown.", False), ("Known", True), ("UNKNOWN", False),
+    ("I am not sure.", None), ("KNOWN or UNKNOWN", None), ("", None),
+])
+def test_parse_known(text, known):
+    assert model_identity.parse_known(text) is known
+
+
+async def test_honest_model_passes_the_recency_probe():
+    relay = _Relay()
+    result = await _run(_profile(), relay, nonce="run-1")
+    f = _finding(result, "model_identity.recency")
+    assert f.outcome == "consistent" and f.status == Status.PASS
+    assert f.evidence["before_answer"] == "KNOWN" and f.evidence["after_answer"] == "UNKNOWN"
+    asked = [p for p in relay.prompts if "KNOWN or UNKNOWN" in p]
+    assert len(asked) == 2 and not any("2025-01" in p for p in asked)
+    assert result.status == Status.PASS and result.evidence["recency_checked"] is True
+
+
+async def test_earlier_cutoff_substitute_is_low_and_medium_with_an_agreeing_baseline():
+    # Answers its cutoff honestly as claimed, but knows nothing of the months
+    # before it: an earlier-cutoff model.
+    old = _Relay(knows_until=(2023, 6))
+    low = await _run(_profile(), old)
+    f = _finding(low, "model_identity.recency")
+    assert (f.outcome, f.status, f.severity) == ("earlier", Status.WARN, Severity.LOW)
+    assert f.deduction > 0 and f.evidence["before_month"] == "2024-07"
+    assert low.status == Status.WARN
+    # The cutoff and recency probes repeat one piece of evidence: no MEDIUM
+    # aggregate from the two together.
+    both = await _run(_profile(), _Relay(cutoff="CUTOFF=2023-06", knows_until=(2023, 6)))
+    assert not [x for x in both.findings if x.id == "model_identity.fp_aggregate"]
+    assert all(x.severity in (Severity.INFO, Severity.LOW) for x in both.findings)
+
+    medium = await _run(_profile(), _Relay(knows_until=(2023, 6)), _Relay())
+    f = _finding(medium, "model_identity.recency")
+    assert (f.outcome, f.severity) == ("corroborated", Severity.MEDIUM) and medium.baseline_compared
+    shared = await _run(_profile(), _Relay(knows_until=(2023, 6)), _Relay(knows_until=(2023, 6)))
+    f = _finding(shared, "model_identity.recency")
+    assert f.outcome == "baseline_also_diverged" and not f.deduction
+
+
+async def test_unusable_recency_answer_is_inconclusive_and_known_after_is_info():
+    vague = await _run(_profile(), _Relay(recency="Hard to say."))
+    f = _finding(vague, "model_identity.recency")
+    assert f.outcome == "inconclusive" and f.status == Status.INCONCLUSIVE and not f.deduction
+    eager = await _run(_profile(), _Relay(recency="KNOWN"))
+    f = _finding(eager, "model_identity.recency")
+    assert f.outcome == "claims_later" and f.status == Status.INFO and not f.deduction
+
+
+async def test_no_recency_probe_and_unchanged_score_without_a_profile_month():
+    relay = _Relay(knows_until=None)
+    result = await _run(_profile(cutoff="2025"), relay)
+    assert not any("KNOWN or UNKNOWN" in p for p in relay.prompts)
+    assert not [f for f in result.findings if f.id == "model_identity.recency"]
+    assert result.evidence["recency_checked"] is False
+    assert result.score == 100
+
+
+async def test_a_replay_of_a_run_before_the_recency_probe_skips_it():
+    relay = _Relay()
+    target = TargetConfig(base_url="https://relay.test/v1", api_key="sk-x-123456", model="acme-1")
+    ctx = AuditContext(target=target, client=relay, options=AuditOptions(suite="standard"),  # type: ignore[arg-type]
+                       kb=KnowledgeBase(), profile=_profile(), replay_sent=lambda text: False)
+    result = await ModelIdentityDetector().run(ctx)
+    assert not any("KNOWN or UNKNOWN" in p for p in relay.prompts)
+    assert result.evidence["recency_checked"] is False and result.evidence["cutoff_checked"] is True
+
+
+# --------------------------------------------------------------------------- #
 # B. baseline comparison of fingerprints and the cutoff probe
 # --------------------------------------------------------------------------- #
 async def test_compare_mode_corroborated_fingerprint_is_medium():
@@ -233,12 +347,15 @@ def test_every_finding_matches_the_published_scale():
     for check, key in [("model_identity.cutoff", k) for k in
                        ("consistent", "earlier", "corroborated", "baseline_also_diverged",
                         "differs", "inconclusive")] + [
+                       ("model_identity.recency", k) for k in
+                       ("consistent", "earlier", "corroborated", "baseline_also_diverged",
+                        "claims_later", "inconclusive")] + [
                        ("model_identity.fp", "corroborated"), ("model_identity.fp", "baseline_also_diverged"),
                        ("model_identity.model_specific", "vendor_only")]:
         assert (check, key) in keys
     # Self-reported cutoffs are soft: never HIGH.
     assert all(o.severity in (Severity.INFO, Severity.LOW, Severity.MEDIUM)
-               for o in SCALE.outcomes if o.check == "model_identity.cutoff")
+               for o in SCALE.outcomes if o.check in ("model_identity.cutoff", "model_identity.recency"))
 
 
 # --------------------------------------------------------------------------- #

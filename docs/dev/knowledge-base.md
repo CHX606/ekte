@@ -12,6 +12,11 @@ against honest relays. `ekte kb-import --check <file>` runs the same checks as
 the user import (schema, limits, unsafe regular expressions, prompts, id
 collisions).
 
+The README and its translations state how many models and providers ship
+("… model profiles from … providers"). After adding or removing one, run
+`uv run python scripts/update_kb_counts.py`: it changes only those two numbers
+in each README. `test_readme_kb_counts_are_current` fails until you do.
+
 Provider-level `fingerprints` run on every model of the provider. A probe whose
 expectation holds only for some models (a knowledge cutoff, a Pro-tier recall
 check, a reasoning trap) belongs in those models' own `fingerprints`, or a

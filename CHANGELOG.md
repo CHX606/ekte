@@ -248,6 +248,13 @@ ekte has three eras:
   in `history_rescore`. The upgrade tests open it with the current code and
   check that the re-score data survives. `scripts/make_upgrade_fixture.py`
   writes these two runs for 0.36.0 and later.
+- **The READMEs' model and provider counts are checked**
+  ([#385](https://github.com/mn567250/ekte/issues/385)). Every README states
+  the bundled knowledge base's size; `scripts/update_kb_counts.py` sets those
+  two numbers in all 8 languages from the packaged profiles (`--check`
+  verifies), and `test_readme_kb_counts_are_current` fails, naming the file and
+  the command, when a knowledge-base change leaves one out of date. CI only
+  checks; it never writes.
 
 ### Changed
 

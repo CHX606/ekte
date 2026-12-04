@@ -381,6 +381,7 @@ sources:
 - https://docs.cohere.com/docs/cohere-embed
 - https://docs.cohere.com/docs/amazon-bedrock
 - https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-supported.html
+- https://docs.aws.amazon.com/bedrock/latest/userguide/model-parameters-embed-v3.html
 - https://docs.cohere.com/reference/embed
 - https://docs.cohere.com/docs/deprecations
 - https://docs.cohere.com/changelog/2025-07-31-command-a-vision

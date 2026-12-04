@@ -469,3 +469,23 @@ def test_separates_from_names_siblings_of_the_same_provider():
                 unknown = set(fp.separates_from) - ids
                 assert not unknown, f"{provider.provider}/{model.id}/{fp.id}: {unknown}"
                 assert model.id not in fp.separates_from
+
+
+def test_readme_kb_counts_are_current():
+    # every README states how many models and providers ship (#385)
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location(
+        "update_kb_counts", Path(__file__).resolve().parent.parent / "scripts" / "update_kb_counts.py"
+    )
+    assert spec and spec.loader
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    has = script.counts()
+    stale = []
+    for path in script.READMES:
+        says = script.stated(path.read_text("utf-8"), path)
+        if says != has:
+            stale.append(script.stale_message(path, says, has))
+    assert not stale, "\n".join(stale)

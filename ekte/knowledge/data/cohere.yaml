@@ -1,7 +1,7 @@
 # ekte knowledge base — Cohere (Toronto, Canada)
 # Auto-generated from web-verified research (2026-11-05). Edit freely.
 provider: cohere
-last_verified: '2026-12-02'
+last_verified: '2026-12-04'
 display_name: Cohere (Toronto, Canada)
 openai_compatible: true
 base_url_hints:
@@ -305,6 +305,80 @@ models:
   - alibaba
   fingerprints: []
   notes: Command R 2024-08 update. Cohere deprecations (2025-09-15) retire command-r-03-2024 and name command-r-08-2024 as the replacement, so this id is treated as served. Context and max output NOT verified (-1). The bare name command-r is NOT an alias of this model (it is the deprecated 03-2024 snapshot), so a relay answering it is outside this entry. Context 128,000, max output 4,000 and knowledge cutoff 2024-06-01 per https://docs.cohere.com/docs/command-r (checked 2026-12).
+- id: embed-v5.0-pro
+  aliases: []
+  family: embed
+  context_window_tokens: 128000
+  max_output_tokens: -1
+  knowledge_cutoff: null
+  tokenizer: cohere
+  modalities:
+  - text
+  - image
+  reasoning: false
+  embedding_dimensions: 2048
+  tool_format: openai_function
+  supports_tools: false
+  supports_json_mode: false
+  supports_json_schema: false
+  usage_in_stream: false
+  identity_keywords:
+  - cohere
+  - embed
+  - embed-v5.0-pro
+  identity_forbidden:
+  - gpt
+  - openai
+  - chatgpt
+  - claude
+  - anthropic
+  - gemini
+  - google
+  - llama
+  - meta
+  - mistral
+  - deepseek
+  - qwen
+  - alibaba
+  fingerprints: []
+  notes: 'Cohere Embed 5 (~2.4B parameters), per the model table and the Embed 5 section of docs.cohere.com/docs/cohere-embed (checked 2026-12-04; the page shows no publication date). Default output 2048 dimensions; output_dimension accepts 256, 512, 768, 1024, 1536, 2048. Output types float, int8, binary. 100+ languages. Input: text, images and mixed text/image documents such as PDFs. Context 128k as listed; the page gives no exact token count, so 128000 is the listed figure, not a verified limit. Not an open-weight model. Offered on the Cohere API, Model Vault, Microsoft Foundry, Amazon SageMaker and OpenRouter, not on Amazon Bedrock; no platform aliases are recorded because no official page names a platform-specific id. Limit for audits: Cohere says Pro and Fast share an embedding space (a corpus indexed with one can be queried with the other) and both return the same vector lengths, so a relay serving embed-v5.0-fast for this id passes the dimension check and stays compatible with this model''s index; vector length alone cannot tell the two tiers apart. The bare name embed-v5.0 is deliberately not an alias of either tier.'
+- id: embed-v5.0-fast
+  aliases: []
+  family: embed
+  context_window_tokens: 128000
+  max_output_tokens: -1
+  knowledge_cutoff: null
+  tokenizer: cohere
+  modalities:
+  - text
+  - image
+  reasoning: false
+  embedding_dimensions: 2048
+  tool_format: openai_function
+  supports_tools: false
+  supports_json_mode: false
+  supports_json_schema: false
+  usage_in_stream: false
+  identity_keywords:
+  - cohere
+  - embed
+  - embed-v5.0-fast
+  identity_forbidden:
+  - gpt
+  - openai
+  - chatgpt
+  - claude
+  - anthropic
+  - gemini
+  - google
+  - llama
+  - meta
+  - mistral
+  - deepseek
+  - qwen
+  - alibaba
+  fingerprints: []
+  notes: 'Cohere Embed 5 (~1B parameters), per the model table and the Embed 5 section of docs.cohere.com/docs/cohere-embed (checked 2026-12-04; the page shows no publication date). Default output 2048 dimensions; output_dimension accepts 256, 512, 768, 1024, 1536, 2048. Output types float, int8, binary. 100+ languages. Input: text, images and mixed text/image documents such as PDFs. Context 128k as listed; the page gives no exact token count, so 128000 is the listed figure, not a verified limit. Not an open-weight model. Offered on the Cohere API, Model Vault, Microsoft Foundry, Amazon SageMaker and OpenRouter, not on Amazon Bedrock; no platform aliases are recorded because no official page names a platform-specific id. Limit for audits: Cohere says Pro and Fast share an embedding space (a corpus indexed with one can be queried with the other) and both return the same vector lengths, so a relay serving embed-v5.0-pro for this id passes the dimension check and stays compatible with this model''s index; vector length alone cannot tell the two tiers apart. The bare name embed-v5.0 is deliberately not an alias of either tier.'
 - id: embed-v4.0
   aliases:
   - embed-v4
@@ -344,6 +418,7 @@ models:
   notes: 'Current Cohere embedding model. Default output 1536 dimensions; output_dimension accepts 256, 512, 1024, 1536 (docs.cohere.com/docs/cohere-embed, also the Embed API reference docs.cohere.com/reference/embed). 128K max input tokens per the Cohere embed models page. Text modality recorded; the vision input path is not verified here. Not an open-weight model. Default max_tokens for the API was not stated in the sources read.'
 relay_red_flags:
 - Asked for its model or vendor under a command-a or command-r id, it names OpenAI, Anthropic, Google, Meta or DeepSeek instead of Cohere
+- An embed-v5.0-pro or embed-v5.0-fast response whose vector length is not 2048 (or not one of 256/512/768/1024/1536/2048 when an output dimension was requested) indicates a different embedding model behind the id; the two Embed 5 tiers share an embedding space and vector lengths, so this cannot tell Pro from Fast
 - An embed-v4.0 response whose vector length is not 1536 (or not one of 256/512/1024/1536 when an output dimension was requested) indicates a different embedding model behind the id
 - A relay serving a retired Cohere id (command-r, command-r-plus, command-r-03-2024, command-r-plus-04-2024, Embed v2.0, Aya Expanse 8B, Aya Vision 8B) as if current; the Cohere deprecation changelog is the reference
 - Command A Translate or embed ids reliably performing tool calls, which the native models do not support, suggests a different backend

@@ -22,6 +22,17 @@ ekte has three eras:
 
 ### Added
 
+- **Knowledge base: Cohere Embed 5 profiles (`embed-v5.0-pro`,
+  `embed-v5.0-fast`)** ([#383](https://github.com/mn567250/ekte/issues/383)).
+  Both ids now resolve, so an embedding audit of them compares the returned
+  vectors with the default 2,048 dimensions (256, 512, 768, 1,024 or 1,536
+  when an output dimension is requested) instead of running without a
+  profile; this can change verdicts for those ids. A bare `embed-v5.0` stays
+  unresolved rather than picking a tier. No Bedrock aliases: Cohere does not
+  list Embed 5 on Amazon Bedrock. The two tiers share an embedding space and
+  vector lengths, so a relay serving Fast for Pro (or the reverse) passes the
+  dimension check; the profiles note this limit.
+
 - **Model identity: a knowledge-recency probe derived from the profile, and no
   more date-pinned cutoff fingerprints**
   ([#362](https://github.com/mn567250/ekte/issues/362)).

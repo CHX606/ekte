@@ -54,6 +54,21 @@ def test_a11y_knowledge_fixture_matches_the_profile_format():
     assert sorted(providers) == ["anthropic", "openai", "voyage"]
 
 
+def test_cohere_embed_v5_resolves_both_tiers_but_not_the_bare_name():
+    kb = load_knowledge_base(None, include_user=False)
+    for model_id in ("embed-v5.0-pro", "embed-v5.0-fast"):
+        profile = kb.resolve(model_id)
+        assert profile is not None
+        assert profile.model.id == model_id
+        assert profile.provider.provider == "cohere"
+        assert profile.model.embedding_dimensions == 2048
+        assert profile.model.context_window_tokens == 128000
+        assert profile.model.modalities == ["text", "image"]
+    # A bare embed-v5.0 names no tier; resolving it would guess one.
+    assert kb.resolve("embed-v5.0") is None
+    assert kb.resolve("embed-v5.0", provider_hint="cohere") is None
+
+
 def test_cached_knowledge_base_is_a_private_copy():
     first = load_knowledge_base()
     first.providers["openai"].models.clear()

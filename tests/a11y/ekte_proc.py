@@ -3,6 +3,7 @@
 The session server of harness.py is shared by every a11y test of a worker, so
 flows that create monitors, set a master key or run audits get a server of
 their own: a separate process (the data directory is process-wide state) with
+a fixed knowledge base (``kb/``, not the bundled catalog) and
 a throwaway ``EKTE_DATA_DIR`` that holds the saved report fixture and,
 optionally, the monitor scheduled from it and a week of runs for the Analytics
 page (seed.py), with fixed timestamps so pages
@@ -29,6 +30,8 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[2]
 REPORT_FIXTURE = ROOT / "tests" / "fixtures" / "web_report.json"
+# the server's packaged profiles: a fixed knowledge base, not the bundled one
+KB_FIXTURE = ROOT / "tests" / "a11y" / "kb"
 # 2026-10-01 12:00 UTC: the monitor's creation / profile pin time
 FIXED_TS = 1790856000.0
 
@@ -111,6 +114,15 @@ def _fix_query_clock() -> None:
     analytics_widgets.datetime = _Fixed  # type: ignore[misc]
 
 
+def _fix_knowledge_base() -> None:
+    """The packaged profiles replaced by KB_FIXTURE: the bundled catalog grows
+    with every release, which must not change the pages under test (#381)."""
+    from ekte.knowledge import loader
+
+    fixed = {p: (prof, "packaged:" + Path(src).name) for p, (prof, src) in loader._load_dir(KB_FIXTURE).items()}
+    loader._load_packaged = lambda: fixed  # type: ignore[assignment]
+
+
 def _main(port: int, data_dir: Path, seed_monitor: bool, seed: str = "") -> None:
     import httpx
     import uvicorn
@@ -125,6 +137,7 @@ def _main(port: int, data_dir: Path, seed_monitor: bool, seed: str = "") -> None
     # every server: History defaults to range=30d too (#152), so the saved
     # fixtures must stay inside the range on every run
     _fix_query_clock()
+    _fix_knowledge_base()
     if seed:
         getattr(seeds, seed)(datetime.fromtimestamp(FIXED_TS, UTC))
     server = uvicorn.Server(uvicorn.Config(create_app(), host="127.0.0.1", port=port, log_level="warning"))

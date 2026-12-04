@@ -506,7 +506,8 @@
   "It does not deliver what it advertises": "It does not deliver what it advertises",
   "Run ekte compare against a trusted baseline of the claimed model (or add --judge) to tell it from cheaper models of the same vendor.": "Run ekte compare against a trusted baseline of the claimed model (or add --judge) to tell it from cheaper models of the same vendor.",
   "Nothing to change on the relay: the genuine model misses this expectation too. Report the probe so the knowledge base can be corrected.": "Nothing to change on the relay: the genuine model misses this expectation too. Report the probe so the knowledge base can be corrected.",
-  "self-reported knowledge cutoff": "self-reported knowledge cutoff"
+  "self-reported knowledge cutoff": "self-reported knowledge cutoff",
+  "knowledge-recency boundary": "knowledge-recency boundary"
  },
  "findings": {}
 }

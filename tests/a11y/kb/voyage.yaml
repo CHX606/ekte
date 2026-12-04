@@ -1,0 +1,44 @@
+# Frozen for the a11y test server (tests/a11y/ekte_proc.py): a fixed
+# knowledge base, so pages do not change with the bundled catalog (#381).
+# A subset of ekte/knowledge/data/voyage.yaml; edit only on purpose.
+provider: voyage
+last_verified: '2026-11-05'
+display_name: Voyage AI (US, San Francisco; part of MongoDB)
+openai_compatible: false
+base_url_hints:
+- https://api.voyageai.com/v1
+default_tool_format: openai_function
+models:
+- id: voyage-4
+  aliases: []
+  family: voyage-4
+  context_window_tokens: 32000
+  max_output_tokens: -1
+  knowledge_cutoff: null
+  tokenizer: null
+  modalities:
+  - text
+  reasoning: false
+  supports_tools: false
+  embedding_dimensions: 1024
+  identity_keywords:
+  - voyage
+  - voyage ai
+  - voyageai
+  identity_forbidden:
+  - openai
+  - gpt
+  - cohere
+  - jina
+  - gemini
+  - google
+  - qwen
+  notes: Embedding model in the Voyage 4 family (announced 2026-01-15), shares its embedding space with voyage-4-large and
+    voyage-4-lite. Default 1024-dim output; Matryoshka sizes 256, 512, 1024, 2048 (docs.voyageai.com). 32K-token context.
+    Proprietary API model. Secondary sources only.
+sources:
+- https://docs.voyageai.com/docs/embeddings
+- https://docs.voyageai.com/reference/embeddings-api
+- https://docs.voyageai.com/docs/flexible-dimensions-and-quantization
+- https://docs.voyageai.com/docs/multimodal-embeddings
+- https://docs.voyageai.com/docs/faq

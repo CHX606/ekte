@@ -360,6 +360,7 @@ async def _run_detectors(
             recorder=recorder,
             previous_report=previous_report,
             run_nonce=run_nonce,
+            replay_sent=replay.sent if replay is not None else None,
         )
 
         detectors = select_detectors(

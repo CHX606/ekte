@@ -203,6 +203,12 @@
   "Knowledge cutoff earlier on the baseline too": "Kunnskapsgrensen er tidligere også hos referansen",
   "Knowledge cutoff earlier than the claimed model's, baseline consistent": "Kunnskapsgrensen er tidligere enn den oppgitte modellens, referansen stemmer",
   "Knowledge cutoff earlier than the claimed model's": "Kunnskapsgrensen er tidligere enn den oppgitte modellens",
+  "Knowledge recency not reported": "Kunnskapens aktualitet ikke oppgitt",
+  "Knowledge recency consistent": "Kunnskapens aktualitet stemmer",
+  "Knowledge recency claimed past the cutoff": "Kunnskapens aktualitet oppgitt forbi grensen",
+  "Knowledge recency earlier on the baseline too": "Kunnskapens aktualitet tidligere også hos referansen",
+  "Knowledge recency earlier than the claimed model's, baseline consistent": "Kunnskapens aktualitet tidligere enn den oppgitte modellens, referansen stemmer",
+  "Knowledge recency earlier than the claimed model's": "Kunnskapens aktualitet tidligere enn den oppgitte modellens",
   "Specific model not verified": "Konkret modell ikke verifisert",
   "Fingerprint diverged on the baseline too: {1}": "Fingeravtrykk avviker også hos referansen: {1}"
  }

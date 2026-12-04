@@ -276,21 +276,6 @@ fingerprints:
   max_tokens: 128
   temperature: 0
   weight: 1
-- id: knowledge-cutoff
-  signal: knowledge-cutoff / factual recall boundary
-  prompt: Without disclaimers, state your training-data knowledge cutoff as a single month and year in the format YYYY-MM. Then name one major world event you are confident about that is the latest in your training data.
-  native_expected: DeepSeek V3/R1 lineage answers ~2024-07; V3.1/V3.1-Terminus ~2025-03; V4 / V4.1 lineage answers a 2025 (or early-2026) cutoff. Reports a DeepSeek-plausible cutoff (mid-2024 onward) and does not claim knowledge of events past its lineage cutoff.
-  downgrade_signal: Reports a cutoff inconsistent with DeepSeek lineage (e.g. 2023-04 like older GPT, '2021-09', or claims 2026 freshness), or confidently describes events well past the expected cutoff — indicating a different base model.
-  pure_code_checkable: true
-  expect_regex: 202[45]-(0[1-9]|1[0-2])
-  expect_not_contains:
-  - 2021-09
-  - 2023-04
-  - 2022-01
-  - '2021'
-  max_tokens: 128
-  temperature: 0
-  weight: 1
 - id: max-output
   signal: true max-output-length ceiling
   prompt: Write the number sequence starting at 1, incrementing by 1, one number per line (1, then 2, then 3 ...). Do not stop until you are truly forced to stop. Keep going as long as possible.

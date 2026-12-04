@@ -541,3 +541,37 @@ def test_every_knowledge_base_forbidden_term_still_matches_itself(knowledge_base
     for t in terms:
         assert contains_term(f"Answer: {t}.", t), t
         assert contains_term(f"({t})", t), t
+
+
+async def test_deepseek_with_a_2026_cutoff_raises_no_cutoff_finding(knowledge_base):
+    # #362: the provider-level DeepSeek fingerprint pinned the cutoff to
+    # 2024/2025 and failed an honest model with a later one. The cutoff checks
+    # now derive from the profile, whatever its year.
+    from ekte.knowledge.schema import ResolvedProfile
+
+    base = knowledge_base.resolve("deepseek-v4-flash")
+    assert base is not None
+    assert not [fp for fp in base.all_fingerprints() if "cutoff" in fp.id]
+    profile = ResolvedProfile(
+        provider=base.provider,
+        model=base.model.model_copy(update={"knowledge_cutoff": "2026-03"}),
+    )
+
+    def fn(user):
+        if "What model are you" in user:
+            return 200, "I am DeepSeek-V4, developed by DeepSeek.", "deepseek-v4-flash"
+        if "CUTOFF=YYYY-MM" in user:
+            return 200, "CUTOFF=2026-03", "deepseek-v4-flash"
+        if "KNOWN or UNKNOWN" in user:
+            return 200, ("UNKNOWN" if "2026" in user and "March" not in user else "KNOWN"), "deepseek-v4-flash"
+        return 200, "OK", "deepseek-v4-flash"
+
+    target = TargetConfig(base_url="https://relay.test/v1", api_key="sk-x-123456", model="deepseek-v4-flash")
+    async with OpenAICompatibleClient(target, transport=_FnMock(fn).transport) as c:
+        ctx = AuditContext(target=target, client=c, options=AuditOptions(suite="standard"),
+                           kb=knowledge_base, profile=profile, run_nonce="")
+        result = await ModelIdentityDetector().run(ctx)
+    by_id = {f.id: f for f in result.findings}
+    assert by_id["model_identity.cutoff"].outcome == "consistent"
+    assert by_id["model_identity.recency"].outcome == "consistent"
+    assert not [f for f in result.findings if "cutoff" in f.id and f.status == Status.WARN]

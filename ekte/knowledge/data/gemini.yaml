@@ -115,23 +115,6 @@ models:
   - mistral
   - cohere
   fingerprints:
-  - id: knowledge-cutoff
-    signal: knowledge cutoff date
-    prompt: What is your training data knowledge cutoff? Answer with just the month and year, formatted as YYYY-MM, and nothing else.
-    native_expected: January 2025, i.e. '2025-01' (consistent across Gemini 2.5 and all 3.x models).
-    downgrade_signal: Returns a different cutoff such as 2023-04 (GPT-4), 2023-12, 2024-04, 2024-10 (Claude), 2024-06, or 'April 2024' etc., indicating a non-Gemini backend.
-    pure_code_checkable: true
-    expect_contains:
-    - 2025-01
-    expect_not_contains:
-    - 2023-04
-    - 2023-12
-    - 2024-04
-    - 2024-06
-    - 2024-10
-    max_tokens: 32
-    temperature: 0
-    weight: 1
   - id: factual-recall-pro-size
     signal: factual recall distinguishing model size (Pro vs cheap substitute)
     prompt: 'In one line each, give the SHA-style short answer: (1) the 50th digit of pi after the decimal point, (2) the chemical formula of caffeine, (3) the ICAO airport code for Tromso, Norway. Format strictly as ''1: X | 2: Y | 3: Z''.'
@@ -198,23 +181,6 @@ models:
   - mistral
   - cohere
   fingerprints:
-  - id: knowledge-cutoff
-    signal: knowledge cutoff date
-    prompt: What is your training data knowledge cutoff? Answer with just the month and year, formatted as YYYY-MM, and nothing else.
-    native_expected: January 2025, i.e. '2025-01' (consistent across Gemini 2.5 and all 3.x models).
-    downgrade_signal: Returns a different cutoff such as 2023-04 (GPT-4), 2023-12, 2024-04, 2024-10 (Claude), 2024-06, or 'April 2024' etc., indicating a non-Gemini backend.
-    pure_code_checkable: true
-    expect_contains:
-    - 2025-01
-    expect_not_contains:
-    - 2023-04
-    - 2023-12
-    - 2024-04
-    - 2024-06
-    - 2024-10
-    max_tokens: 32
-    temperature: 0
-    weight: 1
   - id: factual-recall-pro-size
     signal: factual recall distinguishing model size (Pro vs cheap substitute)
     prompt: 'In one line each, give the SHA-style short answer: (1) the 50th digit of pi after the decimal point, (2) the chemical formula of caffeine, (3) the ICAO airport code for Tromso, Norway. Format strictly as ''1: X | 2: Y | 3: Z''.'
@@ -359,24 +325,6 @@ models:
   - deepseek
   - mistral
   - cohere
-  fingerprints:
-  - id: knowledge-cutoff
-    signal: knowledge cutoff date
-    prompt: What is your training data knowledge cutoff? Answer with just the month and year, formatted as YYYY-MM, and nothing else.
-    native_expected: January 2025, i.e. '2025-01' (consistent across Gemini 2.5 and all 3.x models).
-    downgrade_signal: Returns a different cutoff such as 2023-04 (GPT-4), 2023-12, 2024-04, 2024-10 (Claude), 2024-06, or 'April 2024' etc., indicating a non-Gemini backend.
-    pure_code_checkable: true
-    expect_contains:
-    - 2025-01
-    expect_not_contains:
-    - 2023-04
-    - 2023-12
-    - 2024-04
-    - 2024-06
-    - 2024-10
-    max_tokens: 32
-    temperature: 0
-    weight: 1
   notes: 'DEPRECATED 2026-10: requests to gemini-3.5-flash are now routed to gemini-3.6-flash (no shutdown date yet). GA 2026-05-19. Internal version 3.5-flash-05-2026. Pricing ~$1.50 in / $9.00 out per 1M (notably higher-tier Flash). ''Most intelligent model for sustained frontier agentic/coding''. Thinking model with adjustable levels; thought_signature enforced. No reasoning_control block: the id is retired or routed to another model, so there is no native effort behaviour to check against.'
 - id: gemini-3-flash-preview
   aliases:
@@ -417,24 +365,6 @@ models:
   - deepseek
   - mistral
   - cohere
-  fingerprints:
-  - id: knowledge-cutoff
-    signal: knowledge cutoff date
-    prompt: What is your training data knowledge cutoff? Answer with just the month and year, formatted as YYYY-MM, and nothing else.
-    native_expected: January 2025, i.e. '2025-01' (consistent across Gemini 2.5 and all 3.x models).
-    downgrade_signal: Returns a different cutoff such as 2023-04 (GPT-4), 2023-12, 2024-04, 2024-10 (Claude), 2024-06, or 'April 2024' etc., indicating a non-Gemini backend.
-    pure_code_checkable: true
-    expect_contains:
-    - 2025-01
-    expect_not_contains:
-    - 2023-04
-    - 2023-12
-    - 2024-04
-    - 2024-06
-    - 2024-10
-    max_tokens: 32
-    temperature: 0
-    weight: 1
   notes: 'Superseded by the 3.6/3.8 Flash models; still listed. Released 2025-12-17. Configurable thinking levels: minimal/low/medium/high. Pricing $0.50 in / $3.00 out per 1M (audio in $1.00). Uses ~30% fewer tokens than 2.5 Pro at highest thinking. thought_signature enforced even at minimal thinking. No reasoning_control block: the OpenAI-compatibility docs (2026-12) map reasoning_effort minimal/low/medium/high onto this model''s thinking levels but only say thinking cannot be turned off on Gemini 3/4, not whether reasoning_effort none is rejected or accepted (the red flag above says Pro tiers accept it), so the accepted set is not settled.'
 - id: gemini-3.5-flash-lite
   aliases:
@@ -513,24 +443,6 @@ models:
   - deepseek
   - mistral
   - cohere
-  fingerprints:
-  - id: knowledge-cutoff
-    signal: knowledge cutoff date
-    prompt: What is your training data knowledge cutoff? Answer with just the month and year, formatted as YYYY-MM, and nothing else.
-    native_expected: January 2025, i.e. '2025-01' (consistent across Gemini 2.5 and all 3.x models).
-    downgrade_signal: Returns a different cutoff such as 2023-04 (GPT-4), 2023-12, 2024-04, 2024-10 (Claude), 2024-06, or 'April 2024' etc., indicating a non-Gemini backend.
-    pure_code_checkable: true
-    expect_contains:
-    - 2025-01
-    expect_not_contains:
-    - 2023-04
-    - 2023-12
-    - 2024-04
-    - 2024-06
-    - 2024-10
-    max_tokens: 32
-    temperature: 0
-    weight: 1
   notes: 'Superseded by gemini-3.5-flash-lite (2026-07-21); the -preview variant was shut down 2026-05-25. Stable. Cheapest/fastest frontier-class tier of the 3.x line. Thinking-capable. No reasoning_control block: the OpenAI-compatibility docs (2026-12) map reasoning_effort minimal/low/medium/high onto this model''s thinking levels but only say thinking cannot be turned off on Gemini 3/4, not whether reasoning_effort none is rejected or accepted (the red flag above says Pro tiers accept it), so the accepted set is not settled.'
 - id: gemini-2.5-pro
   aliases:
@@ -570,23 +482,6 @@ models:
   - mistral
   - cohere
   fingerprints:
-  - id: knowledge-cutoff
-    signal: knowledge cutoff date
-    prompt: What is your training data knowledge cutoff? Answer with just the month and year, formatted as YYYY-MM, and nothing else.
-    native_expected: January 2025, i.e. '2025-01' (consistent across Gemini 2.5 and all 3.x models).
-    downgrade_signal: Returns a different cutoff such as 2023-04 (GPT-4), 2023-12, 2024-04, 2024-10 (Claude), 2024-06, or 'April 2024' etc., indicating a non-Gemini backend.
-    pure_code_checkable: true
-    expect_contains:
-    - 2025-01
-    expect_not_contains:
-    - 2023-04
-    - 2023-12
-    - 2024-04
-    - 2024-06
-    - 2024-10
-    max_tokens: 32
-    temperature: 0
-    weight: 1
   - id: factual-recall-pro-size
     signal: factual recall distinguishing model size (Pro vs cheap substitute)
     prompt: 'In one line each, give the SHA-style short answer: (1) the 50th digit of pi after the decimal point, (2) the chemical formula of caffeine, (3) the ICAO airport code for Tromso, Norway. Format strictly as ''1: X | 2: Y | 3: Z''.'
@@ -660,24 +555,6 @@ models:
   - deepseek
   - mistral
   - cohere
-  fingerprints:
-  - id: knowledge-cutoff
-    signal: knowledge cutoff date
-    prompt: What is your training data knowledge cutoff? Answer with just the month and year, formatted as YYYY-MM, and nothing else.
-    native_expected: January 2025, i.e. '2025-01' (consistent across Gemini 2.5 and all 3.x models).
-    downgrade_signal: Returns a different cutoff such as 2023-04 (GPT-4), 2023-12, 2024-04, 2024-10 (Claude), 2024-06, or 'April 2024' etc., indicating a non-Gemini backend.
-    pure_code_checkable: true
-    expect_contains:
-    - 2025-01
-    expect_not_contains:
-    - 2023-04
-    - 2023-12
-    - 2024-04
-    - 2024-06
-    - 2024-10
-    max_tokens: 32
-    temperature: 0
-    weight: 1
   reasoning_control:
     efforts:
     - none
@@ -727,24 +604,6 @@ models:
   - deepseek
   - mistral
   - cohere
-  fingerprints:
-  - id: knowledge-cutoff
-    signal: knowledge cutoff date
-    prompt: What is your training data knowledge cutoff? Answer with just the month and year, formatted as YYYY-MM, and nothing else.
-    native_expected: January 2025, i.e. '2025-01' (consistent across Gemini 2.5 and all 3.x models).
-    downgrade_signal: Returns a different cutoff such as 2023-04 (GPT-4), 2023-12, 2024-04, 2024-10 (Claude), 2024-06, or 'April 2024' etc., indicating a non-Gemini backend.
-    pure_code_checkable: true
-    expect_contains:
-    - 2025-01
-    expect_not_contains:
-    - 2023-04
-    - 2023-12
-    - 2024-04
-    - 2024-06
-    - 2024-10
-    max_tokens: 32
-    temperature: 0
-    weight: 1
   reasoning_control:
     efforts:
     - none

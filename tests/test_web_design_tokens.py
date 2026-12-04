@@ -1,7 +1,8 @@
 """The web UI's design tokens besides colour live in one block of ekte.css
 (issue 213): font sizes, letter-spacing, radii, control heights, durations and
 easings, and the spacing scale (issue 332): every margin, padding and gap is
-var(--s-…), a sum of them (calc) or 0. Every other stylesheet, page and script under ekte/web/static (CSS
+var(--s-…), a sum of them (calc) or 0; so is every offset, background
+position, grid track and flex base (issue 349). Every other stylesheet, page and script under ekte/web/static (CSS
 in <style> blocks, style attributes and CSS strings in scripts included) uses
 var(--…) for them, so the values cannot drift apart again. Colours have their
 own rule (tokens.css, test_web_v2_tokens.py).
@@ -28,6 +29,13 @@ _PROP = re.compile(
 )
 _SPACE = re.compile(
     r"(?<![\w-])((?:margin|padding)(?:-(?:top|bottom|left|right|block|inline)(?:-(?:start|end))?)?|(?:row-|column-)?gap)"
+    r"\s*:\s*([^;}\"'\n]+)"
+)
+# offsets, positions and tracks (issue 349): the space between things too;
+# an element's own size (width, height, background-size) is not spacing
+_PLACE = re.compile(
+    r"(?<![\w-])(top|right|bottom|left|inset(?:-(?:block|inline)(?:-(?:start|end))?)?|outline-offset|vertical-align|"
+    r"background-position(?:-[xy])?|grid-(?:template|auto)-(?:columns|rows)|flex|flex-basis|transform|translate)"
     r"\s*:\s*([^;}\"'\n]+)"
 )
 _LENGTH = re.compile(r"(?<![\w.#-])-?(\d*\.?\d+)(px|em|rem|ch|ex|pt|vw|vh)(?![\w-])")
@@ -66,6 +74,12 @@ def _value_issue(prop: str, value: str) -> str | None:
     if _SPACE.fullmatch(f"{prop}: {v}"):
         bad = [m.group(0) for m in _LENGTH.finditer(v) if float(m.group(1)) != 0]
         return f"literal spacing {bad[0]}: use var(--s-…) or a calc() of them" if bad else None
+    if _PLACE.fullmatch(f"{prop}: {v}"):
+        # an icon's baseline nudge in em follows the text it sits in
+        bad = [m.group(0) for m in _LENGTH.finditer(v)
+               if float(m.group(1)) != 0 and not (prop == "vertical-align" and m.group(2) == "em")]
+        return (f"literal offset or track {bad[0]}: use var(--s-…), a calc() of them, or the size of what it "
+                f"holds (a local custom property)") if bad else None
     if prop == "font-size":
         ok = re.fullmatch(r"var\(--(t-[\w-]+|label-size)\)|inherit|1em|100%", v)
         return None if ok else "font-size must be var(--t-…) or var(--label-size)"
@@ -96,7 +110,7 @@ def test_no_literal_design_values_outside_the_token_block():
     hits = []
     for path, text in _sources():
         rel = path.relative_to(STATIC).as_posix()
-        for m in [*_PROP.finditer(text), *_SPACE.finditer(text)]:
+        for m in [*_PROP.finditer(text), *_SPACE.finditer(text), *_PLACE.finditer(text)]:
             issue = _value_issue(m.group(1), m.group(2))
             if issue:
                 hits.append(f"{rel}:{_line(text, m.start())}: {issue}  [{m.group(0).strip()[:70]}]")
@@ -190,6 +204,15 @@ def test_scripts_take_their_timings_from_the_tokens():
         ("margin", "var(--s-2) 0 0", False), ("padding", "0 calc(var(--pad) - var(--s-3))", False),
         ("margin-top", "calc(-1 * var(--s-2))", False), ("padding-right", "calc(2 * var(--s-7))", False),
         ("row-gap", "0", False), ("margin", "0 auto", False), ("padding", "0px", False),
+        ("top", "calc(100% + 6px)", True), ("right", "-6px", True), ("outline-offset", "2px", True),
+        ("inset", "34px", True), ("vertical-align", "-2px", True), ("transform", "translateY(10px)", True),
+        ("background-position", "right 19px center, right 14px center", True), ("flex", "1 1 260px", True),
+        ("grid-template-columns", "repeat(auto-fill, minmax(150px, 1fr))", True), ("flex-basis", "14em", True),
+        ("top", "calc(100% + var(--s-2))", False), ("outline-offset", "calc(-1 * var(--s-0))", False),
+        ("vertical-align", "-0.12em", False), ("transform", "translateX(calc(var(--sw-w) - var(--sw-h)))", False),
+        ("flex", "1 1 calc(17 * var(--s-4))", False), ("flex", "0 0 var(--dot)", False), ("left", "50%", False),
+        ("grid-template-columns", "minmax(0, 1fr) auto var(--cv)", False), ("transform", "rotate(180deg)", False),
+        ("background-position", "right calc(var(--chev-pr) - var(--s-2) - var(--chev)) center", False),
     ],
 )
 def test_the_rules_catch_literals(prop: str, value: str, bad: bool):

@@ -46,7 +46,7 @@
   .ctl label, .lbctl label { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
   .ctl label > span, .lbctl label > span { font-size: var(--label-size); font-weight: var(--label-weight); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-muted); overflow-wrap: anywhere; }
   .ctl .in, .lbctl .in { font-size: var(--t-base); padding: var(--s-2) var(--s-3); border-radius: var(--r-sm); }
-  .ctl select.in, .lbctl select.in { padding-right: var(--s-6); background-position: right 16px center, right 11px center; }
+  .ctl select.in, .lbctl select.in { padding-right: var(--chev-pr); }
 
   /* tabs: the five main tabs and each tab's secondary tabs are ekte.css's
      (.tabs, .tabs.sub; issue 225); a panel's heading would repeat the
@@ -65,17 +65,17 @@
   .dt th.imp.first, .dt td.imp.first { border-left: 1px solid var(--line); }
 
   /* comparison chart */
-  .ctl { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--s-3) var(--s-3); align-items: end; }
+  .ctl { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(11 * var(--s-4)), 1fr)); gap: var(--s-3) var(--s-3); align-items: end; }
   /* billing: the key figures come first, the chart's metric picker below them */
   #bill-head:not(:empty) + #bill-ctl:not(:empty) { margin-top: var(--s-4); }
   /* peak hours: four options in one row, each as wide as its longest text
      needs (metric and relay names are long, time blocks short); they wrap
      only when even that does not fit */
   #heat-ctl .ctl { display: flex; flex-wrap: wrap; }
-  #heat-ctl .ctl > label { flex: 1 1 120px; }
-  #heat-ctl .ctl > label:has(> [data-v="hm"]) { flex: 1.3 1 150px; }
-  #heat-ctl .ctl > label:has(> [data-v="hb"]) { flex: 0.6 1 90px; }
-  #heat-ctl .ctl > label:has(> [data-v="ha"]) { flex: 1 1 130px; }
+  #heat-ctl .ctl > label { flex: 1 1 calc(8 * var(--s-4)); }
+  #heat-ctl .ctl > label:has(> [data-v="hm"]) { flex: 1.3 1 calc(10 * var(--s-4)); }
+  #heat-ctl .ctl > label:has(> [data-v="hb"]) { flex: 0.6 1 calc(6 * var(--s-4)); }
+  #heat-ctl .ctl > label:has(> [data-v="ha"]) { flex: 1 1 calc(9 * var(--s-4)); }
   .pick { margin-top: var(--s-3); }
   .pick .chips { margin-top: var(--s-2); }
   .pick .chips button { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
@@ -126,9 +126,9 @@
 
   /* leaderboard */
   .lbctl { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s-3) var(--s-4); }
-  .lbctl .seg { flex: 1 1 260px; }
+  .lbctl .seg { flex: 1 1 calc(17 * var(--s-4)); }
   .lbctl .seg button { padding: var(--s-2) var(--s-3); font-size: var(--t-sm); }
-  .lbctl label { flex: 1 1 200px; }
+  .lbctl label { flex: 1 1 calc(13 * var(--s-4)); }
 
   .cov { margin: var(--s-3) 0; font-size: var(--t-sm); color: var(--ink-muted); line-height: 1.5; }
 

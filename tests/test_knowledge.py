@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+
 from ekte.knowledge import KnowledgeBase, load_knowledge_base
 from ekte.knowledge.schema import (
     FingerprintProbe,
@@ -34,6 +36,22 @@ def test_c_yaml_loader_matches_pure_python_for_packaged_profiles():
     for entry in files:
         text = entry.read_text(encoding="utf-8")
         assert yaml.load(text, Loader=yaml.CSafeLoader) == yaml.load(text, Loader=yaml.SafeLoader), entry.name
+
+
+def test_a11y_knowledge_fixture_matches_the_profile_format():
+    # The a11y test server reads this frozen knowledge base instead of the
+    # bundled one (tests/a11y/ekte_proc.py, #381); a format change must show
+    # here, not as an a11y server that does not start.
+    from pathlib import Path
+
+    from ekte.knowledge.loader import _load_dir
+
+    fixture = Path(__file__).parent / "a11y" / "kb"
+    try:
+        providers = _load_dir(fixture)
+    except ValueError as exc:
+        raise AssertionError(f"update tests/a11y/kb/ by hand (tests/a11y/README.md): {exc}") from exc
+    assert sorted(providers) == ["anthropic", "openai", "voyage"]
 
 
 def test_cohere_embed_v3_resolves_cohere_and_bedrock_ids():
@@ -322,17 +340,45 @@ def test_gemini_tier_probes_are_scoped_to_their_models(knowledge_base):
         assert r is not None and r.match_confidence == "exact"
         return {fp.id for fp in r.all_fingerprints()}
 
-    # gemini-2.0-flash's own cutoff is 2024-08 and it is not a reasoning model.
-    assert {"knowledge-cutoff", "factual-recall-pro-size", "reasoning-trap-bat-ball"}.isdisjoint(
-        probes("gemini-2.0-flash")
-    )
+    # gemini-2.0-flash is not a reasoning model. The knowledge cutoff is no
+    # fingerprint any more: the identity detector derives it from the profile.
+    assert {"factual-recall-pro-size", "reasoning-trap-bat-ball"}.isdisjoint(probes("gemini-2.0-flash"))
     for flash in ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3-flash-preview"]:
-        ids = probes(flash)
-        assert "knowledge-cutoff" in ids, flash
         # Pro-tier recall, and a reasoning trap where thinking can be off.
-        assert {"factual-recall-pro-size", "reasoning-trap-bat-ball"}.isdisjoint(ids), flash
+        assert {"factual-recall-pro-size", "reasoning-trap-bat-ball"}.isdisjoint(probes(flash)), flash
     for pro in ["gemini-2.5-pro", "gemini-3-pro-preview", "gemini-3.1-pro-preview"]:
-        assert {"knowledge-cutoff", "factual-recall-pro-size", "reasoning-trap-bat-ball"} <= probes(pro), pro
+        assert {"factual-recall-pro-size", "reasoning-trap-bat-ball"} <= probes(pro), pro
+    for model_id in ["gemini-2.5-pro", "gemini-2.5-flash", "gemini-3.5-flash"]:
+        assert "knowledge-cutoff" not in probes(model_id), model_id
+
+
+_DATE = re.compile(
+    # A year, also inside a regex such as 202[45], or an English month name.
+    r"\b(?:19|20)(?:\d{2}\b|\d?\[)|\b(?:January|February|March|April|May|June|July|August|September|"
+    r"October|November|December)\b",
+    re.IGNORECASE,
+)
+
+
+def test_no_packaged_fingerprint_pins_a_date_without_a_reason(knowledge_base):
+    # #362: a dated probe goes stale with the next model or a corrected cutoff;
+    # the cutoff is checked from knowledge_cutoff with months computed at run
+    # time. A probe whose date IS the measurement says why in date_bound.
+    pinned = []
+    for provider in knowledge_base.providers.values():
+        owned = [(provider.provider, fp) for fp in provider.fingerprints]
+        owned += [(m.id, fp) for m in provider.models for fp in m.fingerprints]
+        for owner, fp in owned:
+            texts = [fp.prompt, fp.expect_regex or "", *fp.expect_contains,
+                     *fp.expect_contains_any, *fp.expect_not_contains]
+            if not fp.date_bound and any(_DATE.search(t) for t in texts):
+                pinned.append(f"{provider.provider}/{owner}/{fp.id}")
+    assert not pinned, f"date-pinned fingerprints without date_bound: {pinned}"
+
+
+def test_date_guard_catches_a_year_and_a_month():
+    assert _DATE.search("events in December 2025") and _DATE.search("202[45]-01")
+    assert _DATE.search("expect 2024-07") and not _DATE.search("count to 4000")
 
 
 def test_moonshot_cutoff_probe_skips_legacy_v1_models(knowledge_base):
@@ -387,9 +433,13 @@ def test_bundled_performance_references_load():
 # code probe of their own within the identity output cap, so the identity check
 # cannot tell them from a sibling of the same vendor. Lower a number when you
 # add a verified fingerprint (docs/dev/knowledge-base.md); it must never rise.
+# Gemini rose once, from 12 to 17 (#362): its date-pinned knowledge-cutoff
+# fingerprints were removed, and with the same 2025-01 on every Gemini model
+# they never told a sibling apart; the cutoff and recency probes derived from
+# knowledge_cutoff replace them.
 _WITHOUT_MODEL_SPECIFIC = {
     "ai2": 6, "anthropic": 23, "arcee": 3, "cohere": 8, "deepcogito": 1, "deepseek": 5,
-    "gemini": 12, "glm": 19, "ibm": 3, "liquid": 4, "meta": 8, "microsoft": 8, "mistral": 11,
+    "gemini": 17, "glm": 19, "ibm": 3, "liquid": 4, "meta": 8, "microsoft": 8, "mistral": 11,
     "moonshot": 12, "nous": 4, "nvidia": 3, "openai": 29, "qwen": 20, "xai": 7,
 }
 

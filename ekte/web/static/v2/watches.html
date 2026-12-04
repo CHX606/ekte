@@ -24,7 +24,7 @@
   .unit-in { position: relative; }
   .unit-in .in { padding-right: calc(2 * var(--s-7)); }
   .unit-in .unit {
-    position: absolute; top: 0; bottom: 0; right: 14px; display: flex; align-items: center;
+    position: absolute; top: 0; bottom: 0; right: var(--s-4); display: flex; align-items: center;
     font-size: var(--t-sm); font-weight: 600; color: var(--ink-muted); pointer-events: none;
     max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
@@ -36,7 +36,7 @@
   .unit-in input[type="number"]::-webkit-inner-spin-button,
   .unit-in input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
   .edit .unit-in .in { padding-right: calc(var(--s-7) + var(--s-6)); }
-  .edit .unit-in .unit { right: 10px; font-size: var(--t-xs); }
+  .edit .unit-in .unit { right: var(--s-3); font-size: var(--t-xs); }
   .switch:has(input:disabled) { cursor: not-allowed; opacity: 0.55; }
 
   /* monitor cards */
@@ -49,7 +49,7 @@
   .mon.flash { animation: mon-flash var(--dur-wait) var(--ease-out); }
   @keyframes mon-flash { from { box-shadow: 0 0 0 3px var(--primary-tint), var(--shadow-card); } }
   .mon-top { display: flex; align-items: flex-start; gap: var(--s-3) var(--s-4); flex-wrap: wrap; }
-  .mon-title { display: flex; align-items: center; gap: var(--s-2) var(--s-3); flex-wrap: wrap; min-width: 0; flex: 1 1 220px; }
+  .mon-title { display: flex; align-items: center; gap: var(--s-2) var(--s-3); flex-wrap: wrap; min-width: 0; flex: 1 1 calc(14 * var(--s-4)); }
   .mon-name {
     font-family: var(--disp); font-weight: 600; font-size: var(--t-lg); letter-spacing: var(--track-heading); margin: 0;
     overflow-wrap: anywhere; min-width: 0;
@@ -58,7 +58,7 @@
   .mon-top .switch .sw-l, .mon-top .switch .sw-t { min-width: 0; overflow-wrap: anywhere; }
   .mon-url { font-family: var(--mono); font-size: var(--t-sm); color: var(--ink-muted); margin-top: var(--s-2); overflow-wrap: anywhere; }
   .mon-meta {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--s-3) var(--s-4);
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(10 * var(--s-4)), 1fr)); gap: var(--s-3) var(--s-4);
     margin: var(--s-4) 0 0; padding: var(--s-4) 0 0; border-top: 1px dashed var(--line);
   }
   /* each item spans a label row and a value row of the parent grid (subgrid),
@@ -77,7 +77,7 @@
     font-size: var(--t-xs); background: var(--sunken); border: 1px solid var(--line); border-radius: var(--r-xs); padding: 0 var(--s-1);
   }
   .mon-meta dd .aside { display: block; margin-top: var(--s-0); }
-  .mon-meta select.in { --field-h: var(--h-sm); font-size: var(--t-sm); padding: var(--s-1) var(--s-6) var(--s-1) var(--s-3); border-radius: var(--r-sm); background-position: right 15px center, right 10px center; }
+  .mon-meta select.in { --field-h: var(--h-sm); font-size: var(--t-sm); padding: var(--s-1) var(--chev-pr) var(--s-1) var(--s-3); border-radius: var(--r-sm); }
   .mon-last {
     display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-1) var(--s-3); margin-top: var(--s-4);
     font-size: var(--t-sm); color: var(--ink-muted);
@@ -85,7 +85,7 @@
   .mon-last b { color: var(--ink); }
   .mon-last a { font-weight: 700; font-size: var(--t-sm); text-decoration: none; }
   .mon-last a:hover { text-decoration: underline; }
-  .mon-last a .zicon { width: 13px; height: 13px; margin-left: var(--s-1); vertical-align: -2px; }
+  .mon-last a .zicon { width: 13px; height: 13px; margin-left: var(--s-1); vertical-align: calc(-1 * var(--s-0)); }
   .mon-msg { margin-top: var(--s-3); font-size: var(--t-sm); font-weight: 600; line-height: 1.45; }
   .mon-msg:empty { display: none; }
   .mon-msg.ok { color: var(--success); }
@@ -126,7 +126,7 @@
   .rw .ferr { margin-top: var(--s-2); }
   @media (max-width: 520px) { .rw .chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); } .rw .chips button { padding-inline: var(--s-1); white-space: nowrap; } }
   /* From, To, Time zone: equal columns across the width, the setup's field gaps */
-  .rw-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--s-3) var(--s-4); align-items: end; }
+  .rw-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(9 * var(--s-4)), 1fr)); gap: var(--s-3) var(--s-4); align-items: end; }
   .rw-times select.in { width: 100%; }
   .rw-times + .hint { margin-top: calc(-1 * var(--s-2)); }
   /* the week as the Analytics peak-hours heatmap draws it (charts.js), in blocks of hours */
@@ -141,7 +141,7 @@
   .setup { margin-top: var(--s-4); }
   .setup h4 { display: inline; margin: 0; font-size: var(--t-base); font-weight: 700; color: var(--ink); }
   .setup > .znote.inline { margin: 0 0 var(--s-3); }
-  .setup .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s-3) var(--s-4); align-items: start; }
+  .setup .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(14 * var(--s-4)), 1fr)); gap: var(--s-3) var(--s-4); align-items: start; }
   /* a draft's run window, set before it is activated (the same editor as on an active card) */
   .setup-rw { display: flex; flex-direction: column; gap: var(--s-4); margin-top: var(--s-4); }
   /* its label sits as close to the presets as any field label to its field */
@@ -163,7 +163,7 @@
   .mon-tools[hidden] { display: none; }
   .mon-tools .linkbtn { font-size: var(--t-sm); font-weight: 600; }
   .mon:focus { outline: none; }
-  .mon:focus-visible { outline: 3px solid var(--info); outline-offset: 3px; }
+  .mon:focus-visible { outline: 3px solid var(--info); outline-offset: var(--s-1); }
 
   /* API key storage: native radios dressed as a segmented control (as the
      audit page's endpoint type) */

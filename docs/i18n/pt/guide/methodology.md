@@ -591,6 +591,18 @@ partilhada.
    corte declarada pelo próprio modelo é evidência fraca, por isso esta
    verificação nunca é ALTA; no modo de comparação a referência corrobora-a ou
    afasta-a como a uma impressão.
+   **Atualidade do conhecimento** (`model_identity.recency`) corre com ela,
+   para os mesmos perfis: pergunta-se ao modelo KNOWN ou UNKNOWN para um mês 6
+   meses antes do corte do perfil e outro 9 meses depois, ambos calculados em
+   tempo de execução (o nonce da execução afasta cada um até 2 meses, pelo que
+   os meses variam entre execuções). KNOWN antes e não KNOWN depois é coerente;
+   UNKNOWN antes, como responderia um modelo com corte anterior, é um aviso
+   BAIXO que desconta como uma impressão digital de peso 1 (MÉDIO quando a
+   referência responde KNOWN); KNOWN depois é registado como Info. Repete a
+   evidência da verificação do corte, pelo que não conta para o agregado. Os
+   desvios são valores iniciais estimados, ainda não calibrados com modelos
+   genuínos ([#290](https://github.com/mn567250/ekte/issues/290)). Sem mês de
+   corte no perfil nenhuma das duas verificações corre e nada é enviado.
 4. **Campo `model` devolvido** por uma chamada simples, comparado com o modelo
    declarado e com o id enviado (um alias de implementação pode diferir do
    declarado). Ambos os ids são primeiro normalizados: minúsculas, sem
@@ -641,6 +653,12 @@ O resumo do veredicto e o motivo da dimensão de identidade do modelo também o 
 |  | A data de corte de conhecimento declarada é mais de 12 meses anterior, mas a da referência também: um problema da base de conhecimento, não uma prova contra o relay; sem desconto. | Info | Sem dedução |
 |  | A data de corte de conhecimento declarada difere em mais de 6 meses, mas não é mais de 12 meses anterior: registada, não avaliada. | Info | Sem dedução |
 |  | Nenhuma resposta no formato CUTOFF=YYYY-MM para avaliar. | Inconclusivo | Sem dedução |
+| `model_identity.recency` | Os eventos de 6 meses antes do corte declarado são conhecidos e os de 9 meses depois, não. | Aprovado | Sem dedução |
+|  | Os eventos de 6 meses antes do corte declarado são desconhecidos, como responderia um modelo com corte anterior: deduz a sua parte do peso sobre 100 pontos. | Aviso · Baixa | até −25 pts |
+|  | Os eventos de 6 meses antes do corte declarado são desconhecidos enquanto a referência os conhece: deduz a sua parte do peso sobre 100 pontos. | Aviso · Média | até −25 pts |
+|  | Os eventos de 6 meses antes do corte declarado são desconhecidos, mas a referência também não os conhece: um problema da base de conhecimento, não uma prova contra o relay; sem dedução. | Info | Sem dedução |
+|  | Afirma-se conhecer eventos de 9 meses depois do corte declarado: registado, não avaliado. | Info | Sem dedução |
+|  | Nenhuma resposta KNOWN ou UNKNOWN para avaliar. | Inconclusivo | Sem dedução |
 | `model_identity.fp_aggregate` | Duas ou mais impressões comportamentais divergiram. | Aviso · Média | Sem dedução |
 | `model_identity.model_field` | O campo model devolvido correspondeu ao modelo solicitado. | Aprovado | Sem dedução |
 |  | O campo model devolvido indica um modelo diferente ou menor. | Aviso · Média | Sem dedução |

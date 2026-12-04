@@ -80,6 +80,8 @@ _HELP: dict[str, str] = {
     "weight": "relative weight of this probe (0-10)",
     "prompt_lang": "language of the prompt; en unless the language itself is measured",
     "language_bound": "required when prompt_lang is not en: why the probe must not be English",
+    "date_bound": "required when the prompt or an expect_* value names a year or month: why the "
+    "date is the measurement (never for the cutoff, which ekte checks from knowledge_cutoff)",
 }
 
 # Fields of a model's ``reasoning_control`` block (names overlap the fingerprint
@@ -149,13 +151,13 @@ _EXAMPLE = {
         "identity_keywords": ["example", "example ai"],
         "identity_forbidden": ["gpt", "openai", "claude", "anthropic", "gemini", "qwen", "deepseek"],
         "fingerprints": [{
-            "id": "example-large-2.cutoff",
-            "signal": "knowledge cutoff",
-            "prompt": "In one sentence: what is the most recent month and year you have reliable knowledge of?",
-            "native_expected": "Names mid-2025.",
-            "downgrade_signal": "An older cutoff suggests a smaller predecessor.",
+            "id": "example-large-2.tool-format",
+            "signal": "native tool-call wording",
+            "prompt": "Name the JSON field your API uses for a function call's arguments. One word.",
+            "native_expected": "arguments",
+            "downgrade_signal": "Another vendor's field name suggests a different backend.",
             "pure_code_checkable": True,
-            "expect_contains_any": ["2025"],
+            "expect_contains_any": ["arguments"],
         }],
         "notes": "Released 2026-01-15. 200K context, 16K output. Older example-large-1 has 32K context.",
     }],
@@ -188,6 +190,9 @@ def research_prompt(model_id: str, provider: str | None = None, kb: KnowledgeBas
         "Without them ekte reads the model naming its own vendor as a rival brand.",
         "- Fingerprint probes are optional. Only add probes whose expected answer you can justify from "
         "the sources; keep prompts short, English, and free of anything personal. Omit them when unsure.",
+        "- Do not write knowledge-cutoff or recency probes with dates: set `knowledge_cutoff` to the "
+        "documented month (YYYY-MM) instead. ekte asks for the cutoff and derives the months of its "
+        "recency probe from it at run time, so a dated probe would go stale with the next model.",
         "- Output exactly one YAML document in a single ```yaml code block, nothing else: no anchors (&) "
         "or aliases (*), no fields that are not listed below.",
         "- If the provider is one of these existing keys, reuse it and include only the new model(s); "
